@@ -4,10 +4,11 @@ import { BreadcrumbStructuredData } from '../components/StructuredData'
 import SEOHead from '../components/SEOHead'
 import { SiteFooter } from '../components/SiteFooter'
 import { PageHead } from '../components/PageHead'
-import { dateLocale, useLanguage } from '../i18n/language'
+import { formatDay } from '../i18n/dates'
+import { useLanguage } from '../i18n/language'
 
 // Change this date whenever the policy text changes.
-const lastUpdated = new Date('2026-10-30T00:00:00')
+const lastUpdated = new Date('2026-10-30T00:00:00+03:00')
 
 const copy = {
   en: {
@@ -74,7 +75,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           <PageHead>
             <h1 className="sign">{t.title}</h1>
             <p className="plain-lede">{t.intro}</p>
-            <p className="plain-meta">{t.updated} {lastUpdated.toLocaleDateString(dateLocale(language), { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+            <p className="plain-meta">{t.updated} {formatDay(lastUpdated, language)}</p>
           </PageHead>
 
           <div className="wrap plain-page">

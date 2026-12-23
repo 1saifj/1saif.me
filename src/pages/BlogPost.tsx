@@ -8,7 +8,8 @@ import { ArticleStructuredData, BreadcrumbStructuredData } from '../components/S
 import SEOHead from '../components/SEOHead'
 import { convertMarkdownToHtml } from '../utils/markdownProcessor'
 import { enhanceCodeBlocks } from '../utils/codeBlocks'
-import { dateLocale, SITE_TIME_ZONE, useLanguage } from '../i18n/language'
+import { formatDay, formatMonth } from '../i18n/dates'
+import { useLanguage } from '../i18n/language'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { SiteFooter } from '../components/SiteFooter'
 import { PageHead } from '../components/PageHead'
@@ -69,7 +70,7 @@ export const BlogPost: React.FC = () => {
 
   const words = blog.words ?? 0
   const createdDate = new Date(blog.createdAt)
-  const postDate = (date: Date) => date.toLocaleDateString(ar ? dateLocale(language) : 'en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: SITE_TIME_ZONE })
+  const postDate = (date: Date) => formatDay(date, language)
   const updatedDate = new Date(blog.updatedAt ?? blog.createdAt)
   // An edit on the day of publishing is not worth a second date.
   const updated = postDate(updatedDate) !== postDate(createdDate) && <span>{ar ? 'آخر تحديث' : 'Updated'} <time dateTime={updatedDate.toISOString()}>{postDate(updatedDate)}</time></span>
@@ -143,7 +144,7 @@ export const BlogPost: React.FC = () => {
           {relatedPosts.length > 0 && <><h2 id="related-title">{ar ? 'مقالات ذات صلة' : 'Related posts'}</h2><ul>{relatedPosts.map(post => {
           const related = postText(post, language)
 
-          return <li key={post.title}><Link to={`/blog/${createSlugFromTitle(post.title)}`}><span lang={related.lang} dir={related.lang === 'ar' ? 'rtl' : 'ltr'}>{related.title}</span><time dateTime={new Date(post.createdAt).toISOString()}>{new Intl.DateTimeFormat(dateLocale(language), { month: 'short', year: 'numeric', timeZone: SITE_TIME_ZONE }).format(post.createdAt)}</time></Link></li>
+          return <li key={post.title}><Link to={`/blog/${createSlugFromTitle(post.title)}`}><span lang={related.lang} dir={related.lang === 'ar' ? 'rtl' : 'ltr'}>{related.title}</span><time dateTime={new Date(post.createdAt).toISOString()}>{formatMonth(new Date(post.createdAt), language)}</time></Link></li>
         })}</ul></>}
         </div></section>
       </main>

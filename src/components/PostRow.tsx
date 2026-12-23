@@ -3,14 +3,15 @@ import { Link } from 'react-router-dom'
 import { BlogPost } from '../schemas/blogSchema'
 import { postText, readTime } from '../data/blogs'
 import { createSlugFromTitle } from '../utils/slugUtils'
-import { dateLocale, SITE_TIME_ZONE, useLanguage } from '../i18n/language'
+import { formatDayOfYear, formatMonth } from '../i18n/dates'
+import { useLanguage } from '../i18n/language'
 import { PostThumb } from './PostThumb'
 
 // One post in a list. /blog groups its rows under the year, so there the date is only the day and the month.
 export const PostRow: React.FC<{ post: BlogPost; underYear?: boolean }> = ({ post, underYear }) => {
   const { language } = useLanguage()
   const text = postText(post, language)
-  const date = new Intl.DateTimeFormat(dateLocale(language), { month: 'short', ...(underYear ? { day: 'numeric' as const } : { year: 'numeric' as const }), timeZone: SITE_TIME_ZONE }).format(post.createdAt)
+  const date = (underYear ? formatDayOfYear : formatMonth)(new Date(post.createdAt), language)
 
   return (
     <Link to={`/blog/${createSlugFromTitle(post.title)}`} className="notebook-post-row">

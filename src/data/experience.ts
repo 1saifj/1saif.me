@@ -1,4 +1,5 @@
-import { dateLocale, Language } from '../i18n/language'
+import { formatMonth as formatMonthOf } from '../i18n/dates'
+import { Language } from '../i18n/language'
 
 type Localized = { role: string; location: string; mode: string; summary: string; highlights: string[] }
 
@@ -169,8 +170,7 @@ export const experience: Experience[] = [
   },
 ]
 
-// Months parse and format in local time on both server and browser, so the prerender and hydration agree.
-export const formatMonth = (value: string, language: Language) => new Intl.DateTimeFormat(dateLocale(language), { month: 'short', year: 'numeric' }).format(new Date(`${value}-01T00:00:00`))
+export const formatMonth = (value: string, language: Language) => formatMonthOf(new Date(`${value}-01T00:00:00+03:00`), language)
 
 export type Job = { company: string; companyAr?: string; start: string; end?: string; roles: Experience[] }
 

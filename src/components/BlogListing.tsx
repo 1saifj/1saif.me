@@ -6,11 +6,10 @@ import { PostRow } from './PostRow'
 import { InterfaceIcon } from './InterfaceIcon'
 import { SiteFooter } from './SiteFooter'
 import { publishedBlogs } from '../data/blogs'
+import { yearOf } from '../i18n/dates'
 import { searchText } from '../utils/searchText'
 import { ALL_TAGS, readListingQuery, readListingTag, withListingQuery, withListingTag } from '../utils/listingFilters'
 import { useLanguage } from '../i18n/language'
-
-const yearOf = (timestamp: number) => new Date(timestamp).getUTCFullYear()
 
 const copy = {
   en: {
@@ -77,7 +76,7 @@ export const BlogListing: React.FC = () => {
       .sort((a, b) => b.createdAt - a.createdAt)
   }, [query, selectedTag])
 
-  const years = [...new Set(posts.map(post => yearOf(post.createdAt)))]
+  const years = [...new Set(posts.map(post => yearOf(new Date(post.createdAt))))]
 
   return (
     <div className="notebook-shell site-shell">
@@ -104,7 +103,7 @@ export const BlogListing: React.FC = () => {
           {years.map(year => <section key={year} className="post-year" aria-labelledby={`posts-${year}`}>
             <h2 id={`posts-${year}`}>{year}</h2>
             <div className="notebook-post-list">
-              {posts.filter(post => yearOf(post.createdAt) === year).map(post => <PostRow key={post.title} post={post} underYear />)}
+              {posts.filter(post => yearOf(new Date(post.createdAt)) === year).map(post => <PostRow key={post.title} post={post} underYear />)}
             </div>
           </section>)}
           {!posts.length && <p>{t.empty} <button type="button" className="plain-button" onClick={clearFilters}>{t.clear}</button></p>}

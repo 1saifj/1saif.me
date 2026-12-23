@@ -81,6 +81,7 @@ html[dir='rtl'] .plain-tags button::after { transform-origin: right; }
 /* Contents list beside long posts. Only wide screens have room; elsewhere the headings carry the structure. */
 .post-toc { display: none; }
 @media (min-width: 1000px) {
+  .plain-glance { position: sticky; top: 112px; align-self: start; }
   .post-toc { position: sticky; top: 112px; display: block; align-self: start; max-width: 280px; max-height: calc(100vh - 144px); overflow-y: auto; font-size: .9375rem; overscroll-behavior: contain; }
   .post-toc p { margin-bottom: 8px; color: var(--nb-ink-3); }
   .post-toc ol { padding: 0; list-style: none; }
