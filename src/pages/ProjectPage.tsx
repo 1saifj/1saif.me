@@ -18,7 +18,7 @@ import { buildGlanceItems } from '../utils/projectGlance'
 
 const copy = {
   en: {
-    back: '← All work', inProgress: 'in progress', visit: 'Visit site', source: 'Source code', next: 'Next project',
+    back: '← All work', inProgress: 'In progress', visit: 'Visit site', source: 'Source code', next: 'Next project',
     role: 'Role', status: 'Status', type: 'Type', language: 'Main language', links: 'Links', stack: 'Stack',
     shipped: 'Shipped', openSource: 'Open source', company: 'Company', private: 'Private',
     bodyNote: 'This case study is in English.',

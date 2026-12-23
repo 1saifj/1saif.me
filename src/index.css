@@ -349,9 +349,9 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); b
 .insights-message a, .insights-retry { padding: 0; border: 0; color: var(--nb-accent); background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .insights-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .insights-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.insights-kpi { display: grid; grid-template-rows: auto auto 1fr; min-width: 0; padding: 14px 16px 12px; border: 1px solid var(--nb-line); border-radius: 12px; background: var(--nb-surface); }
+.insights-kpi { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; min-width: 0; padding: 14px 16px 12px; border: 1px solid var(--nb-line); border-radius: 12px; background: var(--nb-surface); }
 .insights-kpi dt { color: var(--nb-ink-2); font-size: 13px; font-weight: 500; }
-.insights-kpi dt small { display: block; overflow: hidden; color: var(--nb-ink-3); font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.insights-kpi dt small { display: block; color: var(--nb-ink-3); font-size: 12px; font-weight: 400; }
 .insights-kpi dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 8px 0 0; }
 .insights-kpi-value { color: var(--nb-ink); font-size: 1.65rem; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .insights-kpi .insights-kpi-trend { align-self: end; margin-top: 10px; }
@@ -391,20 +391,22 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); b
 .insights-highlights li::before { content: ''; position: absolute; top: .7em; inset-inline-start: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--nb-accent); }
 .insights-highlights strong { color: var(--nb-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .insights-split { margin: 0; padding: 0; list-style: none; }
-.plain-page .insights-split li, .insights-split-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 3.4em; align-items: baseline; gap: 6px 12px; max-width: none; padding: 7px 0; font-size: 15px; }
+.plain-page .insights-split li, .insights-split-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; align-items: baseline; gap: 6px 12px; max-width: none; padding: 7px 0; font-size: 15px; }
 .plain-page .insights-split-head { margin: 0; padding: 0; color: var(--nb-ink-3); font-size: 12px; }
 .insights-split-head span:first-child { grid-column: 2; }
+.insights-split-head span:last-child { text-align: end; }
 .insights-split-engaged { color: var(--nb-ink-2); font-size: 13px; font-variant-numeric: tabular-nums; text-align: end; }
 .insights-split-label { overflow: hidden; color: var(--nb-ink); text-overflow: ellipsis; white-space: nowrap; }
 .insights-split-value { color: var(--nb-ink); font-variant-numeric: tabular-nums; }
 .insights-split-value small { display: inline-block; min-width: 3.4em; color: var(--nb-ink-3); font-size: 13px; text-align: end; }
 .insights-split-bar { display: flex; grid-column: 1 / -1; overflow: hidden; width: calc(var(--share) * 100%); height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--nb-accent) 35%, transparent); }
 .insights-split-bar i { width: calc(var(--share) * 100%); background: var(--nb-accent); }
-.insights-table-wrap { overflow-x: auto; }
+/* Positioned, so the text for screen readers in the cells scrolls with them and does not widen the page. */
+.insights-table-wrap { position: relative; overflow-x: auto; }
 .insights-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .insights-table :is(th, td) { padding: 9px 8px; border-bottom: 1px solid var(--nb-line); text-align: end; white-space: nowrap; }
 .insights-table thead th { color: var(--nb-ink-3); font-size: 12px; font-weight: 500; }
-.insights-table tbody th { width: 100%; min-width: 220px; font-weight: 500; text-align: start; white-space: normal; }
+.insights-table tbody th { width: 100%; min-width: 220px; font-weight: 500; font-variant-numeric: normal; text-align: start; white-space: normal; }
 .insights-table thead th:nth-child(2) { text-align: start; }
 .insights-campaigns :is(th, td):not(:last-child) { text-align: start; }
 .insights-table tbody th a { text-decoration: none; }
