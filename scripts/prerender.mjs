@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build } from 'vite'
+import { build, transformWithEsbuild } from 'vite'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -17,16 +17,24 @@ await build({ root, logLevel: 'warn', ssr: { noExternal: ['react-helmet-async'] 
 
 const { prepare, render, routes, posts } = await import(path.join(ssrOut, 'entry-server.mjs'))
 
-const assetFiles = await fs.readdir(path.join(dist, 'assets'))
+const built = await fs.readFile(path.join(dist, 'index.html'), 'utf8')
 
-// Vite rewrites the portrait preload's href but not its imagesrcset, so point those at the hashed files here.
-const template = (await fs.readFile(path.join(dist, 'index.html'), 'utf8')).replace(/\/src\/assets\/([\w-]+)\.webp/g, (match, name) => {
-  const built = assetFiles.find(file => file.startsWith(`${name}-`) && /^[\w-]{8}\.webp$/.test(file.slice(name.length + 1)))
+const shellStyles = built.match(/<style id="homepage-styles">([\s\S]*?)<\/style>/)?.[1]
 
-  if (!built) throw new Error(`no hashed build of ${match}`)
+if (!shellStyles) throw new Error('inline styles not found in index.html')
 
-  return `/assets/${built}`
-})
+// Vite leaves the inline styles as written, comments and all, and they are on every page.
+const { code: smallStyles } = await transformWithEsbuild(shellStyles, 'shell.css', { loader: 'css', minify: true, sourcemap: false })
+
+const template = built.replace(shellStyles, () => smallStyles)
+
+// The portrait is the largest thing on the home page's first screen. Inside the HTML it paints with the text;
+// as a file it comes a round trip later, about half a second on slow 4G.
+const portraitFile = (await fs.readdir(path.join(dist, 'assets'))).find(name => /^portrait-800-[\w-]{8}\.avif$/.test(name))
+
+if (!portraitFile) throw new Error('no hashed build of the portrait')
+
+const portrait = `data:image/avif;base64,${(await fs.readFile(path.join(dist, 'assets', portraitFile))).toString('base64')}`
 
 // Each page brings its own title and meta through Helmet, so the template's defaults are removed.
 const base = template
@@ -55,14 +63,16 @@ if (!entry) throw new Error('app entry script not found in index.html')
 const startAfterLoad = `<script>(function(){function start(){var s=document.createElement('script');s.type='module';s.src='${entry}';document.head.appendChild(s)}document.readyState==='complete'?start():addEventListener('load',start)})()</script>`
 
 const page = (url) => {
-  const { html, head, arabic } = render(url)
+  const { html: markup, head, arabic } = render(url)
   const home = url === '/' || url === '/ar'
+  const html = home ? markup.replace(`/assets/${portraitFile}`, portrait) : markup
+
+  if (home && html === markup) throw new Error(`the portrait is not in the markup of ${url}`)
 
   return base
     .replace('<html lang="en"', arabic ? '<html lang="ar" dir="rtl"' : '<html lang="en"')
     .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, startAfterLoad)
     .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
-    .replace(/\s*<!-- The home portrait[^\n]*\n(\s*<link rel="preload" as="image"[^>]*>)+/, home ? '$&' : '')
     .replace('</head>', () => `${head}\n${home ? '' : stylesheet}\n</head>`)
     .replace('<div id="root"></div>', `<div id="root" data-route="${url}">${html}</div>`)
 }

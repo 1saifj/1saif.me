@@ -28,7 +28,7 @@ export const SearchButton: React.FC = () => {
   }, [])
 
   return <>
-    <button type="button" className="notebook-search-trigger" aria-label={label} aria-keyshortcuts="Meta+K Control+K /" onClick={() => setOpen(true)}><InterfaceIcon name="search" /><span>{label}</span></button>
+    <button type="button" className="notebook-icon-button" aria-label={label} title={label} aria-keyshortcuts="Meta+K Control+K /" onClick={() => setOpen(true)}><InterfaceIcon name="search" /></button>
     {open && <React.Suspense fallback={null}><SearchDialog onClose={() => setOpen(false)} /></React.Suspense>}
   </>
 }

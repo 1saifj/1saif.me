@@ -4,6 +4,7 @@ import { SiteHeader } from '../components/SiteHeader'
 import { BreadcrumbStructuredData } from '../components/StructuredData'
 import SEOHead from '../components/SEOHead'
 import { SiteFooter } from '../components/SiteFooter'
+import { PageHead } from '../components/PageHead'
 import { comma, useLanguage } from '../i18n/language'
 import { experience, formatMonth } from '../data/experience'
 
@@ -46,7 +47,6 @@ const copy = {
   },
 }
 
-
 export const ResumePage: React.FC = () => {
   const { language } = useLanguage()
   const t = copy[language]
@@ -55,41 +55,45 @@ export const ResumePage: React.FC = () => {
     <>
       <SEOHead title={t.seoTitle} description={t.seoDescription} url="https://1saif.me/resume" type="website" />
       <BreadcrumbStructuredData items={[[language === 'ar' ? 'الصفحة الرئيسية' : 'Home', language === 'ar' ? '/ar' : '/'], [language === 'ar' ? 'السيرة الذاتية' : 'Resume', `${language === 'ar' ? '/ar' : ''}/resume`]]} />
-      <div className="site-shell site-resume-page">
+      <div className="notebook-shell site-shell">
         <SiteHeader current="resume" />
 
-        <main id="main-content" className="plain-page">
-          <h1>{t.name}</h1>
-          <p className="plain-lede">{t.lede}</p>
-          <p className="plain-links" aria-label={t.contactLinks}>
-            <a href="mailto:hello@1saif.me" dir="ltr">hello@1saif.me</a>
-            <a href="https://www.linkedin.com/in/1saifj/" target="_blank" rel="noreferrer">LinkedIn</a>
-            <a href="https://github.com/1saifj" target="_blank" rel="noreferrer">GitHub</a>
-            <a href="/cv.html" target="_blank" rel="noreferrer" className="plain-print-hide">{t.downloadCv}</a>
-          </p>
+        <main id="main-content">
+          <PageHead>
+            <h1 className="sign">{t.name}</h1>
+            <p className="plain-lede">{t.lede}</p>
+            <p className="plain-links" aria-label={t.contactLinks}>
+              <a href="mailto:hello@1saif.me" dir="ltr">hello@1saif.me</a>
+              <a href="https://www.linkedin.com/in/1saifj/" target="_blank" rel="noreferrer">LinkedIn</a>
+              <a href="https://github.com/1saifj" target="_blank" rel="noreferrer">GitHub</a>
+              <a href="/cv.html" target="_blank" rel="noreferrer" className="plain-print-hide">{t.downloadCv}</a>
+            </p>
+          </PageHead>
 
-          <h2>{t.experience}</h2>
-          {experience.map(item => {
-            const text = language === 'ar' ? item.ar : item
+          <div className="wrap plain-page">
+            <h2 className="plain-heading">{t.experience}</h2>
+            {experience.map(item => {
+              const text = language === 'ar' ? item.ar : item
 
-            return (
-              <article className="plain-role" key={`${item.company}-${item.role}-${item.start}`}>
-                <p className="plain-role-period"><time dateTime={item.start}>{formatMonth(item.start, language)}</time> – {item.end ? <time dateTime={item.end}>{formatMonth(item.end, language)}</time> : t.present}</p>
-                <div>
-                  <h3>{text.role}{comma(language)}{language === 'ar' && item.companyAr ? item.companyAr : item.company}</h3>
-                  <p className="plain-meta">{text.mode} · {text.location}</p>
-                  <p>{text.summary}</p>
-                  <ul>{text.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}</ul>
-                  <ul className="plain-skills" aria-label={t.skills}>{item.skills.map(skill => <li key={skill} dir="ltr">{skill}</li>)}</ul>
-                </div>
-              </article>
-            )
-          })}
+              return (
+                <article className="split plain-role" key={`${item.company}-${item.role}-${item.start}`}>
+                  <p className="plain-role-period"><time dateTime={item.start}>{formatMonth(item.start, language)}</time> – {item.end ? <time dateTime={item.end}>{formatMonth(item.end, language)}</time> : t.present}</p>
+                  <div>
+                    <h3>{text.role}{comma(language)}{language === 'ar' && item.companyAr ? item.companyAr : item.company}</h3>
+                    <p className="plain-meta">{text.mode} · {text.location}</p>
+                    <p>{text.summary}</p>
+                    <ul className="plain-list">{text.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}</ul>
+                    <ul className="plain-stack" aria-label={t.skills}>{item.skills.map(skill => <li key={skill} dir="ltr">{skill}</li>)}</ul>
+                  </div>
+                </article>
+              )
+            })}
 
-          <h2>{t.selected}</h2>
-          <ul className="plain-list">
-            {t.work.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}
-          </ul>
+            <h2 className="plain-heading">{t.selected}</h2>
+            <ul className="plain-list">
+              {t.work.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}
+            </ul>
+          </div>
         </main>
 
         <SiteFooter />

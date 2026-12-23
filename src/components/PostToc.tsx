@@ -38,7 +38,7 @@ export const PostToc: React.FC<{ headings: Heading[]; label: string; language: s
   if (headings.length < tocFrom) return null
 
   return (
-    <nav className="post-toc" aria-label={label}>
+    <nav className="post-toc" aria-label={label} lang="en" dir="ltr">
       <p lang={language}>{label}</p>
       <ol>
         {headings.map(heading => <li key={heading.id}><a href={`#${heading.id}`} aria-current={active === heading.id ? 'location' : undefined}>{heading.text}</a></li>)}

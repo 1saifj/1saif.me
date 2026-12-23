@@ -745,7 +745,7 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
   const tone = status === 'posted' ? 'ok' : status === 'idle' || busy ? undefined : 'error'
 
   return (
-    <section ref={sectionRef} className="post-reactions" aria-labelledby="comments-title"><div>
+    <section ref={sectionRef} className="wrap split post-reactions" aria-labelledby="comments-title"><div>
       <div className="post-like">
         {viewer === null
           ? <a className="post-like-button" href={signInHref} aria-label={t.signInToLike} title={t.signInToLike} onClick={() => keepItem(likeIntentKey, '1')}><HeartIcon />{t.like}</a>

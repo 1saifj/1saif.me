@@ -2,186 +2,156 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Saif Aljanahi | Résumé</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
   <style>
+    @font-face { font-family: 'Kufam'; font-weight: 600; font-display: swap; src: url('/fonts/kufam-600.woff2') format('woff2'); }
+    @font-face { font-family: 'Inter'; font-weight: 400 600; font-display: swap; src: url('/fonts/inter-400-600.woff2') format('woff2'); }
+
     @page {
       size: A4;
-      margin: 0.72in;
+      margin: 0.6in 0.7in;
     }
 
+    * { box-sizing: border-box; }
+
     body {
-      font-family: "Arial", sans-serif;
-      font-size: 10.8pt;
-      line-height: 1.55;
-      color: #1f2937;
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 9.3pt;
+      line-height: 1.5;
+      color: #434d66;
       max-width: 8.27in;
       margin: 0 auto;
       background: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
 
-    .header {
-      border-bottom: 2px solid #111827;
-      padding-bottom: 16pt;
-      margin-bottom: 22pt;
+    @media screen {
+      body { padding: 0.72in; font-size: 10.5pt; }
     }
+
+    /* No positioning here: a saved PDF stores positioned text last, and résumé scanners read in that order. */
+    .header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      margin-bottom: 14pt;
+    }
+
+    .header svg {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      width: 58pt;
+      margin-top: 4pt;
+      fill: #131b33;
+    }
+
+    .header > :not(svg) { grid-column: 1; }
 
     h1 {
       margin: 0;
-      font-size: 24pt;
-      letter-spacing: 0.5px;
-      color: #111827;
+      font-family: 'Kufam', 'Inter', Arial, sans-serif;
+      font-size: 30pt;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: #131b33;
     }
 
     .headline {
-      margin-top: 6pt;
+      margin-top: 4pt;
       font-size: 12pt;
-      font-weight: 700;
-      color: #374151;
+      font-weight: 600;
+      color: #131b33;
     }
 
     .contact-info {
-      margin-top: 12pt;
-      font-size: 9.5pt;
-      color: #4b5563;
-      line-height: 1.5;
+      margin-top: 6pt;
     }
 
     /* Links stay plain on paper and in a saved PDF, where they still work. */
     .contact-line a, .project-item a { color: inherit; text-decoration: none; }
-    .contact-line {
-      margin: 2pt 0;
-    }
 
     h2 {
-      margin: 18pt 0 10pt;
-      font-size: 12pt;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: #111827;
-      border-bottom: 1px solid #d1d5db;
-      padding-bottom: 4pt;
+      margin: 14pt 0 7pt;
+      padding-top: 8pt;
+      border-top: 1px solid #d8dee8;
+      font-size: 12.5pt;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #131b33;
+      break-after: avoid;
     }
 
-    p {
-      margin: 0 0 8pt;
-    }
+    p { margin: 0; }
 
     ul {
-      margin: 8pt 0 12pt 18pt;
-      padding-left: 0;
+      margin: 4pt 0 0;
+      padding-left: 12pt;
+      list-style: square;
     }
 
     li {
-      margin-bottom: 4pt;
+      margin-bottom: 2pt;
+      padding-left: 2pt;
     }
 
-    .summary-box {
-      background: #f8fafc;
-      border-left: 3px solid #111827;
-      padding: 12pt;
-    }
+    li::marker { color: #818da4; font-size: 0.8em; }
+
+    .summary-box { font-size: 10pt; color: #131b33; }
 
     .skills-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12pt 18pt;
+      gap: 5pt 24pt;
     }
 
-    .skill-category {
-      font-weight: 700;
-      color: #111827;
-      margin-bottom: 4pt;
+    .skill-category, .position-title, .project-title {
+      font-weight: 600;
+      color: #131b33;
     }
 
-    .skill-items {
-      font-size: 9.8pt;
-      color: #374151;
-    }
-
-    .content-block {
-      margin-bottom: 16pt;
-    }
+    .content-block { margin-bottom: 11pt; }
 
     /* On paper a role, a bullet or a project never splits across pages. Each role is shorter than a page. */
-    .content-block, li, .project-item {
-      break-inside: avoid;
-    }
+    .content-block, li, .project-item { break-inside: avoid; }
 
     .position-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: baseline;
       gap: 12pt;
-      margin-bottom: 4pt;
+      margin-bottom: 2pt;
     }
 
-    .position-title {
-      font-size: 11.5pt;
-      font-weight: 700;
-      color: #111827;
+    .position-title { font-size: 10.5pt; }
+
+    .company-name { font-weight: 600; }
+
+    .role-meta, .date, .project-context {
+      font-size: 8.6pt;
+      color: #5a647d;
     }
 
-    .company-name {
-      color: #374151;
-      font-weight: 700;
-      margin-top: 2pt;
-    }
+    .date { white-space: nowrap; }
 
-    .role-meta {
-      font-size: 9.4pt;
-      color: #6b7280;
-      margin-top: 2pt;
-    }
+    .project-item { margin-bottom: 8pt; }
 
-    .date {
-      font-size: 9.4pt;
-      color: #6b7280;
-      white-space: nowrap;
-    }
+    @media screen and (max-width: 640px) {
+      body { padding: 32px 20px; }
 
-    .description {
-      font-size: 9.8pt;
-      color: #4b5563;
-      margin-bottom: 6pt;
-    }
+      .position-header { flex-direction: column; gap: 0; }
 
-    .project-item {
-      margin-bottom: 12pt;
-      padding-bottom: 8pt;
-      border-bottom: 1px dotted #d1d5db;
-    }
-
-    .project-item:last-child {
-      border-bottom: none;
-    }
-
-    .project-title {
-      font-weight: 700;
-      color: #111827;
-    }
-
-    .project-context {
-      font-size: 9.3pt;
-      color: #6b7280;
-      margin-bottom: 4pt;
-    }
-
-    @media screen and (max-width: 8.5in) {
-      .position-header {
-        flex-direction: column;
-      }
-
-      .skills-grid {
-        grid-template-columns: 1fr;
-      }
+      .skills-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <h1>SAIF ALJANAHI</h1>
+    <svg viewBox="0 0 13 9" aria-hidden="true"><path d="M3 0h1v1h-1zM2 2h3v1h-3zM2 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM0 6h13v1h-13zM5 8h1v1h-1zM7 8h1v1h-1z"/></svg>
+    <h1>Saif Aljanahi</h1>
     <div class="headline">Lead Software Engineer</div>
     <div class="contact-info">
       <div class="contact-line">Al-Najaf, Iraq | +964 782 208 4101</div>
@@ -322,7 +292,7 @@
   </section>
 
   <section>
-    <h2>Selected Work</h2>
+    <h2>Selected work</h2>
 
     <div class="project-item">
       <div class="project-title">Wusool</div>

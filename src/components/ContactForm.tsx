@@ -14,7 +14,7 @@ interface TurnstileOptions {
   action: string
   language: string
   theme: 'light' | 'dark'
-  size: 'flexible'
+  size: 'flexible' | 'compact'
   appearance: 'interaction-only'
   'refresh-expired': 'auto'
   callback: (token: string) => void
@@ -119,7 +119,7 @@ export const ContactForm: React.FC<{ language: Language }> = ({ language }) => {
   const widgetRef = useRef<HTMLDivElement>(null)
   const sentRef = useRef<HTMLDivElement>(null)
   const widgetId = useRef<string>()
-  // The one in-flight or finished start, so the idle, observer and focus paths never render a second widget.
+  // The one in-flight or finished start, so the observer and focus paths never render a second widget.
   const startPromise = useRef<Promise<boolean>>()
   const token = useRef<string>()
   const tokenWaiters = useRef<((token: string | undefined) => void)[]>([])
@@ -168,7 +168,8 @@ export const ContactForm: React.FC<{ language: Language }> = ({ language }) => {
           action: 'contact',
           language,
           theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
-          size: 'flexible',
+          // The flexible widget is at least 300px wide, more than the form has on the narrowest phones.
+          size: container.parentElement && container.parentElement.clientWidth < 300 ? 'compact' : 'flexible',
           appearance: 'interaction-only',
           'refresh-expired': 'auto',
           callback: value => {
@@ -224,44 +225,8 @@ export const ContactForm: React.FC<{ language: Language }> = ({ language }) => {
     })
   }
 
-  // Turnstile starts once the page is idle, so the token is usually ready before the visitor reaches the form.
-  useEffect(() => {
-    let idle = 0
-    let timer = 0
-
-    const setTimer = window.setTimeout.bind(window)
-    const start = () => { void startTurnstile() }
-
-    // A #contact link lands on the form, so that visitor cannot wait.
-    if (window.location.hash === '#contact') {
-      start()
-
-      return
-    }
-
-    const schedule = () => {
-      if ('requestIdleCallback' in window) {
-        idle = window.requestIdleCallback(start, { timeout: 2000 })
-      } else {
-        timer = setTimer(start, 200)
-      }
-    }
-
-    // The load event keeps the challenge from competing with the page's own images and styles.
-    if (document.readyState === 'complete') schedule()
-    else window.addEventListener('load', schedule, { once: true })
-
-    return () => {
-      window.removeEventListener('load', schedule)
-
-      if (idle) window.cancelIdleCallback(idle)
-      window.clearTimeout(timer)
-    }
-  // startTurnstile reads only refs; the widget starts once per page.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Fallbacks while the idle start waits: near the form, or on the first focus inside it.
+  // The check loads 1.5 MB, so it waits until the visitor is two screens from the form. That is early enough for
+  // the token to be ready before they finish writing. A #contact link lands on the form and starts it at once.
   useEffect(() => {
     const form = formRef.current
 

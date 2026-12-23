@@ -3,6 +3,7 @@ import { SiteHeader } from '../components/SiteHeader'
 import { BreadcrumbStructuredData } from '../components/StructuredData'
 import SEOHead from '../components/SEOHead'
 import { SiteFooter } from '../components/SiteFooter'
+import { PageHead } from '../components/PageHead'
 import { dateLocale, useLanguage } from '../i18n/language'
 
 // Change this date whenever the policy text changes.
@@ -66,75 +67,61 @@ export const PrivacyPolicyPage: React.FC = () => {
     <>
       <SEOHead title={t.seoTitle} description={t.seoDescription} url="https://1saif.me/privacy" type="website" />
       <BreadcrumbStructuredData items={[[language === 'ar' ? 'الصفحة الرئيسية' : 'Home', language === 'ar' ? '/ar' : '/'], [language === 'ar' ? 'سياسة الخصوصية' : 'Privacy', `${language === 'ar' ? '/ar' : ''}/privacy`]]} />
-      <div className="site-shell site-privacy-page">
+      <div className="notebook-shell site-shell">
         <SiteHeader />
 
         <main id="main-content">
-          <article className="plain-page">
-            <header>
-              <h1>{t.title}</h1>
-              <p className="plain-lede">{t.intro}</p>
-              <p className="plain-meta">{t.updated} {lastUpdated.toLocaleDateString(dateLocale(language), { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-            </header>
+          <PageHead>
+            <h1 className="sign">{t.title}</h1>
+            <p className="plain-lede">{t.intro}</p>
+            <p className="plain-meta">{t.updated} {lastUpdated.toLocaleDateString(dateLocale(language), { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+          </PageHead>
 
-            <section className="plain-section" aria-labelledby={ids[0]}>
+          <div className="wrap plain-page">
+            <section className="split plain-section" aria-labelledby={ids[0]}>
+              <h2 id={ids[0]}>{t.sections[0]}</h2>
+              <div>{t.introBody.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div>
+            </section>
+
+            <section className="split plain-section" aria-labelledby={ids[1]}>
+              <h2 id={ids[1]}>{t.sections[1]}</h2>
               <div>
-                <h2 id={ids[0]}>{t.sections[0]}</h2>
-                {t.introBody.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+                {t.dataTypes.map(([type, description, purpose, retention]) => (
+                  <div className="site-privacy-row" key={type}>
+                    <h3>{type}</h3>
+                    <p><strong>{t.what}</strong> {description}</p>
+                    <p><strong>{t.why}</strong> {purpose}</p>
+                    <p><strong>{t.kept}</strong> {retention}</p>
+                  </div>
+                ))}
               </div>
             </section>
 
-            <section className="plain-section" aria-labelledby={ids[1]}>
-              <div>
-                <h2 id={ids[1]}>{t.sections[1]}</h2>
-                <div className="site-privacy-table">
-                  {t.dataTypes.map(([type, description, purpose, retention]) => (
-                    <div className="site-privacy-row" key={type}>
-                      <h3>{type}</h3>
-                      <div>
-                        <p><strong>{t.what}</strong> {description}</p>
-                        <p><strong>{t.why}</strong> {purpose}</p>
-                        <p><strong>{t.kept}</strong> {retention}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            <section className="split plain-section" aria-labelledby={ids[2]}>
+              <h2 id={ids[2]}>{t.sections[2]}</h2>
+              <ul className="plain-list">{t.uses.map(use => <li key={use}>{use}</li>)}</ul>
+            </section>
+
+            <section className="split plain-section" aria-labelledby={ids[3]}>
+              <h2 id={ids[3]}>{t.sections[3]}</h2>
+              <div>{t.services.map(([name, body]) => <div className="site-privacy-row" key={name}><h3>{name}</h3><p>{body}</p></div>)}</div>
+            </section>
+
+            <section className="split plain-section" aria-labelledby={ids[4]}>
+              <h2 id={ids[4]}>{t.sections[4]}</h2>
+              <div className="site-privacy-rights">
+                {t.rights.map(([title, description]) => <div key={title}><h3>{title}</h3><p>{description}</p></div>)}
               </div>
             </section>
 
-            <section className="plain-section" aria-labelledby={ids[2]}>
+            <section className="split plain-section" aria-labelledby={ids[5]}>
+              <h2 id={ids[5]}>{t.sections[5]}</h2>
               <div>
-                <h2 id={ids[2]}>{t.sections[2]}</h2>
-                <ul className="site-privacy-list">{t.uses.map(use => <li key={use}>{use}</li>)}</ul>
-              </div>
-            </section>
-
-            <section className="plain-section" aria-labelledby={ids[3]}>
-              <div>
-                <h2 id={ids[3]}>{t.sections[3]}</h2>
-                <div className="site-privacy-services">
-                  {t.services.map(([name, body]) => <p key={name}><strong>{name}</strong><span>{body}</span></p>)}
-                </div>
-              </div>
-            </section>
-
-            <section className="plain-section" aria-labelledby={ids[4]}>
-              <div>
-                <h2 id={ids[4]}>{t.sections[4]}</h2>
-                <div className="site-privacy-rights">
-                  {t.rights.map(([title, description]) => <div key={title}><h3>{title}</h3><p>{description}</p></div>)}
-                </div>
-              </div>
-            </section>
-
-            <section className="plain-section" aria-labelledby={ids[5]}>
-              <div>
-                <h2 id={ids[5]}>{t.sections[5]}</h2>
                 <p>{t.contactBody}</p>
-                <a className="site-button" href="mailto:hello@1saif.me" dir="ltr">hello@1saif.me <span aria-hidden>↗</span></a>
+                <a className="button" href="mailto:hello@1saif.me" dir="ltr">hello@1saif.me</a>
               </div>
             </section>
-          </article>
+          </div>
         </main>
 
         <SiteFooter />
