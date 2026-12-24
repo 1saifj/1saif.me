@@ -59,7 +59,12 @@ const box = () => container.querySelector<HTMLTextAreaElement>('.post-comment-fo
 
 const open = () => act(async () => box().focus())
 
+// jsdom does not lay out, so it has no scrollIntoView.
+const scrolled = vi.fn()
+
 beforeEach(() => {
+  scrolled.mockClear()
+  Object.assign(Element.prototype, { scrollIntoView: scrolled })
   vi.stubGlobal('IntersectionObserver', FakeObserver)
   sessionStorage.clear()
 })
@@ -116,7 +121,7 @@ describe('PostReactions', () => {
     await act(async () => box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })))
 
     expect(left).toHaveBeenCalledTimes(1)
-    expect(sessionStorage.getItem('comment-intent:a-post')).toBe('1')
+    expect(sessionStorage.getItem('comment-intent:a-post')).toBe('comment')
     expect(sessionStorage.getItem('comment-draft:a-post')).toBe('Hello')
     expect(fetch).toHaveBeenCalledTimes(1)
   })
@@ -326,8 +331,8 @@ describe('PostReactions', () => {
     await act(async () => area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })))
 
     expect(fetch.mock.calls[2][1]?.method).toBe('POST')
-    expect(container.querySelector('.post-comments li')!.className).toBe('is-fresh')
-    expect(container.querySelector('li.is-fresh')!.textContent).toContain('Typed')
+    expect(container.querySelector('.post-comments li')!.textContent).toContain('Typed')
+    expect(container.querySelector('.is-fresh')!.id).toBe('comment-3')
     expect(sessionStorage.getItem('comment-draft:a-post')).toBeNull()
     expect(box().value).toBe('')
     expect(post()).toBeNull()
@@ -358,29 +363,143 @@ describe('PostReactions', () => {
     expect(document.activeElement).toBe(container.querySelector('#comments-title'))
   })
 
-  it('quotes the selected words, or else the whole comment, into the new comment with the cursor after it', async () => {
+  const replyBox = () => container.querySelector<HTMLTextAreaElement>('.post-comment-replying textarea')
+
+  const button = (id: number, name: string) => [...container.querySelectorAll<HTMLButtonElement>(`#comment-${id} button`)].find(item => item.textContent === name)
+
+  const press = (id: number, name: string) => act(async () => button(id, name)!.click())
+
+  const answer = { ...own, id: 3, body: 'An answer', replyTo: 1 }
+
+  it('puts each reply under the comment it answers, newest thread first, and keeps the replies of a removed comment', async () => {
+    await render([async () => Response.json({ likes: 0, comments: [...loaded.comments, own, answer, { ...answer, id: 5 }, { ...answer, id: 6, replyTo: 4 }] })])
+
+    expect(container.querySelector('#comments-title')!.textContent).toBe('Comments5')
+    expect([...container.querySelectorAll('.post-comments > ol > li')].map(thread => [...thread.querySelectorAll('.post-comment')].map(item => item.id))).toEqual([['comment-6'], ['comment-2'], ['comment-1', 'comment-3', 'comment-5']])
+    expect(container.querySelector('.post-comments li')!.firstElementChild!.textContent).toBe('This comment was removed.')
+  })
+
+  it('answers under the comment, and shows the reply in its thread', async () => {
+    signIn()
+    const fetch = await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(withOwn), async () => Response.json({ error: 'rate' }, { status: 429 }), async () => Response.json(answer, { status: 201 })])
+
+    await type(box(), 'My own point')
+    await press(1, 'Reply')
+    expect(document.activeElement).toBe(replyBox())
+    expect(replyBox()!.placeholder).toBe('Reply to <b>Ali</b>')
+    expect(button(1, 'Reply')!.disabled).toBe(true)
+    await type(replyBox()!, 'An answer')
+    await act(async () => replyBox()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true })))
+    expect(container.querySelector('.post-comment-replying [role="status"]')!.textContent).toBe('Too many comments were sent. Wait a minute, then try again.')
+    expect(replyBox()!.value).toBe('An answer')
+
+    await press(1, 'Reply')
+    expect(String(fetch.mock.calls[3][1]!.body)).toBe('message=An+answer&language=en&replyTo=1')
+    expect(replyBox()).toBeNull()
+    expect(container.querySelector('.post-comment-replies #comment-3.is-fresh')!.textContent).toContain('An answer')
+    expect(document.activeElement).toBe(container.querySelector('#comment-3 .post-comment-permalink'))
+    // The new comment above is another text and stays.
+    expect(box().value).toBe('My own point')
+    expect(sessionStorage.getItem('comment-draft:a-post:reply')).toBeNull()
+  })
+
+  it('starts a reply with the selected words as a quote, and moves an open reply with its text', async () => {
     signIn()
     await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(withOwn)])
-    const quote = () => container.querySelector<HTMLButtonElement>('#comment-1 .post-comment-quote')!
-
-    await type(box(), 'My point')
-    await act(async () => quote().click())
-    expect(box().value).toBe('My point\n\n> First line\n> second line\n\n')
-    expect(document.activeElement).toBe(box())
-    expect(box().selectionStart).toBe(box().value.length)
-
     const words = document.createRange()
 
     words.selectNodeContents(container.querySelector('#comment-1 .post-comment-body p')!.firstChild!)
     window.getSelection()!.removeAllRanges()
     window.getSelection()!.addRange(words)
-    await type(box(), '')
-    await act(async () => quote().click())
-    expect(box().value).toMatch(/^> First line\n/)
-    expect(box().value).not.toContain('second line')
-    // Every comment can be quoted, the reader's own too, and only the reader's own can be edited.
-    expect(container.querySelectorAll('.post-comment-quote')).toHaveLength(2)
-    expect(container.querySelectorAll('.post-comment-edit')).toHaveLength(1)
+    await press(1, 'Reply')
+    expect(replyBox()!.value).toBe('> First line\n\n')
+    expect(replyBox()!.selectionStart).toBe(replyBox()!.value.length)
+
+    await press(2, 'Reply')
+    expect(container.querySelector('#comment-1 textarea')).toBeNull()
+    expect(container.querySelector<HTMLTextAreaElement>('#comment-2 textarea')!.value).toBe('> First line\n\n')
+
+    // Escape keeps a reply with text; Cancel drops it and gives the focus back.
+    await act(async () => replyBox()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(replyBox()).not.toBeNull()
+    await press(2, 'Cancel')
+    expect(document.activeElement).toBe(button(2, 'Reply'))
+    window.getSelection()!.removeAllRanges()
+    await press(2, 'Reply')
+    expect(replyBox()!.value).toBe('')
+    await act(async () => replyBox()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(document.activeElement).toBe(button(2, 'Reply'))
+  })
+
+  it('keeps the reply of a signed-out reader over a reload and the sign-in', async () => {
+    await render([async () => Response.json(loaded)])
+    await press(1, 'Reply')
+    await type(replyBox()!, 'Kept')
+    act(() => root.unmount())
+    container.remove()
+
+    const fetch = await render([async () => Response.json(loaded)])
+
+    container.addEventListener('click', event => event.preventDefault())
+    expect(replyBox()!.value).toBe('Kept')
+    expect(document.activeElement).not.toBe(replyBox())
+    await act(async () => replyBox()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })))
+    expect(sessionStorage.getItem('comment-intent:a-post')).toBe('reply')
+    expect(fetch).toHaveBeenCalledTimes(1)
+    act(() => root.unmount())
+    container.remove()
+
+    signIn()
+    await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(loaded)])
+    expect(replyBox()!.value).toBe('Kept')
+    expect(document.activeElement).toBe(replyBox())
+  })
+
+  it('gives the tools for the comments of others to the owner only', async () => {
+    const saif = { ...own, id: 4, author: { id: 31359390, login: '1saifj', name: 'Saif' } }
+    const list = { likes: 0, comments: [...loaded.comments, own, { ...loaded.comments[0], id: 3 }, saif] }
+
+    signIn()
+    await render([async () => Response.json({ likes: 0, liked: false }), async () => Response.json(list)])
+    expect(container.textContent).not.toContain('Block')
+    act(() => root.unmount())
+    container.remove()
+
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue(`__Host-viewer=${btoa(JSON.stringify(saif.author))}`)
+    const done = async () => Response.json({ id: 1 })
+    const fetch = await render([async () => Response.json({ likes: 0, liked: false }), async () => Response.json(list), async () => Response.json({}, { status: 404 }), done, done, done, done])
+
+    await act(async () => { await import('./CommentTools') })
+    expect(button(4, 'Hide')).toBeUndefined()
+
+    const tools = () => container.querySelector('#comment-1 .post-comment-actions')!.textContent
+
+    await press(1, 'Hide')
+    expect(tools()).toBe('ReplyHideBlockNot saved. Try again.')
+    await press(1, 'Hide')
+    expect(tools()).toBe('HiddenShow again')
+    expect(document.activeElement).toBe(button(1, 'Show again'))
+    await press(1, 'Show again')
+    expect(tools()).toBe('ReplyHideBlock')
+
+    await press(1, 'Block')
+    expect(tools()).toBe('Block @ali with all their comments and likes?BlockCancel')
+    await press(1, 'Cancel')
+    expect(fetch).toHaveBeenCalledTimes(5)
+    await press(1, 'Block')
+    await press(1, 'Block')
+    expect(tools()).toBe('BlockedUnblock')
+    // Every comment of that account goes, and nobody else's.
+    expect([...container.querySelectorAll('[data-off]')].map(item => item.id)).toEqual(['comment-3', 'comment-1'])
+    await press(3, 'Unblock')
+    expect(container.querySelectorAll('[data-off]')).toHaveLength(0)
+    expect(fetch.mock.calls.slice(2).map(([url, init]) => [url, init!.method, init!.body])).toEqual([
+      ['/api/posts/a-post/comments/1', 'PUT', '{"action":"hide"}'],
+      ['/api/posts/a-post/comments/1', 'PUT', '{"action":"hide"}'],
+      ['/api/posts/a-post/comments/1', 'PUT', '{"action":"show"}'],
+      ['/api/posts/a-post/comments/1', 'PUT', '{"action":"block"}'],
+      ['/api/posts/a-post/comments/3', 'PUT', '{"action":"unblock"}'],
+    ])
   })
 
   it('keeps an edit with changes open when another Edit is clicked, and lets an unchanged one go', async () => {
@@ -447,12 +566,12 @@ describe('PostReactions', () => {
       await act(async () => container.querySelector<HTMLButtonElement>('.post-comment-edit')!.click())
       await type(container.querySelector<HTMLTextAreaElement>('.post-comment-editing textarea')!, body)
       await act(async () => container.querySelector<HTMLFormElement>('.post-comment-editing')!.requestSubmit())
-      expect(item().className).toBe('is-fresh')
-      // The ::before glow ends on the li itself; a code block's own animation inside it must not clear the mark.
+      expect(item().className).toBe('post-comment is-fresh')
+      // The ::before glow ends on the comment itself; a code block's own animation inside it must not clear the mark.
       await act(async () => item().querySelector('.post-comment-body')!.dispatchEvent(Object.assign(new Event('animationend', { bubbles: true }), { animationName: 'other' })))
-      expect(item().className).toBe('is-fresh')
+      expect(item().className).toBe('post-comment is-fresh')
       await act(async () => item().dispatchEvent(Object.assign(new Event('animationend', { bubbles: true }), { animationName: 'post-comment-fresh' })))
-      expect(item().className).toBe('')
+      expect(item().className).toBe('post-comment')
     }
   })
 
@@ -479,7 +598,7 @@ describe('PostReactions', () => {
     container.addEventListener('click', event => event.preventDefault())
     await open()
     await act(async () => container.querySelector<HTMLElement>('.github-signin')!.click())
-    expect(sessionStorage.getItem('comment-intent:a-post')).toBe('1')
+    expect(sessionStorage.getItem('comment-intent:a-post')).toBe('comment')
     act(() => root.unmount())
     container.remove()
 
@@ -490,10 +609,6 @@ describe('PostReactions', () => {
   })
 
   it('loads at once for a link to one comment and goes to it, or to the heading when it is gone', async () => {
-    // jsdom does not lay out, so it has no scrollIntoView.
-    const scrolled = vi.fn()
-
-    Object.assign(Element.prototype, { scrollIntoView: scrolled })
     history.replaceState(null, '', '#comment-2')
     const fetch = await render([async () => Response.json(withOwn)], false)
 
@@ -508,7 +623,6 @@ describe('PostReactions', () => {
     history.replaceState(null, '', '#comment-99')
     await render([async () => Response.json(withOwn)], false)
     expect(scrolled.mock.contexts).toEqual([container.querySelector('#comments-title')])
-    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   })
 
   it('loads the list again on Try again, with the button off while it runs', async () => {
@@ -615,7 +729,7 @@ describe('PostReactions', () => {
 
   it('drops a like or a comment kept for a sign-in that did not finish', async () => {
     sessionStorage.setItem('like-intent:a-post', '1')
-    sessionStorage.setItem('comment-intent:a-post', '1')
+    sessionStorage.setItem('comment-intent:a-post', 'comment')
     await render([async () => Response.json(loaded)])
 
     expect(sessionStorage.getItem('like-intent:a-post')).toBeNull()

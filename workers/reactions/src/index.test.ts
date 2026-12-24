@@ -22,196 +22,32 @@ const store = async (request: Request, env: Env) => {
   await Promise.all(pending)
 }
 
-interface StoredComment {
-  id: number
-  slug: string
-  userId: number
-  body: string
-  createdAt: number
-  editedAt: number | null
-  edits: number
-  hidden: number
-}
-
-interface StoredUser {
-  login: string
-  name: string | null
-  blocked: number
-}
-
 const MIGRATIONS = new URL('../migrations/', import.meta.url)
 
-// A fake D1. It answers the statements for likes, comments, users and salts from memory. The views table is a real
-// SQLite with the real migrations, because the report is SQL.
+// D1 is SQLite, so the Worker's SQL runs on a real one, with the real migrations.
 function makeDb() {
   const sqlite = new DatabaseSync(':memory:')
+  const all = (sql: string) => sqlite.prepare(sql).all()
 
   for (const file of readdirSync(MIGRATIONS).sort()) sqlite.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'))
-
-  // Each like's created_at, by slug and account.
-  const likes = new Map<string, number>()
-  const stats = new Map<string, number>()
-  const comments: StoredComment[] = []
-  const users = new Map<number, StoredUser>()
-  const salts = new Map<string, string>()
-
-  // The rows of each GROUP BY key, as [key, rows] pairs.
-  const counted = <Row,>(rows: Row[], key: (row: Row) => string) => {
-    const groups = new Map<string, Row[]>()
-
-    for (const row of rows) groups.set(key(row), [...groups.get(key(row)) ?? [], row])
-
-    return [...groups]
-  }
 
   let queries = 0
 
   const execute = (sql: string, values: (string | number | null)[]) => {
-    const [first, second, third, fourth] = values
+    const before = Number(all('SELECT total_changes() AS n')[0].n)
+    // Older Node versions do not bind ?1 by position, so it gets a name.
+    const statement = sqlite.prepare(sql.replace(/\?(\d)/g, ':v$1'))
+    const results = /\?\d/.test(sql) ? statement.all(Object.fromEntries(values.map((value, index) => [`v${index + 1}`, value]))) : statement.all(...values)
 
     queries += 1
 
-    // Older Node versions do not bind ?1 by position, so it gets a name.
-    if (/ (FROM|INTO) views/.test(sql)) {
-      const statement = sqlite.prepare(sql.replaceAll('?1', ':first'))
-
-      return { results: sql.includes('?1') ? statement.all({ first }) : statement.all(...values), changes: 0 }
-    }
-
-    if (sql.startsWith('SELECT likes')) return { results: stats.has(String(first)) ? [{ likes: stats.get(String(first)) }] : [], changes: 0 }
-
-    if (sql.startsWith('SELECT c.id')) {
-      const visible = comments
-        .filter(item => item.slug === first && item.hidden === 0 && users.get(item.userId)?.blocked === 0)
-        .sort((a, b) => b.createdAt - a.createdAt)
-        .slice(0, Number(second))
-
-      return {
-        results: visible.map(({ id, body, createdAt, editedAt, userId }) => ({ id, body, createdAt, editedAt, userId, login: users.get(userId)?.login, name: users.get(userId)?.name })),
-        changes: 0,
-      }
-    }
-
-    if (sql.startsWith('SELECT COUNT(*) AS liked')) return { results: [{ liked: likes.has(`${first} ${second}`) ? 1 : 0 }], changes: 0 }
-
-    // INSERT ... SELECT FROM users WHERE github_id = ? AND blocked = 0. The likes_insert and likes_delete
-    // triggers (migrations/0004) move the count with each change.
-    if (sql.startsWith('INSERT OR IGNORE INTO likes')) {
-      if (users.get(Number(third))?.blocked !== 0) return { results: [], changes: 0 }
-
-      const before = likes.size
-
-      if (!likes.has(`${first} ${third}`)) likes.set(`${first} ${third}`, Number(second))
-
-      const changes = likes.size - before
-
-      stats.set(String(first), (stats.get(String(first)) ?? 0) + changes)
-
-      return { results: [], changes }
-    }
-
-    if (sql.startsWith('DELETE FROM likes')) {
-      const changes = likes.delete(`${first} ${second}`) ? 1 : 0
-
-      if (changes) stats.set(String(first), Math.max(0, (stats.get(String(first)) ?? 0) - 1))
-
-      return { results: [], changes }
-    }
-
-    // SELECT blocked, (the edits of comment ? on post ? by this user, if visible) FROM users WHERE github_id = ?
-    if (sql.startsWith('SELECT blocked')) {
-      const user = users.get(Number(third))
-      const item = comments.find(row => row.id === first && row.slug === second && row.userId === third && row.hidden === 0)
-
-      return { results: user ? [{ blocked: user.blocked, edits: item?.edits ?? null }] : [], changes: 0 }
-    }
-
-    if (sql.startsWith('INSERT INTO users')) {
-      users.set(Number(first), { login: String(second), name: third === null ? null : String(third), blocked: users.get(Number(first))?.blocked ?? 0 })
-
-      return { results: [], changes: 1 }
-    }
-
-    // INSERT ... SELECT FROM users WHERE github_id = ? AND blocked = 0: no row for a missing or blocked user.
-    // ... AND fewer than DAILY_COMMENTS of this account's comments on this post since the given time.
-    if (sql.startsWith('INSERT INTO comments')) {
-      if (users.get(Number(fourth))?.blocked !== 0) return { results: [], changes: 0 }
-
-      if (comments.filter(item => item.slug === first && item.userId === Number(fourth) && item.createdAt > Number(values[5])).length >= Number(values[7])) return { results: [], changes: 0 }
-
-      const id = comments.length + 1
-      comments.push({ id, slug: String(first), userId: Number(fourth), body: String(second), createdAt: Number(third), editedAt: null, edits: 0, hidden: 0 })
-
-      return { results: [{ id, createdAt: Number(third) }], changes: 1 }
-    }
-
-    // UPDATE comments SET body = ?, edited_at = ?, edits = edits + 1 WHERE id = ? AND slug = ? AND user_id = ? AND hidden = 0
-    // AND edits < ? AND the user is not blocked
-    if (sql.startsWith('UPDATE comments SET body = ?,')) {
-      const item = comments.find(row => row.id === third && row.slug === fourth && row.userId === values[4] && row.hidden === 0 && row.edits < Number(values[5]))
-
-      if (!item || users.get(Number(values[6]))?.blocked !== 0) return { results: [], changes: 0 }
-
-      Object.assign(item, { body: String(first), editedAt: Number(second), edits: item.edits + 1 })
-
-      return { results: [{ id: item.id, createdAt: item.createdAt }], changes: 1 }
-    }
-
-    // UPDATE comments SET body = '', hidden = 1 WHERE id = ? AND slug = ? AND user_id = ? AND body != ''
-    if (sql.startsWith('UPDATE comments')) {
-      const item = comments.find(row => row.id === first && row.slug === second && row.userId === third && row.body !== '')
-
-      if (!item) return { results: [], changes: 0 }
-
-      Object.assign(item, { body: '', hidden: 1 })
-
-      return { results: [], changes: 1 }
-    }
-
-    if (sql.startsWith('DELETE FROM salts')) {
-      for (const day of salts.keys()) if (day < String(first)) salts.delete(day)
-
-      return { results: [], changes: 0 }
-    }
-
-    if (sql.startsWith('INSERT OR IGNORE INTO salts')) {
-      if (!salts.has(String(first))) salts.set(String(first), String(second))
-
-      return { results: [], changes: 1 }
-    }
-
-    if (sql.startsWith('SELECT salt')) return { results: [{ salt: salts.get(String(first)) }], changes: 0 }
-
-    // SELECT strftime(...) AS day, COUNT(*) AS count FROM likes | comments WHERE created_at >= ? GROUP BY day
-    const baghdadDay = (time: number) => new Date(time + 3 * 60 * 60 * 1000).toISOString().slice(0, 10)
-
-    if (sql.includes('AS day, COUNT(*) AS count FROM likes')) {
-      return { results: counted([...likes.values()].filter(time => time >= Number(first)), baghdadDay).map(([day, rows]) => ({ day, count: rows.length })), changes: 0 }
-    }
-
-    if (sql.includes('AS day, COUNT(*) AS count FROM comments')) {
-      return { results: counted(comments.filter(item => item.createdAt >= Number(first) && item.hidden === 0), item => baghdadDay(item.createdAt)).map(([day, rows]) => ({ day, count: rows.length })), changes: 0 }
-    }
-
-    if (sql.startsWith('SELECT slug, COUNT(*) AS count FROM likes')) {
-      return { results: counted([...likes].filter(([, createdAt]) => createdAt >= Number(first)), ([key]) => key.split(' ')[0]).map(([slug, rows]) => ({ slug, count: rows.length })), changes: 0 }
-    }
-
-    if (sql.startsWith('SELECT slug, COUNT(*) AS count FROM comments')) {
-      return { results: counted(comments.filter(item => item.createdAt >= Number(first) && item.hidden === 0), item => item.slug).map(([slug, rows]) => ({ slug, count: rows.length })), changes: 0 }
-    }
-
-    throw new Error(`unexpected SQL: ${sql}`)
+    return { results, meta: { changes: Number(all('SELECT total_changes() AS n')[0].n) - before, rows_read: results.length } }
   }
 
   const prepare = (sql: string) => {
     const statement = (values: (string | number | null)[]) => ({
       bind: (...next: (string | number | null)[]) => statement(next),
-      all: async () => {
-        const { results, changes } = execute(sql, values)
-
-        return { results, meta: { changes, rows_read: results.length } }
-      },
+      all: async () => execute(sql, values),
       first: async () => execute(sql, values).results[0] ?? null,
     })
 
@@ -232,11 +68,12 @@ function makeDb() {
   return {
     ...session,
     withSession: () => session,
-    comments,
-    likes,
-    users,
-    salts,
-    get views() { return sqlite.prepare('SELECT * FROM views').all() },
+    run: (sql: string) => sqlite.exec(sql),
+    get comments() { return all('SELECT * FROM comments ORDER BY id') },
+    get likes() { return all('SELECT slug, user_id FROM likes') },
+    get users() { return all('SELECT github_id, login, name, blocked FROM users ORDER BY github_id') },
+    get salts() { return all('SELECT day FROM salts') },
+    get views() { return all('SELECT * FROM views') },
     queries: () => queries,
   }
 }
@@ -478,13 +315,12 @@ describe('reactions worker: reads', () => {
     await worker.fetch(commentRequest(octo.header), env, ctx)
     await worker.fetch(commentRequest(octo.header, { message: 'Second' }), env, ctx)
     await worker.fetch(commentRequest(other.header, { message: 'Buy now' }), env, ctx)
-    db.comments[1].hidden = 1
-    db.users.set(7, { login: 'spammer', name: null, blocked: 1 })
+    db.run('UPDATE comments SET hidden = 1 WHERE id = 2; UPDATE users SET blocked = 1 WHERE github_id = 7')
     await caches.default.delete(new Request(`https://1saif.me/api/posts/${slug}`))
 
     const { comments } = await (await read(env)).json()
 
-    expect(comments).toEqual([{ id: 1, body: 'Nice post.\nThanks', createdAt: expect.any(Number), editedAt: null, author: octocat }])
+    expect(comments).toEqual([{ id: 1, body: 'Nice post.\nThanks', createdAt: expect.any(Number), editedAt: null, replyTo: null, author: octocat }])
   })
 })
 
@@ -512,7 +348,7 @@ describe('reactions worker: likes', () => {
 
     expect(await response.json()).toEqual({ likes: 1, liked: false })
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect([...db.likes.keys()]).toEqual([`${slug} 7`])
+    expect(db.likes).toEqual([{ slug, user_id: 7 }])
     expect(points.map(point => point.blobs[0])).toEqual(['like', 'like', 'unlike'])
   })
 
@@ -535,7 +371,7 @@ describe('reactions worker: likes', () => {
     const { env, db } = makeEnv()
     const { header } = await signIn(env)
 
-    db.users.set(42, { login: 'octocat', name: 'The Octocat', blocked: 1 })
+    db.run('UPDATE users SET blocked = 1')
 
     expect(await (await worker.fetch(likeRequest(header), env, ctx)).json()).toEqual({ likes: 0, liked: false })
     expect(points).toEqual([])
@@ -633,7 +469,7 @@ describe('reactions worker: GitHub sign-in', () => {
       'POST https://github.com/login/oauth/access_token',
       'GET https://api.github.com/user',
     ])
-    expect(db.users.get(42)).toEqual({ login: 'octocat', name: 'The Octocat', blocked: 0 })
+    expect(db.users).toEqual([{ github_id: 42, login: 'octocat', name: 'The Octocat', blocked: 0 }])
     expect(cookies.get('__Host-session')?.line).toContain('Max-Age=2592000; Secure; SameSite=Lax; HttpOnly')
     expect(cookies.get('__Host-viewer')?.line).not.toContain('HttpOnly')
     expect(viewer).toEqual(octocat)
@@ -647,9 +483,7 @@ describe('reactions worker: GitHub sign-in', () => {
     await signIn(env, { id: 2, login: 'c', name: 'Eve\r\nBcc: x' })
     // Direction overrides and zero-width characters could make a name read as another one.
     await signIn(env, { id: 3, login: 'd', name: 'Sai\u200Bf \u202Ehsilgne\u202C Aljanahi\uFEFF' })
-    expect(db.users.get(1)?.name).toBeNull()
-    expect(db.users.get(2)?.name).toBe('Eve  Bcc: x')
-    expect(db.users.get(3)?.name).toBe('Saif hsilgne Aljanahi')
+    expect(db.users.map(user => user.name)).toEqual([null, 'Eve  Bcc: x', 'Saif hsilgne Aljanahi'])
   })
 
   it.each([
@@ -664,7 +498,7 @@ describe('reactions worker: GitHub sign-in', () => {
     expect(response.headers.get('Location')).toBe(`/blog/${slug}?signin=failed#comments-title`)
     expect(cookiesOf(response).has('__Host-session')).toBe(false)
     expect(calls).toHaveLength(0)
-    expect(db.users.size).toBe(0)
+    expect(db.users).toHaveLength(0)
   })
 
   it('refuses a callback without the sign-in cookie or with a forged one', async () => {
@@ -693,7 +527,7 @@ describe('reactions worker: GitHub sign-in', () => {
     const response = await worker.fetch(callback(`code=abc&state=${location.searchParams.get('state')}`, flow), env, ctx)
 
     expect(response.headers.get('Location')).toContain('signin=failed')
-    expect(db.users.size).toBe(0)
+    expect(db.users).toHaveLength(0)
   })
 
   it.each([
@@ -704,7 +538,7 @@ describe('reactions worker: GitHub sign-in', () => {
     const { cookies } = await signIn(env, user)
 
     expect(cookies.has('__Host-session')).toBe(false)
-    expect(db.users.size).toBe(0)
+    expect(db.users).toHaveLength(0)
   })
 
   it.each(['https://evil.example/', '//evil.example', '/blog/not-a-post', `/blog/${slug}?x=1`])('returns only to a post page, not to %s', async back => {
@@ -777,21 +611,24 @@ describe('reactions worker: GitHub sign-in', () => {
 })
 
 describe('reactions worker: comments', () => {
-  it('saves a comment from a signed-in user and mails the hide and block commands', async () => {
+  it('saves a comment from a signed-in user and mails it with its address', async () => {
     const { env } = makeEnv()
     const { header } = await signIn(env)
     const response = await worker.fetch(commentRequest(header), env, ctx)
 
     await Promise.all(pending)
     expect(response.status).toBe(201)
-    expect(await response.json()).toEqual({ id: 1, body: 'Nice post.\nThanks', createdAt: expect.any(Number), editedAt: null, author: octocat })
+    expect(await response.json()).toEqual({ id: 1, body: 'Nice post.\nThanks', createdAt: expect.any(Number), editedAt: null, replyTo: null, author: octocat })
     expect(sent).toHaveLength(1)
-    expect(sent[0].text).toContain('The Octocat (https://github.com/octocat) wrote on')
-    expect(sent[0].text).toContain('--command "UPDATE comments SET hidden = 1 WHERE id = 1"')
-    expect(sent[0].text).toContain('--command "UPDATE users SET blocked = 1 WHERE github_id = 42; DELETE FROM likes WHERE user_id = 42"')
-    // The comment goes last, so text in it cannot pass for one of the commands.
-    expect(sent[0].text.endsWith('Nice post.\nThanks')).toBe(true)
+    // The comment goes last, so a link in it cannot pass for its address.
+    expect(sent[0].text).toBe(`Answer it, hide it or block its author:\nhttps://1saif.me/blog/${slug}#comment-1\n\n--\nThe Octocat (https://github.com/octocat) wrote:\n\nNice post.\nThanks`)
     expect(points.map(point => point.blobs)).toEqual([['comment', '', 'ar']])
+
+    // The owner gets no mail about their own words.
+    const owner = await signIn(env, { id: 999, login: '1saifj', name: 'Saif' })
+
+    expect((await worker.fetch(commentRequest(owner.header), env, ctx)).status).toBe(201)
+    expect(sent).toHaveLength(1)
   })
 
   it('refuses a comment without a session before reading the body or D1', async () => {
@@ -837,7 +674,7 @@ describe('reactions worker: comments', () => {
     const { env, db } = makeEnv()
     const { header } = await signIn(env)
 
-    db.users.set(42, { login: 'octocat', name: null, blocked: 1 })
+    db.run('UPDATE users SET blocked = 1')
     expect((await worker.fetch(commentRequest(header), env, ctx)).status).toBe(403)
     expect(db.comments).toHaveLength(0)
     expect(points.at(-1)?.blobs.at(-1)).toBe('blocked')
@@ -851,7 +688,7 @@ describe('reactions worker: comments', () => {
 
     // Deleting a comment must not free a place, or one account could post and delete all day.
     expect((await worker.fetch(send('DELETE', `/api/posts/${slug}/comments/1`, '', { Cookie: header, Origin: 'https://1saif.me' }), env, ctx)).status).toBe(200)
-    db.comments[1].hidden = 1
+    db.run('UPDATE comments SET hidden = 1 WHERE id = 2')
     const refused = await worker.fetch(commentRequest(header), env, ctx)
 
     expect(refused.status).toBe(429)
@@ -859,7 +696,7 @@ describe('reactions worker: comments', () => {
     expect(db.comments).toHaveLength(10)
     expect(points.at(-1)?.blobs.at(-1)).toBe('daily')
 
-    for (const item of db.comments) item.createdAt -= 86_400_000
+    db.run('UPDATE comments SET created_at = created_at - 86400000')
     expect((await worker.fetch(commentRequest(header), env, ctx)).status).toBe(201)
   })
 
@@ -962,7 +799,7 @@ describe('reactions worker: comments', () => {
     expect((await worker.fetch(editRequest(octo.header, 1, undefined, { 'Content-Type': 'application/json' }), env, ctx)).status).toBe(415)
     expect((await worker.fetch(editRequest(octo.header, 1, { message: ' ' }), env, ctx)).status).toBe(400)
     expect((await worker.fetch(editRequest(octo.header, 1, { message: 'x'.repeat(2_001) }), env, ctx)).status).toBe(400)
-    expect(db.comments[0]).toMatchObject({ body: 'Nice post.\nThanks', editedAt: null })
+    expect(db.comments[0]).toMatchObject({ body: 'Nice post.\nThanks', edited_at: null })
 
     const response = await worker.fetch(editRequest(octo.header), env, ctx)
 
@@ -970,13 +807,13 @@ describe('reactions worker: comments', () => {
     expect(response.status).toBe(200)
     const edited = await response.json()
 
-    expect(edited).toEqual({ id: 1, body: 'Edited.\nNow', createdAt: before.comments[0].createdAt, editedAt: expect.any(Number), author: octocat })
+    expect(edited).toEqual({ id: 1, body: 'Edited.\nNow', createdAt: before.comments[0].createdAt, editedAt: expect.any(Number), replyTo: null, author: octocat })
     // The edit cleared the cached reply, so the next read shows it.
     expect((await (await read(env)).json()).comments).toEqual([edited])
     expect(sent).toHaveLength(1)
     expect(sent[0].subject).toBe(`Edited comment on ${slug}`)
-    expect(sent[0].text).toContain('--command "UPDATE comments SET hidden = 1 WHERE id = 1"')
-    expect(sent[0].text.endsWith('edited their comment on https://1saif.me/blog/' + slug + ':\n\nEdited.\nNow')).toBe(true)
+    expect(sent[0].text).toContain(`https://1saif.me/blog/${slug}#comment-1\n`)
+    expect(sent[0].text.endsWith('edited their comment:\n\nEdited.\nNow')).toBe(true)
     expect(points.map(point => point.blobs[0])).toEqual(['comment_rejected', 'comment_rejected', 'comment_edited'])
   })
 
@@ -987,16 +824,16 @@ describe('reactions worker: comments', () => {
     await worker.fetch(commentRequest(header), env, ctx)
     await worker.fetch(commentRequest(header), env, ctx)
     await worker.fetch(send('DELETE', `/api/posts/${slug}/comments/1`, '', { Cookie: header }), env, ctx)
-    db.comments[1].hidden = 1
+    db.run('UPDATE comments SET hidden = 1 WHERE id = 2')
 
     expect((await worker.fetch(editRequest(header, 1), env, ctx)).status).toBe(404)
     expect((await worker.fetch(editRequest(header, 2), env, ctx)).status).toBe(404)
     expect(db.comments.map(item => item.body)).toEqual(['', 'Nice post.\nThanks'])
 
-    db.comments[1].hidden = 0
-    db.users.set(42, { login: 'octocat', name: null, blocked: 1 })
+    db.run('UPDATE comments SET hidden = 0 WHERE id = 2')
+    db.run('UPDATE users SET blocked = 1')
     expect((await worker.fetch(editRequest(header, 2), env, ctx)).status).toBe(403)
-    expect(db.comments[1].editedAt).toBeNull()
+    expect(db.comments[1].edited_at).toBeNull()
   })
 
   it('refuses an 11th edit of one comment', async () => {
@@ -1022,7 +859,7 @@ describe('reactions worker: comments', () => {
       await worker.fetch(commentRequest(header), env, ctx)
       env[limit] = { limit: async () => ({ success: false }) }
       expect((await worker.fetch(editRequest(header), env, ctx)).status).toBe(429)
-      expect(db.comments[0].editedAt).toBeNull()
+      expect(db.comments[0].edited_at).toBeNull()
     }
   })
 
@@ -1032,6 +869,150 @@ describe('reactions worker: comments', () => {
 
     expect((await worker.fetch(send('PATCH', `/api/posts/${slug}/comments`, 'message=x', { Cookie: header }), env, ctx)).status).toBe(405)
     expect((await worker.fetch(send('POST', `/api/posts/${slug}/comments/1`, 'message=x', { Cookie: header }), env, ctx)).status).toBe(405)
+  })
+})
+
+describe('reactions worker: replies', () => {
+  const other = createSlugFromTitle(publishedBlogs[1].title)
+
+  const say = async (env: Env, cookie: string, message: string, replyTo?: string, post = slug) => {
+    const response = await worker.fetch(send('POST', `/api/posts/${post}/comments`, new URLSearchParams({ message, ...replyTo && { replyTo } }).toString(), { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie }), env, ctx)
+
+    return (await response.json()).replyTo
+  }
+
+  it('keeps a reply in the thread of the comment it answers, also when it answers a reply', async () => {
+    const { env, db } = makeEnv()
+    const octo = await signIn(env)
+    const someone = await signIn(env, { id: 7, login: 'someone', name: null })
+
+    expect(await say(env, octo.header, 'First')).toBeNull()
+    expect(await say(env, someone.header, 'Answer', '1')).toBe(1)
+    expect(await say(env, octo.header, 'Answer to the answer', '2')).toBe(1)
+    expect((await (await worker.fetch(editRequest(someone.header, 2), env, ctx)).json()).replyTo).toBe(1)
+
+    // The replies stay when their first comment goes.
+    await worker.fetch(send('DELETE', `/api/posts/${slug}/comments/1`, '', { Cookie: octo.header }), env, ctx)
+
+    const { comments } = await (await read(env)).json()
+
+    expect(comments.map(({ id, replyTo }: { id: number; replyTo: number }) => [id, replyTo])).toEqual([[2, 1], [3, 1]])
+    expect(db.comments).toHaveLength(3)
+  })
+
+  it('starts a new thread when the comment is gone, hidden, blocked, on another post or no comment at all', async () => {
+    const { env, db } = makeEnv()
+    const octo = await signIn(env)
+    const spammer = await signIn(env, { id: 7, login: 'spammer', name: null })
+
+    await say(env, octo.header, 'Deleted later')
+    await say(env, octo.header, 'Hidden later')
+    await say(env, spammer.header, 'Blocked later')
+    await say(env, octo.header, 'On another post', undefined, other)
+    await worker.fetch(send('DELETE', `/api/posts/${slug}/comments/1`, '', { Cookie: octo.header }), env, ctx)
+    db.run('UPDATE comments SET hidden = 1 WHERE id = 2; UPDATE users SET blocked = 1 WHERE github_id = 7')
+
+    for (const parent of ['1', '2', '3', '4', '99', '0', '-1', '1.5', 'x', '1 OR 1=1']) {
+      expect(await say(env, octo.header, `To ${parent}`, parent, parent === '4' ? slug : undefined), parent).toBeNull()
+      db.run("UPDATE comments SET created_at = 0 WHERE body LIKE 'To %'")
+    }
+
+    expect(db.comments).toHaveLength(14)
+  })
+})
+
+describe("reactions worker: the owner's tools", () => {
+  const other = createSlugFromTitle(publishedBlogs[1].title)
+
+  const moderate = (env: Env, cookie: string, action: string, id = 1, post = slug, origin = 'https://1saif.me') =>
+    worker.fetch(send('PUT', `/api/posts/${post}/comments/${id}`, JSON.stringify({ action }), { Cookie: cookie, Origin: origin }), env, ctx)
+
+  const shown = async (env: Env) => (await (await read(env)).json()).comments.map((item: { id: number }) => item.id)
+
+  async function setUp() {
+    const { env, db } = makeEnv()
+    const owner = (await signIn(env, { id: 999, login: '1saifj', name: 'Saif' })).header
+    const reader = (await signIn(env)).header
+
+    await worker.fetch(commentRequest(reader), env, ctx)
+    await worker.fetch(commentRequest(reader), env, ctx)
+    await worker.fetch(commentRequest(owner), env, ctx)
+    await worker.fetch(likeRequest(reader), env, ctx)
+    await worker.fetch(likeRequest(owner), env, ctx)
+    await read(env)
+
+    return { env, db, owner, reader }
+  }
+
+  it('hides a comment, keeps its text and shows it again', async () => {
+    const { env, db, owner } = await setUp()
+
+    expect((await moderate(env, owner, 'hide')).status).toBe(200)
+    expect(await shown(env)).toEqual([2, 3])
+    expect(db.comments[0]).toMatchObject({ body: 'Nice post.\nThanks', hidden: 1 })
+    expect((await moderate(env, owner, 'show')).status).toBe(200)
+    expect(await shown(env)).toEqual([1, 2, 3])
+  })
+
+  it('cannot bring back a comment that its author deleted', async () => {
+    const { env, owner, reader } = await setUp()
+
+    await worker.fetch(send('DELETE', `/api/posts/${slug}/comments/1`, '', { Cookie: reader }), env, ctx)
+
+    expect((await moderate(env, owner, 'show')).status).toBe(404)
+    expect(await shown(env)).toEqual([2, 3])
+  })
+
+  it('blocks the author of a comment with all their comments and likes, and takes the block back', async () => {
+    const { env, db, owner, reader } = await setUp()
+
+    expect((await moderate(env, owner, 'block')).status).toBe(200)
+    expect(await shown(env)).toEqual([3])
+    expect((await (await read(env)).json()).likes).toBe(1)
+    expect(db.likes).toEqual([{ slug, user_id: 999 }])
+    expect((await worker.fetch(commentRequest(reader), env, ctx)).status).toBe(403)
+
+    expect((await moderate(env, owner, 'unblock')).status).toBe(200)
+    expect(await shown(env)).toEqual([1, 2, 3])
+    expect((await worker.fetch(commentRequest(reader), env, ctx)).status).toBe(201)
+  })
+
+  it('refuses anyone else, another origin, another action and another post, and leaves the owner alone', async () => {
+    const { env, db, owner, reader } = await setUp()
+    const before = JSON.stringify([db.comments, db.users, db.likes])
+
+    for (const action of ['hide', 'show', 'block', 'unblock']) {
+      expect((await moderate(env, '', action)).status).toBe(404)
+      expect((await moderate(env, reader, action)).status).toBe(404)
+      expect((await moderate(env, owner, action, 1, slug, 'https://evil.example')).status).toBe(403)
+      expect((await moderate(env, owner, action, 1, other)).status).toBe(404)
+      expect((await moderate(env, owner, action, 99)).status).toBe(404)
+      // Comment 3 is the owner's own.
+      expect((await moderate(env, owner, action, 3)).status).toBe(404)
+    }
+
+    expect((await moderate(env, owner, 'delete')).status).toBe(400)
+    expect((await worker.fetch(send('PUT', `/api/posts/${slug}/comments/1`, 'hide', { Cookie: owner }), env, ctx)).status).toBe(400)
+    expect((await worker.fetch(send('PUT', `/api/posts/${slug}/comments/1`, 'null', { Cookie: owner }), env, ctx)).status).toBe(400)
+    expect((await worker.fetch(send('PUT', `/api/posts/${slug}/comments`, '{"action":"hide"}', { Cookie: owner }), env, ctx)).status).toBe(405)
+    expect(JSON.stringify([db.comments, db.users, db.likes])).toBe(before)
+  })
+
+  it('reports the newest comments, hidden and blocked ones marked and deleted ones left out', async () => {
+    const { env, owner, reader } = await setUp()
+
+    await worker.fetch(send('DELETE', `/api/posts/${slug}/comments/2`, '', { Cookie: reader }), env, ctx)
+    await worker.fetch(commentRequest(reader, { message: 'x'.repeat(2_000), replyTo: '3' }), env, ctx)
+    await moderate(env, owner, 'hide', 1)
+    await moderate(env, owner, 'block', 1)
+
+    const { latest } = await (await worker.fetch(new Request('https://1saif.me/api/insights?days=1', { headers: { Cookie: owner } }), env, ctx)).json()
+
+    expect(latest).toEqual([
+      { id: 4, slug, body: 'x'.repeat(280), createdAt: expect.any(Number), hidden: 0, replyTo: 3, userId: 42, login: 'octocat', name: 'The Octocat', blocked: 1 },
+      { id: 3, slug, body: 'Nice post.\nThanks', createdAt: expect.any(Number), hidden: 0, replyTo: null, userId: 999, login: '1saifj', name: 'Saif', blocked: 0 },
+      { id: 1, slug, body: 'Nice post.\nThanks', createdAt: expect.any(Number), hidden: 1, replyTo: null, userId: 42, login: 'octocat', name: 'The Octocat', blocked: 1 },
+    ])
   })
 })
 
@@ -1243,7 +1224,7 @@ describe('reactions worker: page views', () => {
     vi.useRealTimers()
     expect(db.views.map(row => row.day)).toEqual(['2026-03-01', '2026-03-02'])
     expect(db.views[0].visitor).not.toBe(db.views[1].visitor)
-    expect([...db.salts.keys()]).toEqual(['2026-03-02'])
+    expect(db.salts).toEqual([{ day: '2026-03-02' }])
   })
 
   it("does not count the owner's own views", async () => {
