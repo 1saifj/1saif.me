@@ -183,13 +183,14 @@ try {
   console.log(`Found ${posts.length} blog posts`);
   
   // Every page also exists in Arabic under /ar; list each one next to its English entry.
+  // The text of a post is English there too, so that page names the English one (SEOHead.tsx) and is not listed.
   const sitemap = generateSitemap(posts).replace(/(\s*<url>\s*<loc>)https:\/\/1saif\.me(\/[^<]*)(<\/loc>[\s\S]*?<\/url>)/g, (entry, open, page, rest) =>
-    `${entry}${open}${SITE_URL}/ar${page === '/' ? '' : page}${rest}`);
+    /^\/blog\/(?!topic\/)/.test(page) ? entry : `${entry}${open}${SITE_URL}/ar${page === '/' ? '' : page}${rest}`);
 
   fs.writeFileSync(OUTPUT_FILE, sitemap);
   
   console.log(`✅ Sitemap generated successfully at ${OUTPUT_FILE}`);
-  console.log(`📄 Total URLs: ${posts.length + 5}`);
+  console.log(`📄 Total URLs: ${sitemap.match(/<loc>/g).length}`);
 } catch (error) {
   console.error('❌ Error generating sitemap:', error);
   process.exit(1);

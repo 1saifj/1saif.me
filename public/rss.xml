@@ -9,7 +9,7 @@
     <link>https://1saif.me/blog</link>
     <atom:link href="https://1saif.me/rss.xml" rel="self" type="application/rss+xml"/>
     <language>en-us</language>
-    <lastBuildDate>Sat, 31 Oct 2026 20:20:37 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 17:46:48 GMT</lastBuildDate>
     <pubDate>Fri, 30 Oct 2026 00:00:00 GMT</pubDate>
     <ttl>60</ttl>
     <copyright>Copyright 2026 Saif Aljanahi</copyright>
@@ -501,9 +501,9 @@
 
     <item>
       <title>Cherry-Pick: A Useful GitHub Tool for Managing Commits</title>
-      <description>How to copy a single commit to another branch with cherry-pick in GitHub Desktop, and when a merge or a rebase is the better choice.</description>
+      <description>How to cherry-pick a single commit to another branch in GitHub Desktop or on the command line, and when a merge or a rebase is the better choice.</description>
       <content:encoded><![CDATA[
-      <p>How to copy a single commit to another branch with cherry-pick in GitHub Desktop, and when a merge or a rebase is the better choice.</p>
+      <p>How to cherry-pick a single commit to another branch in GitHub Desktop or on the command line, and when a merge or a rebase is the better choice.</p>
       <img src="https://1saif.me/articles/git_cherry_pick_feat.jpg" alt="Cherry-Pick: A Useful GitHub Tool for Managing Commits" />
       <p><a href="https://1saif.me/blog/cherry-pick-a-useful-github-tool-for-managing-commits">Read more...</a></p>
     ]]></content:encoded>

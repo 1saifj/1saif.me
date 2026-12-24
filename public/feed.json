@@ -547,11 +547,11 @@
       "id": "https://1saif.me/blog/cherry-pick-a-useful-github-tool-for-managing-commits",
       "url": "https://1saif.me/blog/cherry-pick-a-useful-github-tool-for-managing-commits",
       "title": "Cherry-Pick: A Useful GitHub Tool for Managing Commits",
-      "content_html": "How to copy a single commit to another branch with cherry-pick in GitHub Desktop, and when a merge or a rebase is the better choice.",
-      "summary": "How to copy a single commit to another branch with cherry-pick in GitHub Desktop, and when a merge or a rebase is the better choice.",
+      "content_html": "How to cherry-pick a single commit to another branch in GitHub Desktop or on the command line, and when a merge or a rebase is the better choice.",
+      "summary": "How to cherry-pick a single commit to another branch in GitHub Desktop or on the command line, and when a merge or a rebase is the better choice.",
       "image": "https://1saif.me/articles/git_cherry_pick_feat.jpg",
       "date_published": "2024-07-13T00:00:00.000Z",
-      "date_modified": "2024-07-13T00:00:00.000Z",
+      "date_modified": "2026-12-24T00:00:00.000Z",
       "authors": [
         {
           "name": "Saif Aljanahi"

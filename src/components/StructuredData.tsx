@@ -59,7 +59,7 @@ export const PostListStructuredData: React.FC<{ name: string; path: string; arab
     inLanguage: arabic ? 'ar' : 'en',
     isPartOf: site,
     author: { '@id': author['@id'] },
-    mainEntity: { '@type': 'ItemList', numberOfItems: posts.length, itemListElement: posts.map((post, index) => ({ '@type': 'ListItem', position: index + 1, name: post.title, url: pageUrl(`/blog/${post.slug}`, arabic) })) },
+    mainEntity: { '@type': 'ItemList', numberOfItems: posts.length, itemListElement: posts.map((post, index) => ({ '@type': 'ListItem', position: index + 1, name: post.title, url: pageUrl(`/blog/${post.slug}`, false) })) },
   }} />
 )
 
@@ -114,7 +114,7 @@ export const ArticleStructuredData: React.FC<ArticleStructuredDataProps> = ({ ti
     author,
     publisher: { '@id': author['@id'] },
     isPartOf: site,
-    mainEntityOfPage: pageUrl(`/blog/${slug}`, Boolean(arabic)),
+    mainEntityOfPage: pageUrl(`/blog/${slug}`, false),
     keywords: tags.join(', '),
     inLanguage: 'en',
     ...(wordCount && { wordCount }),
