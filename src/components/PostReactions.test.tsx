@@ -625,8 +625,9 @@ describe('PostReactions', () => {
     expect(scrolled.mock.contexts).toEqual([container.querySelector('#comments-title')])
   })
 
-  it('loads the list again on Try again, with the button off while it runs', async () => {
-    const fetch = await render([async () => Response.json({}, { status: 503 }), async () => Response.json(loaded)])
+  // 200 without a list: the post stays on the page.
+  it.each([503, 200])('loads the list again on Try again after a %i without one, with the button off while it runs', async status => {
+    const fetch = await render([async () => Response.json({}, { status }), async () => Response.json(loaded)])
     const retry = container.querySelector<HTMLButtonElement>('.post-comments-retry')!
 
     expect(container.querySelector('.post-comments-note')!.textContent).toBe('The comments did not load. Try again')
