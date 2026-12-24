@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, type ComponentType } from 'react'
-import { BrowserRouter as Router, Routes, Route, useHref, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useHref, useLocation, useNavigate } from 'react-router'
 import { SkipLink } from './components/SkipLink'
 import { isArabicPath, LanguageProvider } from './i18n/language'
 import { publishedBlogs } from './data/blogs'
@@ -215,7 +215,7 @@ function App() {
 
   // Under /ar the router's basename adds the prefix to every link, so pages stay unaware of it.
   return (
-    <Router basename={arabic ? '/ar' : undefined} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <Router basename={arabic ? '/ar' : undefined}>
       <LanguageProvider language={arabic ? 'ar' : 'en'}>
           <SkipLink />
           <RouteChange />

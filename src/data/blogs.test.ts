@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { dayOf } from '../utils/activity'
 import { processMarkdownFiles } from '../utils/markdownFiles'
@@ -18,4 +18,11 @@ it.each(publishedBlogs)('lists "$title" as its file says', ({ file = '', title, 
     updated: day(frontmatter.updatedAt),
     words: content.trim().split(/\s+/).length,
   })
+})
+
+// The Content-Security-Policy in public/_headers lets a post show only pictures of this site.
+it.each(publishedBlogs)('keeps every picture of "$title" on this site', ({ file = '' }) => {
+  const pictures = [...readFileSync(`content/articles/${file}.md`, 'utf8').matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map(([, url]) => url)
+
+  expect(pictures.filter(url => !url.startsWith('/') || !existsSync(`public${url}`))).toEqual([])
 })

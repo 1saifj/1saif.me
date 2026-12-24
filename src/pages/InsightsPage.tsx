@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { ActivityChart } from '../components/ActivityChart'
 import { Avatar } from '../components/Avatar'
 import CommentTools, { type CommentAction } from '../components/CommentTools'

@@ -1,5 +1,5 @@
 import React from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { BlogListing } from '../components/BlogListing'
 import { BreadcrumbStructuredData, PostListStructuredData } from '../components/StructuredData'
 import SEOHead from '../components/SEOHead'

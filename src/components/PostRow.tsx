@@ -1,5 +1,5 @@
 import React from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { BlogPost } from '../schemas/blogSchema'
 import { postText, readTime } from '../data/blogs'
 import { createSlugFromTitle } from '../utils/slugUtils'

@@ -31,7 +31,7 @@ The personal site of Saif Aljanahi: work, writing and résumé, in English and A
 
 ```bash
 npm install
-npm run dev          # dev server
+npm run dev          # dev server, for this computer only (a phone: npm run dev -- --host)
 npm run build        # sitemap, feeds, Vite build, prerender into dist/
 npm run preview      # serve dist/ on port 4173
 npm test             # unit tests (Vitest)

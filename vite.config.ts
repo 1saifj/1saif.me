@@ -14,14 +14,15 @@ export default defineConfig(({ isSsrBuild }) => ({
   // Plain CSS, no PostCSS plugins. Explicit, so Vite never picks up a postcss.config from a parent folder.
   css: { postcss: {} },
   build: {
+    // Vite's own list starts at Safari 16 and Chrome 107, and older phones read this site too.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     // scripts/prerender.mjs reads which files each page needs from the manifest, then deletes it.
     manifest: !isSsrBuild,
     rollupOptions: {
       output: {
         // Client only: the prerender (SSR) build keeps dependencies external.
         manualChunks: isSsrBuild ? undefined : {
-          vendor: ['react', 'react-dom'],
-          router: ['react-router-dom'],
+          vendor: ['react', 'react-dom', 'react-router'],
           // The small parts that nearly every page uses, and those that posts share with the Activity page: one file.
           shared: ['./src/components/Avatar.tsx', './src/utils/commentTime.ts', './src/components/SEOHead.tsx', './src/components/SiteHeader.tsx', './src/components/SiteFooter.tsx', './src/components/PageHead.tsx', './src/components/PostRow.tsx', './src/components/StructuredData.tsx', './src/i18n/dates.ts', './src/utils/searchText.ts'],
           // The work itself, for the home, résumé and project pages.

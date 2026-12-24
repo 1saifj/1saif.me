@@ -18,7 +18,7 @@ GORM is an Object-Relational Mapping (ORM) library for Go with a wide range of f
 
 The GORM documentation is thorough, but it does not cover every detail. I needed to manage two schemas in one database, as the diagram below shows. The aim was to keep a schema named APP and another named AUTH in the same database. This separation helps when you split the application into smaller services, or when you want to manage the app database from a different viewpoint.
 
-![Diagram of the app and auth schemas in one database](https://i.imgur.com/2p8e8GV.png)
+![Diagram of the app and auth schemas in one database](/articles/gorm_two_schemas.webp)
 
 The GORM documentation did not give a direct answer to my problem. However, reading the [source code](https://github.com/go-gorm/gorm/blob/master/schema/schema.go#L98) showed me a solution.
 

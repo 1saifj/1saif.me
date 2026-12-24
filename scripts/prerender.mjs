@@ -33,24 +33,24 @@ const base = template
   .replace(/<title>[\s\S]*?<\/title>/, '')
   .replace(/\s*<meta (name|property)="(description|title|keywords|og:[^"]+|twitter:[^"]+)"[^>]*>/g, '')
 
-// Inner pages carry the route stylesheet inline: a linked one blocks the first paint, at times for over
-// a second. The home page keeps its inline styles only. Once the app starts, Vite's loader also links the
-// file; it holds the same rules, so nothing on screen changes.
-const css = (await fs.readdir(path.join(dist, 'assets'))).find(name => /^index-.*\.css$/.test(name))
-
-if (!css) throw new Error('route stylesheet assets/index-*.css not found')
-
-const cssText = await fs.readFile(path.join(dist, 'assets', css), 'utf8')
-
-if (cssText.includes('</style')) throw new Error(`${css} cannot be inlined: it contains </style`)
-
-const stylesheet = `<style>${cssText}</style>`
-
 const manifestFolder = path.join(dist, '.vite')
 
 const manifest = JSON.parse(await fs.readFile(path.join(manifestFolder, 'manifest.json'), 'utf8'))
 
 await fs.rm(manifestFolder, { recursive: true })
+
+// Inner pages carry the route stylesheet inline: a linked one blocks the first paint, at times for over
+// a second. The home page keeps its inline styles only. Once the app starts, Vite's loader also links the
+// file; it holds the same rules, so nothing on screen changes.
+const css = manifest['src/index.css']?.file
+
+if (!css) throw new Error('src/index.css is not in the Vite manifest')
+
+const cssText = await fs.readFile(path.join(dist, css), 'utf8')
+
+if (cssText.includes('</style')) throw new Error(`${css} cannot be inlined: it contains </style`)
+
+const stylesheet = `<style>${cssText}</style>`
 
 // A chunk and every chunk it imports.
 const filesOf = (key, found = new Set()) => {
@@ -103,7 +103,7 @@ const page = (url) => {
     .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, () => `<script>${startScript.trim()}</script>`)
     .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
     .replace('</head>', () => `${head}\n${home ? '' : stylesheet}\n</head>`)
-    .replace('<div id="root"></div>', () => `<div id="root" data-route="${url}" data-files="${(home ? files : [...files, `assets/${css}`]).map(encodeURI).join(' ')}">${html}</div>`)
+    .replace('<div id="root"></div>', () => `<div id="root" data-route="${url}" data-files="${(home ? files : [...files, css]).map(encodeURI).join(' ')}">${html}</div>`)
 }
 
 const SITE = 'https://1saif.me'
@@ -162,6 +162,15 @@ await fs.writeFile(path.join(dist, 'llms.txt'), `# Saif Aljanahi
 ## Articles
 
 ${index.join('\n')}
+`)
+
+// Where to report a security hole (RFC 9116). Each deploy moves the end date on.
+await fs.mkdir(path.join(dist, '.well-known'), { recursive: true })
+
+await fs.writeFile(path.join(dist, '.well-known/security.txt'), `Contact: ${SITE}/#contact
+Expires: ${new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()}
+Preferred-Languages: en, ar
+Canonical: ${SITE}/.well-known/security.txt
 `)
 
 // The CSP allows inline scripts by hash only, so hash every executable inline script on every page we wrote.

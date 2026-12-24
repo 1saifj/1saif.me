@@ -581,7 +581,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/http_cancel_feat.jpg",
     "file": "cancel_http_requests_in_react",
-    "words": 609
+    "words": 617
   },
   {
     "title": "How to Mock an API in ONE minute",
