@@ -43,7 +43,7 @@
     
     <!-- Homepage styles are inlined to keep first paint independent of a stylesheet request. -->
     <style id="homepage-styles">
-/* No font preloads: Chrome holds the first paint for preloaded fonts, at times for over a second. Text paints in the fallback and swaps. */
+/* No font preloads: Chrome holds the first paint for preloaded fonts, at times for over a second. scripts/prerender.mjs puts the main fonts inside each page; text in the others paints in the fallback and swaps. */
 @font-face { font-family: 'Inter'; font-display: swap; font-weight: 400 600; src: url('/fonts/inter-400-600.woff2') format('woff2'); }
 /* Kufam sets the name and the short titles. Its V and W read as U and UJ, so Inter draws those two letters. */
 @font-face { font-family: 'Kufam'; font-display: swap; font-weight: 600; src: url('/fonts/kufam-600-v2.woff2') format('woff2'); unicode-range: U+0020-0055, U+0058-024F, U+2000-206F; }

@@ -72,12 +72,33 @@ const { code: startScript } = await transformWithEsbuild(startSource.replace('AP
 
 if (!startScript.includes(entry)) throw new Error('scripts/start-app.js does not load the app')
 
+// A page brings its heading font along, so the first paint is the final one. As a file it comes later and the page jumps. An Arabic
+// page also brings its text font, because few systems have one as wide to stand in. Without the early load, Chrome at times paints
+// before it reads a font that is inside the page.
+const withFonts = async fonts => {
+  let text = base.replace('</style>', () => `</style>\n<script>${Object.values(fonts).map(font => `document.fonts.load('${font}')`).join()}</script>`)
+
+  for (const name of Object.keys(fonts)) {
+    const file = `/fonts/${name}.woff2`
+
+    if (!text.includes(file)) throw new Error(`${file} is not in the inline styles`)
+
+    text = text.replace(file, `data:font/woff2;base64,${await fs.readFile(path.join(dist, file), 'base64')}`)
+  }
+
+  return text
+}
+
+const englishBase = await withFonts({ 'kufam-600-v2': '600 1em Kufam' })
+
+const arabicBase = await withFonts({ 'noto-kufi-arabic-600': '600 1em "Noto Kufi Arabic"', 'vazirmatn-400-600': '1em Vazirmatn' })
+
 const page = (url) => {
   const { html, head, arabic, page: name } = render(url)
   const files = [...filesOf(`src/pages/${name}.tsx`)].filter(file => file !== entry)
   const home = url === '/' || url === '/ar'
 
-  return base
+  return (arabic ? arabicBase : englishBase)
     .replace('<html lang="en"', arabic ? '<html lang="ar" dir="rtl"' : '<html lang="en"')
     .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, () => `<script>${startScript.trim()}</script>`)
     .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
