@@ -462,12 +462,21 @@ export const PostReactions: React.FC<{ slug: string; title: string; language: La
         })
         : Promise.resolve({})
 
-      Promise.all([fetch(`/api/posts/${slug}`).then(response => response.ok ? response.json() : Promise.reject(new Error(String(response.status)))), ownLikeRequest])
-        .then(([value, ownLike]: [Reactions, { likes?: number; liked?: boolean }]) => {
+      const listRequest = fetch(`/api/posts/${slug}`).then(async response => {
+        const { likes = 0, comments }: Partial<Reactions> = response.ok ? await response.json() : {}
+
+        // Without this, one bad answer takes the whole post off the page.
+        if (!Array.isArray(comments)) throw new Error(`no comments, status ${response.status}`)
+
+        return { likes, comments }
+      })
+
+      Promise.all([listRequest, ownLikeRequest])
+        .then(([{ likes, comments }, ownLike]) => {
           if (cancelled) return
 
           // The signed-in count is exact; the cached one can be up to 30 s old.
-          setReactions({ ...value, likes: ownLike.likes ?? value.likes })
+          setReactions({ likes: ownLike.likes ?? likes, comments })
           setLiked(ownLike.liked ?? false)
           setLoadFailed(false)
 
