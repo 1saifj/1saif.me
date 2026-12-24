@@ -15,6 +15,7 @@ import { SiteFooter } from '../components/SiteFooter'
 import { PageHead } from '../components/PageHead'
 import { Language, pick, useLanguage } from '../i18n/language'
 import { buildGlanceItems } from '../utils/projectGlance'
+import { mark } from '../utils/insights'
 
 const copy = {
   en: {
@@ -134,10 +135,14 @@ export const ProjectPage: React.FC = () => {
   )
 }
 
-const ErrorView: React.FC<{ title: string; desc: string; language: Language }> = ({ title, desc, language }) => (
-  <div className="notebook-shell site-shell">
-    <SiteHeader current="work" />
-    <main id="main-content" className="night not-found"><div className="wrap"><h1>{title}</h1><p className="plain-lede">{desc}</p><p className="plain-links"><Link to="/#work">{copy[language].viewWork}</Link></p></div></main>
-    <SiteFooter />
-  </div>
-)
+const ErrorView: React.FC<{ title: string; desc: string; language: Language }> = ({ title, desc, language }) => {
+  useEffect(() => mark('missing'))
+
+  return (
+    <div className="notebook-shell site-shell">
+      <SiteHeader current="work" />
+      <main id="main-content" className="night not-found"><div className="wrap"><h1>{title}</h1><p className="plain-lede">{desc}</p><p className="plain-links"><Link to="/#work">{copy[language].viewWork}</Link></p></div></main>
+      <SiteFooter />
+    </div>
+  )
+}

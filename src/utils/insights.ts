@@ -1,4 +1,5 @@
-// Anonymous page views, time on page, scroll depth and Core Web Vitals: one beacon per page view to /api/read.
+// Anonymous page views, time on page, scroll depth, actions, errors and Core Web Vitals: one beacon per page view to
+// /api/read, and a later one when the reader comes back to the tab and does more.
 // No cookie, no storage and no ID; the Worker keeps a visitor ID that changes every day (README, Insights).
 import { isArabicPath } from '../i18n/language'
 
@@ -40,34 +41,91 @@ interface PageView {
   // The lowest point seen and the tallest page height, in px, for the scroll depth.
   bottom: number
   height: number
+  // What the visitor did on the page, and the first error in the site's own code.
+  marks: Set<string>
+  error: string
+  // The depth, marks and error of the last beacon.
+  sent?: string
 }
+
+// What a click means. The names are in MARKS in the Worker.
+const CLICKS = [
+  ['email', 'a[href^="mailto:"], .contact-email button'],
+  ['cv', 'a[href^="/cv"]'],
+  ['linkedin', 'a[href*="linkedin.com/in/1saifj"]'],
+  ['github', 'a[href="https://github.com/1saifj"]'],
+  ['project', '#work a[target="_blank"], .plain-glance a[target="_blank"], a.ticket, a[href^="https://github.com/1saifj/"]'],
+  ['code', '.copy-button'],
+  ['share', '.plain-share'],
+  ['feed', 'a[href="/rss.xml"]'],
+]
 
 let enabled = false
 
 let page: PageView | undefined
 
-const newPage = (path: string): PageView => ({ path, lcp: -1, cls: 0, inp: -1, ttfb: -1, time: 0, shown: document.visibilityState === 'visible' ? performance.now() : -1, bottom: 0, height: 0 })
+// What shows that a person is here: a scroll, a touch, or five pointer moves or key presses. It stays for every later
+// page in this tab. One click is no sign: bots click too.
+const signs = new Set<string>()
+
+let moves = 0
+
+const newPage = (path: string): PageView => ({ path, lcp: -1, cls: 0, inp: -1, ttfb: -1, time: 0, shown: document.visibilityState === 'visible' ? performance.now() : -1, bottom: 0, height: 0, marks: new Set(), error: '' })
 
 function measure() {
   if (!page) return
 
+  // A post ends where its text ends, not under the comments and the footer.
+  const text = document.querySelector('.article-content')
+
+  if (scrollY > 0) signs.add('scroll')
+
   page.bottom = Math.max(page.bottom, scrollY + innerHeight)
-  page.height = Math.max(page.height, document.documentElement.scrollHeight)
+  page.height = Math.max(page.height, text ? scrollY + text.getBoundingClientRect().bottom : document.documentElement.scrollHeight)
 }
 
 function send() {
   if (!page) return
 
-  const { path, landing, lcp, cls, inp, ttfb, time, shown, bottom, height } = page
-  const seconds = Math.round((time + (shown < 0 ? 0 : performance.now() - shown)) / 1000)
+  if (page.shown >= 0) page.time += performance.now() - page.shown
+
+  page.shown = -1
+  const { path, landing, lcp, cls, inp, ttfb, bottom, height, error } = page
+  const seconds = Math.round(page.time / 1000)
   // shortcut: a page left by an in-site link before any scroll keeps the height seen at its first scroll event, which
   // can be a loading placeholder; measure on a timer if short pages show 100% too often.
-  const scroll = height ? Math.round((100 * bottom) / height) : -1
+  const scroll = height ? Math.min(100, Math.round((100 * bottom) / height)) : -1
+  const marks = [...signs, ...page.marks].join(',')
+  const news = `${scroll} ${marks} ${error}`
+  const again = page.sent !== undefined
 
-  // One beacon per page view: a tab hidden twice, or hidden and then left, sends nothing more.
-  page = undefined
+  // A tab hidden twice sends more only for ten more seconds, a deeper read, an action or an error.
+  if (page.sent === news && seconds < 10) return
+
+  page.sent = news
+  page.time = 0
   // Not /api/collect: EasyPrivacy, a default list in uBlock Origin, blocks that path.
-  navigator.sendBeacon('/api/read', JSON.stringify({ path, ...landing, lang: isArabicPath(path) ? 'ar' : 'en', touch: navigator.maxTouchPoints > 1, seconds, scroll, lcp, cls, inp, ttfb }))
+  navigator.sendBeacon('/api/read', JSON.stringify({ path, ...landing, lang: isArabicPath(path) ? 'ar' : 'en', touch: navigator.maxTouchPoints > 1, again, seconds, scroll, marks, error, lcp, cls, inp, ttfb }))
+}
+
+// Records what the visitor did on the open page, where a click alone does not tell.
+export function mark(name: string) {
+  page?.marks.add(name)
+}
+
+function clicked({ target, button }: MouseEvent) {
+  // auxclick reports the middle button, which opens a link in a new tab, and the right button, which does not.
+  if (!(target instanceof Element) || button > 1) return
+
+  for (const [name, selector] of CLICKS) if (target.closest(selector)) mark(name)
+}
+
+// Keeps the first error that names a file of the site, so an extension's error does not count. Text in quotes and a
+// query can hold what someone typed, so they go.
+function failed(message: string, place: string) {
+  const file = place.match(/\/assets\/js\/([\w.-]+(?::\d+)*)/)?.[1]
+
+  if (page && file) page.error ||= `${message.replace(/"[^"]*"|\?\S*/g, '…').slice(0, 120)} (${file.slice(0, 60)})`
 }
 
 function observe(type: string, read: (entries: PerformanceEntry[]) => void) {
@@ -129,7 +187,22 @@ export function startInsights() {
     for (const entry of entries as EventTiming[]) if (page && entry.interactionId) page.inp = Math.max(page.inp, entry.duration)
   })
 
+  const moved = () => {
+    moves += 1
+
+    if (moves === 5) signs.add('move')
+  }
+
   addEventListener('scroll', measure, { passive: true })
+  addEventListener('touchstart', () => signs.add('touch'), { passive: true })
+  addEventListener('pointermove', moved, { passive: true })
+  addEventListener('keydown', moved)
+  addEventListener('click', clicked, true)
+  addEventListener('auxclick', clicked, true)
+  // Only that a search was used. The words stay in the browser.
+  addEventListener('input', ({ target }) => { if (target instanceof HTMLInputElement && target.type === 'search') mark('search') })
+  addEventListener('error', ({ message, filename, lineno, colno }) => failed(message, `${filename}:${lineno}:${colno}`))
+  addEventListener('unhandledrejection', ({ reason }) => failed(String(reason), String(reason?.stack)))
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {

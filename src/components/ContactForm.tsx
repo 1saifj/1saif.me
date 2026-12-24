@@ -1,6 +1,7 @@
 import React, { FormEvent, useEffect, useRef, useState } from 'react'
 import { Language } from '../i18n/language'
 import { ContactErrors, ContactField, firstInvalidField, validateContact, validateField } from '../utils/contactValidation'
+import { mark } from '../utils/insights'
 
 // Public site key of the 1saif-contact Turnstile widget (hostname 1saif.me).
 const TURNSTILE_SITE_KEY = '0x4AAAAAAFbfd5bsGhJ9I7uT'
@@ -304,7 +305,11 @@ export const ContactForm: React.FC<{ language: Language }> = ({ language }) => {
       const response = await fetch('/api/contact', { method: 'POST', body })
       const result: { error?: string } = await response.json()
 
-      if (response.ok) form.reset()
+      if (response.ok) {
+        form.reset()
+        mark('message')
+      }
+
       setStatus(response.ok ? 'sent' : result.error === 'rate' || result.error === 'challenge' ? result.error : 'failed')
     } catch {
       setStatus('failed')

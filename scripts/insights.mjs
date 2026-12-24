@@ -20,9 +20,12 @@ if (!account || !token) {
   process.exit(1)
 }
 
-// Pageviews: blob2 path, blob3 referrer host, blob4 language, blob5 country, blob6 device; double2-5 LCP, CLS, INP, TTFB.
+// Pageviews: blob2 path, blob3 referrer host, blob4 language, blob5 country, blob6 device, blob7 person or quiet;
+// double2-5 LCP, CLS, INP, TTFB.
 // Reactions: index1 slug, blob2 country, blob3 language, blob4 rejection reason.
-const from = `FROM post_reactions WHERE timestamp > NOW() - INTERVAL '${days}' DAY`
+// A quiet view shows no person (PERSON in the Worker). Reactions and older views have no blob7, and if() keeps them
+// whether that reads as '' or as null.
+const from = `FROM post_reactions WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND if(blob7 = 'quiet', 1, 0) = 0`
 
 const views = `${from} AND blob1 = 'pageview'`
 

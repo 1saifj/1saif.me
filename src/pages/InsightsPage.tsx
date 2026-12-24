@@ -17,18 +17,29 @@ interface DayCount {
   count: number
 }
 
+// What a visitor can do. The report counts the visits that did each thing at least once.
+const ACTIONS = ['message', 'email', 'cv', 'linkedin', 'github', 'project', 'code', 'share', 'feed', 'search'] as const
+
+type Action = (typeof ACTIONS)[number]
+
+type Did = Record<Action, number>
+
 interface Insights {
   from: string
   before: string
   // The first day with recorded views, or null before the first one.
   first: string | null
   read: number
-  daily: { day: string; views: number; visitors: number; seconds: number; engaged: number }[]
-  pages: { page: string; day: string; views: number; visitors: number; entries: number; seconds: number; scroll: number | null; scrolled: number; arabic: number }[]
-  acquisition: { channel: string; source: string; medium: string; campaign: string; content: string; visitors: number; engaged: number }[]
+  daily: ({ day: string; views: number; visitors: number; seconds: number; engaged: number } & Did)[]
+  // quarter, half, most and whole: the readers who reached 25%, 50%, 75% and the end.
+  pages: { page: string; day: string; views: number; visitors: number; entries: number; seconds: number; scroll: number | null; scrolled: number; quarter: number | null; half: number | null; most: number | null; whole: number | null; arabic: number }[]
+  acquisition: ({ channel: string; source: string; medium: string; campaign: string; content: string; visitors: number; engaged: number } & Did)[]
   audience: { device: string; browser: string; os: string; country: string; visitors: number; engaged: number }[]
   hours: { weekday: number; hour: number; visitors: number }[]
   speed: SpeedRow[]
+  problems: { page: string; error: string; origin: string; browser: string; visitors: number; day: string }[]
+  // The visits that show no person.
+  quiet: { visitors: number }
   likes: { slug: string; count: number }[]
   comments: { slug: string; count: number }[]
   likesDaily: DayCount[]
@@ -43,6 +54,7 @@ interface Day {
   engaged: number
   likes: number
   comments: number
+  did?: Did
 }
 
 interface Row {
@@ -56,6 +68,7 @@ interface Row {
   seconds: number
   scroll: number
   scrolled: number
+  reached: number[]
   arabic: number
   likes: number
   comments: number
@@ -94,6 +107,10 @@ const copy = {
     note: 'No cookies and no stored IP addresses. A visitor ID changes every day, so a visitor counts once a day. Your own visits are not counted. Days are Baghdad time.',
     range: 'Time range',
     days: (days: number) => `${days} days`,
+    counted: 'Visits to count',
+    who: ['People', 'All visits'],
+    leftOut: (visits: string) => `Visits left out: ${visits}. They came direct and never scrolled, touched the screen or moved the pointer, so they are most likely automated.`,
+    kept: (visits: string) => `Visits that are most likely automated: ${visits}. They came direct and never scrolled, touched the screen or moved the pointer.`,
     period: (from: string, to: string, before: string, end: string) => `${from} – ${to}, compared with ${before} – ${end}`,
     since: (from: string, to: string, first: string) => `${from} – ${to}. Views are recorded from ${first}, so changes show once a full period before is recorded.`,
     unrecorded: (from: string, to: string) => `${from} – ${to}. No views are recorded yet.`,
@@ -122,8 +139,13 @@ const copy = {
     phones: (share: string) => [`Phones made `, share, ` of visits.`],
     arabic: (share: string) => [`Arabic pages had `, share, ` of readers.`],
     reading: (share: string) => [`Readers reached `, share, ` of a post on average.`],
+    topAction: (action: string, visits: string, all: string) => ['Most common action: ', action, `, in ${visits} of ${all} visits.`],
     speedPass: ['Every device passes ', 'Core Web Vitals', '.'],
     speedFail: (device: string, metrics: string) => [`${device} needs work on `, metrics, '.'],
+    actions: 'What visitors did',
+    actionsNote: 'Visits that did each thing at least once.',
+    actionColumns: ['Action', 'Trend', 'Visits', 'Share', 'Change', 'Mostly from'],
+    actionNames: new Map<Action, string>([['message', 'Sent a message'], ['email', 'Opened or copied the email'], ['cv', 'Opened the CV'], ['linkedin', 'Opened LinkedIn'], ['github', 'Opened GitHub'], ['project', 'Opened a project’s site or code'], ['code', 'Copied code'], ['share', 'Shared a post'], ['feed', 'Opened the RSS feed'], ['search', 'Searched the site']]),
     channels: 'Where visits start',
     splitHead: ['Visits', 'Engaged'],
     sources: 'Sources',
@@ -144,6 +166,14 @@ const copy = {
     posts: 'Posts',
     pages: 'Other pages',
     columns: ['#', 'Page', 'Trend', 'Visitors', 'Change', 'Views', 'Entries', 'Time', 'Read', 'Likes', 'Comments'],
+    depth: 'How far readers get',
+    depthNote: 'The share of readers who reached each part of a post’s text.',
+    depthColumns: ['Post', 'Readers', '25%', '50%', '75%', 'End'],
+    problems: 'Problems',
+    problemsNote: 'Addresses that do not exist, and errors in the site’s own code.',
+    problemColumns: ['Address', 'Problem', 'From', 'Browser', 'Last seen', 'Visits'],
+    missing: 'Address not found',
+    noProblems: 'No broken addresses and no errors in this range.',
     speed: 'Speed for real visitors',
     speedNote: 'The share of page loads within Google’s Core Web Vitals limits. A device passes a metric when 75% of its loads are good, which is Google’s p75 test.',
     metricNames: new Map<Metric, string>([['lcp', 'Loading (LCP)'], ['inp', 'Response (INP)'], ['cls', 'Stability (CLS)'], ['ttfb', 'Server (TTFB)']]),
@@ -163,6 +193,10 @@ const copy = {
     note: 'لا ملفات تعريف ارتباط ولا عناوين IP محفوظة. يتغيّر مُعرّف الزائر كل يوم، فيُحسب الزائر مرة واحدة في اليوم. ولا تُحسب زياراتك أنت. والأيام بتوقيت بغداد.',
     range: 'المدة',
     days: (days: number) => `${days} يوماً`,
+    counted: 'الزيارات المحسوبة',
+    who: ['الأشخاص', 'كل الزيارات'],
+    leftOut: (visits: string) => `زيارات لم تُحسب: ${visits}. جاءت مباشرة ولم تمرّر الصفحة ولم تلمس الشاشة ولم تحرّك المؤشر، فهي آلية على الأرجح.`,
+    kept: (visits: string) => `زيارات آلية على الأرجح: ${visits}. جاءت مباشرة ولم تمرّر الصفحة ولم تلمس الشاشة ولم تحرّك المؤشر.`,
     period: (from: string, to: string, before: string, end: string) => `${from} – ${to}، مقارنةً بـ ${before} – ${end}`,
     since: (from: string, to: string, first: string) => `${from} – ${to}. تُسجَّل الزيارات منذ ${first}، فتظهر التغيّرات حين تُسجَّل مدة سابقة كاملة.`,
     unrecorded: (from: string, to: string) => `${from} – ${to}. لم تُسجَّل أي زيارة بعد.`,
@@ -191,8 +225,13 @@ const copy = {
     phones: (share: string) => ['جاءت ', share, ' من الزيارات من الهواتف.'],
     arabic: (share: string) => ['قرأ الصفحات العربية ', share, ' من القرّاء.'],
     reading: (share: string) => ['وصل القرّاء في المتوسط إلى ', share, ' من المقال.'],
+    topAction: (action: string, visits: string, all: string) => ['أكثر ما فعله الزوار: ', action, `، في ${visits} من ${all} زيارة.`],
     speedPass: ['كل الأجهزة تجتاز ', 'مؤشرات أداء الويب الأساسية', '.'],
     speedFail: (device: string, metrics: string) => [`يحتاج ${device} إلى تحسين في `, metrics, '.'],
+    actions: 'ما فعله الزوار',
+    actionsNote: 'الزيارات التي حدث فيها كل فعل مرة واحدة على الأقل.',
+    actionColumns: ['الفعل', 'الاتجاه', 'الزيارات', 'النسبة', 'التغيّر', 'غالباً من'],
+    actionNames: new Map<Action, string>([['message', 'إرسال رسالة'], ['email', 'فتح البريد أو نسخه'], ['cv', 'فتح السيرة الذاتية'], ['linkedin', 'فتح LinkedIn'], ['github', 'فتح GitHub'], ['project', 'فتح موقع مشروع أو شيفرته'], ['code', 'نسخ شيفرة'], ['share', 'مشاركة مقال'], ['feed', 'فتح خلاصة RSS'], ['search', 'البحث في الموقع']]),
     channels: 'من أين تبدأ الزيارات',
     splitHead: ['الزيارات', 'المتفاعلة'],
     sources: 'المصادر',
@@ -213,6 +252,14 @@ const copy = {
     posts: 'المقالات',
     pages: 'صفحات أخرى',
     columns: ['#', 'الصفحة', 'الاتجاه', 'الزوار', 'التغيّر', 'الزيارات', 'الدخول', 'الوقت', 'القراءة', 'الإعجابات', 'التعليقات'],
+    depth: 'إلى أين يصل القرّاء',
+    depthNote: 'نسبة القرّاء الذين وصلوا إلى كل جزء من نص المقال.',
+    depthColumns: ['المقال', 'القرّاء', '25%', '50%', '75%', 'النهاية'],
+    problems: 'المشكلات',
+    problemsNote: 'عناوين غير موجودة، وأخطاء في شيفرة الموقع نفسه.',
+    problemColumns: ['العنوان', 'المشكلة', 'من', 'المتصفح', 'آخر مرة', 'الزيارات'],
+    missing: 'العنوان غير موجود',
+    noProblems: 'لا عناوين معطّلة ولا أخطاء في هذه المدة.',
     speed: 'السرعة لدى الزوار الحقيقيين',
     speedNote: 'نسبة مرات التحميل ضمن حدود مؤشرات أداء الويب الأساسية من Google. يجتاز الجهاز المؤشر حين تكون 75% من مرات تحميله جيدة، وهو اختبار p75 من Google.',
     metricNames: new Map<Metric, string>([['lcp', 'التحميل (LCP)'], ['inp', 'الاستجابة (INP)'], ['cls', 'الثبات (CLS)'], ['ttfb', 'الخادم (TTFB)']]),
@@ -244,7 +291,7 @@ function daysOf(data: Insights, range: number) {
     const day = dayAfter(start, index)
     const counted = visits.get(day)
 
-    return { day, views: counted?.views ?? 0, visitors: counted?.visitors ?? 0, seconds: counted?.seconds ?? 0, engaged: counted?.engaged ?? 0, likes: likes.get(day) ?? 0, comments: comments.get(day) ?? 0 }
+    return { day, views: counted?.views ?? 0, visitors: counted?.visitors ?? 0, seconds: counted?.seconds ?? 0, engaged: counted?.engaged ?? 0, likes: likes.get(day) ?? 0, comments: comments.get(day) ?? 0, did: counted }
   })
 
   return { current: fill(data.from), previous: fill(data.before) }
@@ -256,7 +303,7 @@ function rowsOf(data: Insights, range: number, language: Language): Row[] {
 
   const row = (page: string) => {
     const post = posts.get(page)
-    const found = rows.get(page) ?? { page, title: post ? (language === 'ar' && post.titleAr) || post.title : page, post: Boolean(post), visitors: 0, before: 0, views: 0, entries: 0, seconds: 0, scroll: 0, scrolled: 0, arabic: 0, likes: 0, comments: 0, trend: Array.from({ length: range }, () => 0) }
+    const found = rows.get(page) ?? { page, title: post ? (language === 'ar' && post.titleAr) || post.title : page, post: Boolean(post), visitors: 0, before: 0, views: 0, entries: 0, seconds: 0, scroll: 0, scrolled: 0, reached: [0, 0, 0, 0], arabic: 0, likes: 0, comments: 0, trend: Array.from({ length: range }, () => 0) }
 
     rows.set(page, found)
 
@@ -278,6 +325,7 @@ function rowsOf(data: Insights, range: number, language: Language): Row[] {
     found.seconds += item.seconds
     found.scroll += item.scroll ?? 0
     found.scrolled += item.scrolled
+    found.reached = [item.quarter, item.half, item.most, item.whole].map((count, index) => found.reached[index] + (count ?? 0))
     found.arabic += item.arabic
   }
 
@@ -430,15 +478,16 @@ export const InsightsPage: React.FC = () => {
   const t = copy[language]
   const locale = dateLocale(language)
   const [range, setRange] = useState(30)
+  const [all, setAll] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState<Status>('loading')
   const [signInFailed, setSignInFailed] = useState(false)
-  // The range travels with its data, so a new range shows the old numbers whole until its own arrive.
-  const [loaded, setLoaded] = useState<{ range: number; data: Insights }>()
+  // The choices travel with their data, so a new range shows the old numbers whole until its own arrive.
+  const [loaded, setLoaded] = useState<{ range: number; all: boolean; data: Insights }>()
   const [active, setActive] = useState<number>()
   const [cell, setCell] = useState<[number, number]>()
-  // Ranges already read this visit open again without a request: each report reads D1 rows.
-  const cache = useRef(new Map<number, Insights>())
+  // Reports already read this visit open again without a request: each one reads D1 rows.
+  const cache = useRef(new Map<string, Insights>())
   const number = new Intl.NumberFormat(locale)
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
@@ -459,10 +508,11 @@ export const InsightsPage: React.FC = () => {
   }, [])
 
   useEffect(() => {
-    const cached = attempt === 0 ? cache.current.get(range) : undefined
+    const query = `days=${range}${all ? '&all=1' : ''}`
+    const cached = attempt === 0 ? cache.current.get(query) : undefined
 
     if (cached) {
-      setLoaded({ range, data: cached })
+      setLoaded({ range, all, data: cached })
       setActive(undefined)
 
       return
@@ -471,16 +521,17 @@ export const InsightsPage: React.FC = () => {
     const controller = new AbortController()
 
     setStatus(current => current === 'ready' ? current : 'loading')
-    fetch(`/api/insights?days=${range}`, { signal: controller.signal })
+    fetch(`/api/insights?${query}`, { signal: controller.signal })
       .then(async response => {
         if (response.status === 404) return setStatus('private')
 
         if (!response.ok) throw new Error(String(response.status))
 
-        const data: Insights = await response.json()
+        // For a minute after a deploy, the page can be newer than the Worker.
+        const data: Insights = { problems: [], quiet: { visitors: 0 }, ...await response.json() }
 
-        cache.current.set(range, data)
-        setLoaded({ range, data })
+        cache.current.set(query, data)
+        setLoaded({ range, all, data })
         setActive(undefined)
         setStatus('ready')
       })
@@ -489,7 +540,7 @@ export const InsightsPage: React.FC = () => {
       })
 
     return () => controller.abort()
-  }, [range, attempt])
+  }, [range, all, attempt])
 
   const signInHref = `/api/auth/github?return=${encodeURIComponent(`${language === 'ar' ? '/ar' : ''}/insights`)}`
   const data = loaded?.data
@@ -508,6 +559,9 @@ export const InsightsPage: React.FC = () => {
           <div className="insights-range" role="group" aria-label={t.range}>
             {RANGES.map(option => <button key={option} type="button" aria-pressed={option === range} onClick={() => { setAttempt(0); setRange(option) }}>{t.days(option)}</button>)}
           </div>
+          <div className="insights-range" role="group" aria-label={t.counted}>
+            {t.who.map((option, index) => <button key={option} type="button" aria-pressed={all === (index === 1)} onClick={() => { setAttempt(0); setAll(index === 1) }}>{option}</button>)}
+          </div>
           {data && <button type="button" className="insights-export" onClick={() => download()}>{t.exportCsv}</button>}
         </div>
       )}
@@ -520,9 +574,9 @@ export const InsightsPage: React.FC = () => {
   function download() {
     if (!data) return
 
-    const lines = [['page', 'title', 'visitors', 'visitors_before', 'views', 'entries', 'seconds_per_visitor', 'read_percent', 'likes', 'comments']]
+    const lines = [['page', 'title', 'visitors', 'visitors_before', 'views', 'entries', 'seconds_per_visitor', 'read_percent', 'read_to_end_percent', 'likes', 'comments']]
 
-    for (const item of rows) lines.push([item.page, item.title, item.visitors, item.before, item.views, item.entries, item.visitors && Math.round(item.seconds / item.visitors), item.scrolled && Math.round(item.scroll / item.scrolled), item.likes, item.comments].map(String))
+    for (const item of rows) lines.push([item.page, item.title, item.visitors, item.before, item.views, item.entries, item.visitors && Math.round(item.seconds / item.visitors), item.scrolled && Math.round(item.scroll / item.scrolled), item.scrolled && Math.round((100 * item.reached[3]) / item.scrolled), item.likes, item.comments].map(String))
 
     const link = document.createElement('a')
 
@@ -614,7 +668,20 @@ export const InsightsPage: React.FC = () => {
     return count && rating !== 'good' ? [metric.toUpperCase()] : []
   })
 
+  const actions = ACTIONS.flatMap(name => {
+    const trend = current.map(item => item.did?.[name] ?? 0)
+    const visits = sum(trend, value => value)
+    const before = sum(previous, item => item.did?.[name] ?? 0)
+
+    if (!visits && !before) return []
+
+    const [channel] = countsOf(data.acquisition.map(item => ({ channel: item.channel, visitors: item[name] ?? 0, engaged: 0 })), item => item.channel)
+
+    return [{ name, label: t.actionNames.get(name) ?? name, trend, visits, before, from: channel?.[1].visitors ? t.channelNames.get(channel[0]) : undefined }]
+  }).sort((a, b) => b.visits - a.visits)
+
   const postRows = rows.filter(item => item.post)
+  const measured = postRows.filter(item => item.scrolled).slice(0, 10)
   const best = current.reduce<Day | undefined>((top, item) => !top || item.visitors > top.visitors ? item : top, undefined)
   const topChannel = channels[0]
   const ai = channels.find(item => item.name === 'ai')
@@ -630,6 +697,7 @@ export const InsightsPage: React.FC = () => {
     postRows[0] ? t.topPost(postRows[0].title, number.format(postRows[0].visitors)) : undefined,
     topChannel ? t.topChannel(topChannel.label, percent.format(topChannel.visitors / Math.max(1, sum(channels, item => item.visitors)))) : undefined,
     ai ? t.aiVisits(number.format(ai.visitors)) : undefined,
+    actions[0]?.visits ? t.topAction(actions[0].label, number.format(actions[0].visits), number.format(visitors[0])) : undefined,
     phones && audienceTotal ? t.phones(percent.format(phones.visitors / audienceTotal)) : undefined,
     readers ? t.arabic(percent.format(sum(rows, item => item.arabic) / readers)) : undefined,
     scrolled ? t.reading(percent.format(sum(postRows, item => item.scroll) / scrolled / 100)) : undefined,
@@ -677,7 +745,7 @@ export const InsightsPage: React.FC = () => {
         <main id="main-content">
           {head}
           <article className="wrap plain-page insights-page">
-            <p className="insights-note">{t.note}</p>
+            <p className="insights-note">{t.note}{data.quiet.visitors > 0 && <strong>{(loaded?.all ? t.kept : t.leftOut)(number.format(data.quiet.visitors))}</strong>}</p>
 
             <dl className="insights-kpis">
               {tiles.map(([now, before, format, trend], index) => (
@@ -742,6 +810,28 @@ export const InsightsPage: React.FC = () => {
                 </Frame>
               )}
 
+              <Frame title={t.actions} note={t.actionsNote} wide>
+                {actions.length === 0 ? <p className="insights-empty">{t.none}</p> : (
+                  <div className="insights-table-wrap">
+                    <table className="insights-table insights-named">
+                      <thead><tr>{t.actionColumns.map((column, index) => <th key={column} scope="col" className={[1, 5].includes(index) ? 'insights-optional' : undefined}>{column}</th>)}</tr></thead>
+                      <tbody>
+                        {actions.map(item => (
+                          <tr key={item.name}>
+                            <th scope="row">{item.label}</th>
+                            <td className="insights-optional"><Sparkline values={item.trend} /></td>
+                            <td>{number.format(item.visits)}</td>
+                            <td>{percent.format(item.visits / Math.max(1, visitors[0]))}</td>
+                            <td>{compared ? <Delta change={changeOf(item.visits, item.before)} label={t.change(number.format(item.before), days)} labels={t} percent={percent} /> : '–'}</td>
+                            <td className="insights-optional">{item.from ?? '–'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Frame>
+
               <BarList items={channels} title={t.channels} head={t.splitHead} none={t.none} number={number} percent={percent} />
               <BarList items={sources} title={t.sources} head={t.splitHead} none={t.none} number={number} percent={percent} />
 
@@ -753,10 +843,10 @@ export const InsightsPage: React.FC = () => {
                       <tbody>
                         {campaigns.map(item => (
                           <tr key={[item.source, item.medium, item.campaign, item.content].join(' ')}>
-                            <th scope="row" dir="auto">{item.source || '–'}</th>
-                            <td dir="auto">{item.medium || '–'}</td>
-                            <td dir="auto">{item.campaign || '–'}</td>
-                            <td dir="auto">{item.content || '–'}</td>
+                            <th scope="row"><bdi>{item.source || '–'}</bdi></th>
+                            <td><bdi>{item.medium || '–'}</bdi></td>
+                            <td><bdi>{item.campaign || '–'}</bdi></td>
+                            <td><bdi>{item.content || '–'}</bdi></td>
                             <td>{number.format(item.visitors)}</td>
                           </tr>
                         ))}
@@ -804,7 +894,49 @@ export const InsightsPage: React.FC = () => {
               </Frame>
 
               {table(postRows, t.posts)}
+
+              {measured.length > 0 && (
+                <Frame title={t.depth} note={t.depthNote} wide>
+                  <div className="insights-table-wrap">
+                    <table className="insights-table insights-named">
+                      <thead><tr>{t.depthColumns.map((column, index) => <th key={column} scope="col" className={index === 1 ? 'insights-optional' : undefined}>{column}</th>)}</tr></thead>
+                      <tbody>
+                        {measured.map(item => (
+                          <tr key={item.page}>
+                            <th scope="row">{item.title}</th>
+                            <td className="insights-optional">{number.format(item.scrolled)}</td>
+                            {item.reached.map((count, index) => <td key={t.depthColumns[index + 2]}><span className="insights-heat" style={cssVariable('--level', count / item.scrolled)}>{percent.format(count / item.scrolled)}</span></td>)}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Frame>
+              )}
+
               {table(rows.filter(item => !item.post), t.pages)}
+
+              <Frame title={t.problems} note={t.problemsNote} wide>
+                {data.problems.length === 0 ? <p className="insights-empty">{t.noProblems}</p> : (
+                  <div className="insights-table-wrap">
+                    <table className="insights-table insights-campaigns insights-problems">
+                      <thead><tr>{t.problemColumns.map((column, index) => <th key={column} scope="col" className={[2, 3, 4].includes(index) ? 'insights-optional' : undefined}>{column}</th>)}</tr></thead>
+                      <tbody>
+                        {data.problems.map(item => (
+                          <tr key={[item.page, item.error, item.origin, item.browser].join(' ')}>
+                            <th scope="row"><span dir="ltr">{item.page}</span></th>
+                            <td><bdi>{item.error || t.missing}</bdi></td>
+                            <td className="insights-optional"><bdi>{item.origin || t.channelNames.get('direct')}</bdi></td>
+                            <td className="insights-optional">{item.browser === 'In-app' ? t.inApp : item.browser || '–'}</td>
+                            <td className="insights-optional">{dayName(item.day)}</td>
+                            <td>{number.format(item.visitors)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Frame>
 
               <Frame title={t.speed} note={t.speedNote} wide>
                 {speedDevices.length === 0 ? <p className="insights-empty">{t.noSpeed}</p> : (
