@@ -83,7 +83,7 @@ html[dir='rtl'] .plain-tags a::after { transform-origin: right; }
 .post-toc { display: none; }
 @media (min-width: 1000px) {
   .plain-glance { position: sticky; top: 112px; align-self: start; }
-  .post-toc { position: sticky; top: 112px; display: block; align-self: start; max-width: 280px; max-height: calc(100vh - 144px); overflow-y: auto; font-size: .9375rem; overscroll-behavior: contain; }
+  .post-toc { position: sticky; top: 112px; display: block; align-self: start; max-width: 280px; max-height: calc(100vh - 144px); overflow-y: auto; font-size: .9375rem; }
   .post-toc p { margin-bottom: 8px; color: var(--nb-ink-3); }
   .post-toc ol { padding: 0; list-style: none; }
   .post-toc a { position: relative; display: block; padding-block: 6px; color: var(--nb-ink-2); line-height: 1.4; text-decoration: none; transition: color .15s var(--ease), padding .2s var(--ease); }
