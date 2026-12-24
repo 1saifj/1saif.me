@@ -6,6 +6,7 @@ describe('matchRoute', () => {
     expect(matchRoute('/')).toBe('/')
     expect(matchRoute('/blog')).toBe('/blog')
     expect(matchRoute('/blog/x')).toBe('/blog/:slug')
+    expect(matchRoute('/blog/topic/x')).toBe('/blog/topic/:topic')
     expect(matchRoute('/project/x')).toBe('/project/:slug')
     expect(matchRoute('/resume')).toBe('/resume')
     expect(matchRoute('/privacy')).toBe('/privacy')

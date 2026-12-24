@@ -128,6 +128,18 @@ function generateSitemap(posts) {
 `;
   });
 
+  // Add topic pages
+  const topicsSource = fs.readFileSync(path.join(__dirname, '../src/data/topics.ts'), 'utf-8');
+  [...topicsSource.matchAll(/^    slug: '(.*)',$/gm)].forEach(([, slug]) => {
+    xml += `
+    <url>
+        <loc>${SITE_URL}/blog/topic/${slug}</loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.6</priority>
+    </url>
+`;
+  });
+
   // Add blog posts
   posts.forEach(post => {
     const imageUrl = post.featuredImage ? `${SITE_URL}${post.featuredImage}` : '';

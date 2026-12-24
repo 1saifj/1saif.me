@@ -9,7 +9,7 @@ import { projectFigures } from '../data/projectFigures'
 import { convertMarkdownToHtml } from '../utils/markdownProcessor'
 import { enhanceCodeBlocks } from '../utils/codeBlocks'
 import SEOHead from '../components/SEOHead'
-import { BreadcrumbStructuredData } from '../components/StructuredData'
+import { BreadcrumbStructuredData, ProjectStructuredData } from '../components/StructuredData'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { SiteFooter } from '../components/SiteFooter'
 import { PageHead } from '../components/PageHead'
@@ -94,6 +94,7 @@ export const ProjectPage: React.FC = () => {
     <div className="notebook-shell site-shell">
       <SEOHead title={name} description={description} url={`https://1saif.me/project/${slug}`} />
       <BreadcrumbStructuredData items={[[language === 'ar' ? 'الصفحة الرئيسية' : 'Home', language === 'ar' ? '/ar' : '/'], [name, `${language === 'ar' ? '/ar' : ''}/project/${slug}`]]} />
+      <ProjectStructuredData name={name} description={description} path={`/project/${slug}`} arabic={language === 'ar'} stack={project.stack} repository={project.sourceType === 'open-source' ? project.url : undefined} image={project.image} />
       <SiteHeader current="work" />
 
       <main id="main-content">

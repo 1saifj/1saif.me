@@ -3,8 +3,10 @@ import { BrowserRouter as Router, Routes, Route, useHref, useLocation, useNaviga
 import { HomePage } from './pages/HomePage'
 import { SkipLink } from './components/SkipLink'
 import { isArabicPath, LanguageProvider } from './i18n/language'
+import { publishedBlogs } from './data/blogs'
 import { matchRoute, routePaths, type RoutePath } from './routes'
 import { pageView } from './utils/insights'
+import { createSlugFromTitle } from './utils/slugUtils'
 
 type PageComponent = ComponentType & { preload: () => Promise<void> }
 
@@ -42,6 +44,7 @@ const Home = Object.assign(() => <HomePage />, { preload: () => Promise.resolve(
 const routePages: Record<RoutePath, PageComponent> = {
   '/': Home,
   '/blog': BlogListingPage,
+  '/blog/topic/:topic': BlogListingPage,
   '/blog/:slug': BlogPost,
   '/project/:slug': ProjectPage,
   '/resume': ResumePage,
@@ -57,6 +60,15 @@ export const preloadRoute = (pathname: string): Promise<void> => {
   if (!route) return NotFoundPage.preload()
 
   return routePages[route].preload()
+}
+
+// The pointer rests on a link for a moment before the click, long enough to load the page and the article behind it.
+const warmRoute = async (path: string) => {
+  await preloadRoute(path)
+
+  const file = publishedBlogs.find(post => path === `/blog/${createSlugFromTitle(post.title)}`)?.file
+
+  if (file) await import('./utils/contentLoader').then(({ loadArticle }) => loadArticle(file))
 }
 
 // Chrome 111+ and Safari 18+ run view transitions; every other browser keeps the CSS page fade.
@@ -120,6 +132,30 @@ function RouteTransitions() {
   }, [navigate])
 
   useEffect(() => {
+    // The page a link opens, without /ar. Undefined for a link that leaves the app or stays on this page.
+    const pageOf = (anchor: HTMLAnchorElement | null) => {
+      if (!anchor || anchor.target || anchor.hasAttribute('download') || anchor.rel.split(/\s+/).includes('external')) return undefined
+
+      const url = new URL(anchor.href)
+      const inside = base ? url.pathname === base || url.pathname.startsWith(`${base}/`) : url.pathname.startsWith('/')
+
+      if (url.origin !== location.origin || !inside) return undefined
+
+      const path = url.pathname.slice(base.length) || '/'
+
+      // A #hash link on this page scrolls; it is not a page change.
+      return path === pathname || !isAppPath(path) ? undefined : { path, search: url.search, hash: url.hash }
+    }
+
+    const linkOf = (event: Event) => event.target instanceof Element ? event.target.closest('a') : null
+
+    // Fires for a mouse that enters a link and for a finger that lands on it. Each file loads once.
+    const onPoint = (event: Event) => {
+      const page = pageOf(linkOf(event))
+
+      if (page) void warmRoute(page.path).catch(() => undefined)
+    }
+
     // Capture phase: this runs before React Router's own Link handler, so the click is ours to wrap.
     const onClick = (event: MouseEvent) => {
       // Other buttons, new tabs, downloads and modified clicks keep their usual behaviour.
@@ -127,29 +163,24 @@ function RouteTransitions() {
 
       if (!canTransition()) return
 
-      const anchor = event.target instanceof Element ? event.target.closest('a') : null
+      const anchor = linkOf(event)
+      const page = pageOf(anchor)
 
       // The search results are links inside a dialog, and they close it themselves before navigating.
-      if (!anchor || anchor.target || anchor.closest('dialog') || anchor.hasAttribute('download') || anchor.rel.split(/\s+/).includes('external')) return
-
-      const url = new URL(anchor.href)
-      const inside = base ? url.pathname === base || url.pathname.startsWith(`${base}/`) : url.pathname.startsWith('/')
-
-      if (url.origin !== location.origin || !inside) return
-
-      const path = url.pathname.slice(base.length) || '/'
-
-      // A #hash link on this page scrolls; it is not a page change.
-      if (path === pathname || !isAppPath(path)) return
+      if (!page || anchor?.closest('dialog')) return
 
       event.preventDefault()
       event.stopPropagation()
-      void go(path, url.search, url.hash)
+      void go(page.path, page.search, page.hash)
     }
 
     document.addEventListener('click', onClick, true)
+    document.addEventListener('pointerover', onPoint)
 
-    return () => document.removeEventListener('click', onClick, true)
+    return () => {
+      document.removeEventListener('click', onClick, true)
+      document.removeEventListener('pointerover', onPoint)
+    }
   }, [base, pathname, go])
 
   return null

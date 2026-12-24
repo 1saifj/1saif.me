@@ -54,7 +54,7 @@ html[dir='rtl'] .plain-lede { line-height: 1.8; }
 
 /* ---- Writing index ---- */
 .page-head-body > .plain-intro { grid-column: 1; }
-.plain-filters { display: grid; grid-row: 2; gap: 20px; }
+.page-head-body > .plain-search { grid-row: 2; }
 .plain-search { position: relative; max-width: 480px; }
 .plain-search svg { position: absolute; top: 50%; inset-inline-start: 14px; color: var(--nb-ink-3); transform: translateY(-50%); pointer-events: none; }
 .plain-search input { width: 100%; height: 52px; padding-block: 0; padding-inline: 44px 14px; border: 1px solid var(--nb-line); border-radius: 8px; color: var(--nb-ink); background: var(--nb-surface); transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
@@ -63,14 +63,15 @@ html[dir='rtl'] .plain-lede { line-height: 1.8; }
 .plain-search input::-webkit-search-cancel-button { display: none; }
 .plain-search input:hover { border-color: var(--nb-ink-3); }
 .plain-search input:focus { border-color: var(--nb-accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--nb-accent) 24%, transparent); }
-.plain-tags { display: flex; flex-wrap: wrap; gap: 0 20px; }
-.plain-tags button { position: relative; min-width: 24px; min-height: 40px; padding: 0; border: 0; color: var(--nb-ink-2); background: none; font-size: 1rem; transition: color .15s var(--ease); }
-.plain-tags button:hover { color: var(--nb-ink); }
+.page-head-body > .plain-tags { grid-column: 1 / -1; }
+.plain-tags { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.plain-tags a { position: relative; display: inline-flex; align-items: center; min-width: 24px; min-height: 44px; color: var(--nb-ink-2); text-decoration: none; transition: color .15s var(--ease); }
+.plain-tags a:hover { color: var(--nb-ink); }
 /* The chosen topic is marked with a brick, like the current section in the header. */
-.plain-tags button::after { position: absolute; bottom: 2px; inset-inline-start: 0; width: 12px; height: 4px; background: var(--lamp); transform: scaleX(0); transform-origin: left; transition: transform .2s var(--ease); content: ''; }
-html[dir='rtl'] .plain-tags button::after { transform-origin: right; }
-.plain-tags button[aria-pressed='true'] { color: var(--nb-ink); }
-.plain-tags button[aria-pressed='true']::after { transform: scaleX(1); }
+.plain-tags a::after { position: absolute; bottom: 2px; inset-inline-start: 0; width: 12px; height: 4px; background: var(--lamp); transform: scaleX(0); transform-origin: left; transition: transform .2s var(--ease); content: ''; }
+html[dir='rtl'] .plain-tags a::after { transform-origin: right; }
+.plain-tags a[aria-current] { color: var(--nb-ink); }
+.plain-tags a[aria-current]::after { transform: scaleX(1); }
 .post-year + .post-year { margin-top: clamp(56px, 7vw, 88px); }
 .plain-page .post-year > h2 { margin-bottom: 16px; font: 600 2.25rem/1.2 var(--font-display); letter-spacing: -.015em; }
 
@@ -114,6 +115,9 @@ html[dir='rtl'] .plain-tags button::after { transform-origin: right; }
 .related-posts ul { padding: 0; list-style: none; border-top: 1px solid var(--nb-line); }
 .related-posts li a { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--nb-line); color: var(--nb-ink); font-weight: 500; text-decoration: none; }
 .related-posts li a:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.post-topics { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 24px; color: var(--nb-ink-3); }
+.post-topics a { display: inline-flex; align-items: center; min-height: 44px; color: var(--nb-ink-2); text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.post-topics a:hover { color: var(--nb-ink); text-decoration-color: currentColor; }
 .related-posts time { flex: none; color: var(--nb-ink-3); font-size: .9375rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* Likes and comments, between the article and the related posts. The form reuses the contact form styles in index.html. */
@@ -484,13 +488,13 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); b
   .article-content > .code-block-container .code-header { padding-inline: var(--gutter) 8px; }
   .article-content > .code-block-container pre { padding: 16px var(--gutter); font-size: .8125rem; }
   .site-privacy-rights { grid-template-columns: 1fr; gap: 24px; }
-  .related-posts li a { flex-direction: column; }
+  .related-posts li a { flex-direction: column; align-items: flex-start; }
   .post-pager { grid-template-columns: 1fr; gap: 24px; }
   .post-pager-newer { grid-column: auto; text-align: start; }
 }
 
 @media (forced-colors: active) {
-  .plain-tags button::after, .post-toc a::before, .reading-progress { forced-color-adjust: none; background: Highlight; }
+  .plain-tags a::after, .post-toc a::before, .reading-progress { forced-color-adjust: none; background: Highlight; }
   .plain-stack li { border: 1px solid; }
   .post-like-button[aria-pressed='true'] { border-color: Highlight; }
   .code-content pre .line.highlighted { background: none; border-inline-start: 3px solid Highlight; }
