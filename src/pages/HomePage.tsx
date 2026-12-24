@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { PersonStructuredData } from '../components/StructuredData'
 import SEOHead from '../components/SEOHead'
 import { HeaderBar } from '../components/SiteHeader'

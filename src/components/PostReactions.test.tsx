@@ -561,6 +561,8 @@ describe('PostReactions', () => {
     signIn()
     await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(withOwn), async () => Response.json({ ...own, body: 'One', editedAt: 1 }), async () => Response.json({ ...own, body: 'Two', editedAt: 2 })])
     const item = () => container.querySelector<HTMLElement>('#comment-2')!
+    // jsdom has no AnimationEvent, and React then listens for the prefixed name.
+    const glowEnds = (animationName: string) => Object.assign(new Event('webkitAnimationEnd', { bubbles: true }), { animationName })
 
     for (const body of ['One', 'Two']) {
       await act(async () => container.querySelector<HTMLButtonElement>('.post-comment-edit')!.click())
@@ -568,9 +570,9 @@ describe('PostReactions', () => {
       await act(async () => container.querySelector<HTMLFormElement>('.post-comment-editing')!.requestSubmit())
       expect(item().className).toBe('post-comment is-fresh')
       // The ::before glow ends on the comment itself; a code block's own animation inside it must not clear the mark.
-      await act(async () => item().querySelector('.post-comment-body')!.dispatchEvent(Object.assign(new Event('animationend', { bubbles: true }), { animationName: 'other' })))
+      await act(async () => item().querySelector('.post-comment-body')!.dispatchEvent(glowEnds('other')))
       expect(item().className).toBe('post-comment is-fresh')
-      await act(async () => item().dispatchEvent(Object.assign(new Event('animationend', { bubbles: true }), { animationName: 'post-comment-fresh' })))
+      await act(async () => item().dispatchEvent(glowEnds('post-comment-fresh')))
       expect(item().className).toBe('post-comment')
     }
   })

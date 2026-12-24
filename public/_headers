@@ -3,14 +3,18 @@
 # then serves it with "max-age=0, must-revalidate", so a deploy shows up at once.
 
 /*
-  X-Frame-Options: SAMEORIGIN
+  X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: accelerometer=(), bluetooth=(), camera=(), display-capture=(), encrypted-media=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), screen-wake-lock=(), serial=(), usb=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   # prerender.mjs fills script-src with the hash of every inline script it writes.
-  Content-Security-Policy: default-src 'self'; script-src __SCRIPT_HASHES__ 'strict-dynamic' https: 'unsafe-inline'; worker-src 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; require-trusted-types-for 'script'
+  Content-Security-Policy: default-src 'self'; script-src __SCRIPT_HASHES__ 'strict-dynamic' https: 'unsafe-inline'; worker-src 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://avatars.githubusercontent.com; font-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'
+
+# The same site under its Pages name stays out of the search results. Cloudflare does this for previews only.
+https://1saif-me.pages.dev/*
+  X-Robots-Tag: noindex
 
 # Hashed build output never changes under the same name.
 /assets/*

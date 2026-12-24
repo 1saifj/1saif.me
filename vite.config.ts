@@ -20,8 +20,7 @@ export default defineConfig(({ isSsrBuild }) => ({
       output: {
         // Client only: the prerender (SSR) build keeps dependencies external.
         manualChunks: isSsrBuild ? undefined : {
-          vendor: ['react', 'react-dom'],
-          router: ['react-router-dom'],
+          vendor: ['react', 'react-dom', 'react-router'],
           // The small parts that nearly every page uses, and those that posts share with the Activity page: one file.
           shared: ['./src/components/Avatar.tsx', './src/utils/commentTime.ts', './src/components/SEOHead.tsx', './src/components/SiteHeader.tsx', './src/components/SiteFooter.tsx', './src/components/PageHead.tsx', './src/components/PostRow.tsx', './src/components/StructuredData.tsx', './src/i18n/dates.ts', './src/utils/searchText.ts'],
           // The work itself, for the home, résumé and project pages.

@@ -130,7 +130,7 @@ Each new call cancels the request before it. Axios rejects a cancelled request w
 
 A new controller is needed for each call. An aborted controller stays aborted. If you reuse it, every later request is cancelled at once.
 
-![image](https://cdn.hashnode.com/res/hashnode/image/upload/v1655291347326/rDpwetZhe.png?auto=compress,format&format=webp)
+![The Network panel: the two red requests were cancelled](/articles/cancelled_requests.webp)
 
 This helps in two ways. The backend gets fewer requests that nobody needs, and the products view only shows data for the latest click.
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { InterfaceIcon } from './InterfaceIcon'
 import { postText, publishedBlogs } from '../data/blogs'
 import { projects } from '../data/projects'

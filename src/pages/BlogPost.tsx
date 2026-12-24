@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router'
 import { SiteHeader } from '../components/SiteHeader'
 import { postText, publishedBlogs, readTime } from '../data/blogs'
 import { loadArticle } from '../utils/contentLoader'

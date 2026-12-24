@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router'
 import { SiteHeader } from '../components/SiteHeader'
 import { arabicBodies, projects as projectFiles } from '../utils/projectContent'
 import { createSlugFromTitle, findContentBySlug } from '../utils/slugUtils'

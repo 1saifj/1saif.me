@@ -1,7 +1,6 @@
 import { Suspense, type ComponentType } from 'react'
 import { renderToString } from 'react-dom/server'
-import { StaticRouter } from 'react-router-dom/server'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, StaticRouter } from 'react-router'
 import { isArabicPath, LanguageProvider } from './i18n/language'
 import { SkipLink } from './components/SkipLink'
 import { matchRoute, routePaths, type RoutePath } from './routes'

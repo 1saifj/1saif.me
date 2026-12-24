@@ -1,4 +1,4 @@
-import { matchPath } from 'react-router-dom'
+import { matchPath } from 'react-router'
 
 // The paths the router owns. The App, the SSR entry and the prerender all read this list,
 // so a route added here exists everywhere at once.

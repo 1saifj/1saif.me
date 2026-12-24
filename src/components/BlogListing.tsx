@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { SiteHeader } from './SiteHeader'
 import { PostRow } from './PostRow'
 import { Title } from './Title'
