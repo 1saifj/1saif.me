@@ -1,4 +1,4 @@
-// Tells Bing, Yandex, Naver and the other IndexNow search engines which pages are new or edited.
+// Tells Bing, Yandex, Naver and the other IndexNow search engines which pages are new, edited or gone.
 // Runs at the end of a production build on Cloudflare Pages, where the sitemap that is still live shows what changed.
 // By hand, after a change to every page: node scripts/indexnow.mjs --all
 import fs from 'node:fs/promises'
@@ -27,7 +27,7 @@ const request = async (url, options) => {
 try {
   const built = pages(await fs.readFile(new URL('../dist/sitemap.xml', import.meta.url), 'utf8'))
   const live = sendAll ? new Map() : pages(await (await request(`${SITE}/sitemap.xml`)).text())
-  const urlList = [...built.keys()].filter(url => !live.has(url) || live.get(url) !== built.get(url))
+  const urlList = [...built.keys()].filter(url => !live.has(url) || live.get(url) !== built.get(url)).concat([...live.keys()].filter(url => !built.has(url)))
 
   if (urlList.length > 0) await request('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(SITE).host, key: KEY, urlList }) })
   console.log(`IndexNow: sent ${urlList.length} of ${built.size} pages`)

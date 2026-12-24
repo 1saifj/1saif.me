@@ -4,26 +4,9 @@ import { Project } from '../schemas/projectSchema'
 // Every entry must trace to real commits. Employer work is described by what it does, never by internal names.
 export const projects: Project[] = [
   {
-    "order": 1,
-    "name": "Backend Platform and Cloud Infrastructure",
-    "description": "Backend, cloud infrastructure and edge services for a product that partners and their customers use every day: integrations, billing callbacks, a content API, reporting, partner dashboards, and apps in Arabic, English and Kurdish.",
-    "language": "typescript",
-    "wip": false,
-    "isPrivate": true,
-    "sourceType": "company",
-    "role": "Lead engineer",
-    "impact": "TypeScript and Go services, Pulumi infrastructure on Google Cloud, load tests before launch",
-    "ar": {
-      "name": "منصة الأنظمة الخلفية والبنية السحابية",
-      "description": "الأنظمة الخلفية والبنية السحابية وخدمات الحافة لمنتج يستخدمه الشركاء وعملاؤهم يومياً: التكاملات، واستدعاءات الفوترة، وواجهة برمجية للمحتوى، والتقارير، ولوحات تحكم للشركاء، وتطبيقات بالعربية والإنجليزية والكردية.",
-      "role": "قائد هندسة البرمجيات",
-      "impact": "خدمات بـ TypeScript وGo، وبنية تحتية على Google Cloud عبر Pulumi، واختبارات حمل قبل الإطلاق"
-    }
-  },
-  {
     "order": 4,
     "name": "Al Qaseh Financial Services",
-    "description": "Go and PostgreSQL services for financial operations, card issuing among them, and time as backend team lead. A Redis lock per order with optimistic locking in PostgreSQL stopped duplicate approvals across instances.",
+    "description": "Backend engineering on financial software at Al Qaseh, including time as backend team lead.",
     "language": "go",
     "wip": false,
     "isPrivate": true,
@@ -32,7 +15,7 @@ export const projects: Project[] = [
     "impact": "Go and PostgreSQL services, 2022 to 2025",
     "ar": {
       "name": "برمجيات مالية في القاصّة",
-      "description": "خدمات بـ Go وPostgreSQL للعمليات المالية، ومنها إصدار البطاقات، وفترةً في قيادة فريق الأنظمة الخلفية. أوقف قفلٌ في Redis لكل طلب، وقفلٌ تفاؤلي في PostgreSQL، تكرارَ الموافقات بين النسخ.",
+      "description": "هندسة الأنظمة الخلفية لبرمجيات مالية في القاصّة، ومنها فترة في قيادة فريق الأنظمة الخلفية.",
       "role": "مهندس برمجيات، وقائد فريق الأنظمة الخلفية",
       "impact": "خدمات بـ Go وPostgreSQL، من 2022 إلى 2025"
     }
