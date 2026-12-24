@@ -7,7 +7,7 @@ language: typescript
 wip: false
 isPrivate: true
 sourceType: company
-role: Sole author
+role: Author
 impact: Next.js and Supabase, realtime updates and FCM push notifications, unit and end-to-end tests
 stack:
   - Next.js
@@ -18,7 +18,7 @@ stack:
   - Playwright
 ---
 
-This platform runs the University of Kufa hackathon. I wrote all of it.
+I wrote this platform to run the University of Kufa hackathon.
 
 ## What it does
 
