@@ -34,7 +34,7 @@ async function render(answers: (() => Promise<Response>)[], inView = true) {
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
-  await act(async () => root.render(<PostReactions slug="a-post" language="en" />))
+  await act(async () => root.render(<PostReactions slug="a-post" title="A post" language="en" />))
 
   if (inView) await act(async () => reveal())
 
@@ -54,6 +54,10 @@ const own = { id: 2, body: 'Mine', createdAt: 1793221300000, editedAt: null, aut
 const withOwn = { ...loaded, comments: [...loaded.comments, own] }
 
 const count = () => container.querySelector('.post-like-count')!.textContent
+
+const box = () => container.querySelector<HTMLTextAreaElement>('.post-comment-form textarea')!
+
+const open = () => act(async () => box().focus())
 
 beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', FakeObserver)
@@ -76,7 +80,54 @@ describe('PostReactions', () => {
     expect(count()).toBe('2 likes')
     expect(container.querySelector('.post-comment-meta strong')!.textContent).toBe('<b>Ali</b>')
     expect(container.querySelector('.post-comments b')).toBeNull()
-    expect(container.querySelector('.post-comment-login')!.getAttribute('dir')).toBe('ltr')
+    expect(container.querySelector('.post-comment-meta a')!.getAttribute('href')).toBe('https://github.com/ali')
+  })
+
+  it('is one line until the reader uses it, and says nothing about an empty list', async () => {
+    await render([async () => Response.json({ likes: 0, comments: [] })])
+
+    expect(container.textContent).toBe('Likewith GitHubCommentsWrite a comment')
+    expect(container.querySelector('.comment-toolbar')).toBeNull()
+
+    await open()
+    expect(container.querySelectorAll('.comment-tool')).toHaveLength(9)
+    expect(container.querySelector('.post-comment-form .github-signin')!.getAttribute('href')).toBe('/api/auth/github?return=%2Fblog%2Fa-post')
+  })
+
+  it('keeps what a signed-out reader wrote over a reload, and offers it as an email', async () => {
+    await render([async () => Response.json(loaded)])
+    await type(box(), 'Is 100% & more fine?')
+
+    expect(container.querySelector('.post-comment-as a')!.getAttribute('href')).toBe('mailto:hello@1saif.me?subject=A%20post&body=Is%20100%25%20%26%20more%20fine%3F')
+
+    act(() => root.unmount())
+    container.remove()
+    await render([async () => Response.json(loaded)])
+    expect(box().value).toBe('Is 100% & more fine?')
+    expect(container.querySelector('.post-comment-form .github-signin')).not.toBeNull()
+  })
+
+  it('takes Ctrl+Enter of a signed-out reader to GitHub and posts nothing', async () => {
+    const fetch = await render([async () => Response.json(loaded)])
+    const left = vi.fn((event: Event) => event.preventDefault())
+
+    container.addEventListener('click', left)
+    await type(box(), 'Hello')
+    await act(async () => box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })))
+
+    expect(left).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem('comment-intent:a-post')).toBe('1')
+    expect(sessionStorage.getItem('comment-draft:a-post')).toBe('Hello')
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the first letter of the name when a picture does not load', async () => {
+    await render([async () => Response.json({ ...loaded, comments: [own] })])
+    const picture = container.querySelector<HTMLImageElement>('.post-comments img')!
+
+    expect(picture.closest<HTMLElement>('.avatar')!.dataset.letter).toBe('T')
+    await act(async () => picture.dispatchEvent(new Event('error')))
+    expect(picture.hidden).toBe(true)
   })
 
   it('sends a signed-out reader to GitHub and keeps the like for the way back', async () => {
@@ -165,20 +216,20 @@ describe('PostReactions', () => {
     await act(async () => container.querySelector('form')!.requestSubmit())
 
     expect(container.querySelector('.post-comment-form [role="status"]')!.textContent).toBe('You posted 10 comments on this post today. Try again tomorrow.')
+    expect(box().value).toBe('One more')
   })
 
   it('edits the reader\'s own comment in the same editor, then marks it edited', async () => {
     signIn()
     const fetch = await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(withOwn), async () => Response.json({ ...own, body: 'Mine, **fixed**', editedAt: 1793221400000 })])
-    const edits = container.querySelectorAll<HTMLButtonElement>('.post-comment-edit')
+    const edits = () => container.querySelectorAll<HTMLButtonElement>('.post-comment-edit')
 
-    expect(edits).toHaveLength(1)
-    await act(async () => edits[0].click())
+    expect(edits()).toHaveLength(1)
+    await act(async () => edits()[0].click())
     const area = container.querySelector<HTMLTextAreaElement>('.post-comment-editing textarea')!
 
     expect(area.value).toBe('Mine')
     expect(document.activeElement).toBe(area)
-    expect(edits[0].getAttribute('aria-expanded')).toBe('true')
     expect(container.querySelector('.post-comment-editing .comment-toolbar')).not.toBeNull()
     // Two editors are open, so their IDs differ.
     expect(new Set([...container.querySelectorAll('textarea')].map(item => item.id)).size).toBe(2)
@@ -192,30 +243,30 @@ describe('PostReactions', () => {
     expect(init?.method).toBe('PATCH')
     expect(Object.fromEntries(new URLSearchParams(String(init?.body)))).toEqual({ message: 'Mine, **fixed**', language: 'en' })
     expect(container.querySelector('.post-comment-editing')).toBeNull()
-    expect(container.querySelectorAll('.post-comment-body')[1].innerHTML).toContain('<strong>fixed</strong>')
+    expect(container.querySelector('#comment-2 .post-comment-body')!.innerHTML).toContain('<strong>fixed</strong>')
     expect(container.querySelector('.post-comment-edited')!.textContent).toContain('edited')
-    expect(document.activeElement).toBe(edits[0])
+    expect(document.activeElement).toBe(edits()[0])
   })
 
   it('sends no request for an unchanged edit, and keeps the editor open with the reason on a refusal', async () => {
     signIn()
     const fetch = await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(withOwn), async () => Response.json({ error: 'edits' }, { status: 429 })])
-    const edit = container.querySelector<HTMLButtonElement>('.post-comment-edit')!
+    const edit = () => container.querySelector<HTMLButtonElement>('.post-comment-edit')!
     const form = () => container.querySelector<HTMLFormElement>('.post-comment-editing')
 
-    await act(async () => edit.click())
+    await act(async () => edit().click())
     await act(async () => form()!.requestSubmit())
     expect(form()).toBeNull()
     expect(fetch).toHaveBeenCalledTimes(2)
 
-    await act(async () => edit.click())
+    await act(async () => edit().click())
     await type(form()!.querySelector('textarea')!, 'Changed')
     await act(async () => form()!.requestSubmit())
     expect(form()!.querySelector('[role="status"]')!.textContent).toBe('This comment has reached its limit of 10 edits.')
 
     await act(async () => form()!.querySelector<HTMLButtonElement>('.post-comment-cancel')!.click())
     expect(form()).toBeNull()
-    expect(container.querySelectorAll('.post-comment-body')[1].textContent).toBe('Mine')
+    expect(container.querySelector('#comment-2 .post-comment-body')!.textContent).toBe('Mine')
     expect(container.querySelector('.post-comment-edited')).toBeNull()
     expect(fetch).toHaveBeenCalledTimes(3)
   })
@@ -244,40 +295,44 @@ describe('PostReactions', () => {
     expect(document.activeElement).toBe(container.querySelector('#comments-title'))
   })
 
-  it('shows the count, the Author badge on Saif\'s comments and a relative time with the full date on hover', async () => {
+  it('shows the newest first, the count, the Author badge on Saif\'s comments and a relative time with the full date on hover', async () => {
     const saif = { ...own, author: { id: 31359390, login: '1saifj', name: 'Saif' }, createdAt: Date.now() - 5 * 60_000 }
 
     await render([async () => Response.json({ ...loaded, comments: [...loaded.comments, saif] })])
 
     expect(container.querySelector('#comments-title')!.textContent).toBe('Comments2')
     expect([...container.querySelectorAll('.post-comment-badge')].map(item => item.closest('li')!.querySelector('strong')!.textContent)).toEqual(['Saif'])
-    const time = container.querySelectorAll('time')[1]
+    const time = container.querySelector('time')!
 
     expect(time.textContent).toBe('5 minutes ago')
     expect(time.getAttribute('title')).toMatch(/\d{4}/)
   })
 
-  it('keeps Post off until there is text, sends on Ctrl+Enter, and keeps the draft over a reload', async () => {
+  it('keeps Post off until there is text, sends on Ctrl+Enter, then closes the box and goes to the comment under it', async () => {
     signIn()
     sessionStorage.setItem('comment-draft:a-post', 'Saved before the reload')
     const fetch = await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(loaded), async () => Response.json({ ...own, id: 3, body: 'Typed' })])
     const area = container.querySelector('textarea')!
-    const post = container.querySelector<HTMLButtonElement>('.post-comment-form [type="submit"]')!
+    const post = () => container.querySelector<HTMLButtonElement>('.post-comment-form [type="submit"]')!
 
     expect(area.value).toBe('Saved before the reload')
     await type(area, '  ')
-    expect(post.disabled).toBe(true)
+    expect(post().disabled).toBe(true)
     expect(sessionStorage.getItem('comment-draft:a-post')).toBe('  ')
 
     await type(area, 'Typed')
-    expect(post.disabled).toBe(false)
+    expect(post().disabled).toBe(false)
     expect(sessionStorage.getItem('comment-draft:a-post')).toBe('Typed')
     await act(async () => area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })))
 
     expect(fetch.mock.calls[2][1]?.method).toBe('POST')
+    expect(container.querySelector('.post-comments li')!.className).toBe('is-fresh')
     expect(container.querySelector('li.is-fresh')!.textContent).toContain('Typed')
     expect(sessionStorage.getItem('comment-draft:a-post')).toBeNull()
-    expect(document.activeElement).toBe(container.querySelector('.post-comment-form textarea'))
+    expect(box().value).toBe('')
+    expect(post()).toBeNull()
+    expect(document.activeElement).toBe(container.querySelector('#comment-3 .post-comment-permalink'))
+    expect(container.querySelector('.post-like [aria-live]')!.textContent).toBe('Your comment is posted.')
   })
 
   it('keeps the draft saved for the way back from GitHub while the page is signed out', async () => {
@@ -296,42 +351,36 @@ describe('PostReactions', () => {
     sessionStorage.setItem('like-intent:other-post', '1')
     sessionStorage.setItem('comment-intent:other-post', '1')
     sessionStorage.setItem('theme', 'dark')
-    await act(async () => container.querySelector<HTMLButtonElement>('.post-comment-viewer button')!.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.post-comment-as button')!.click())
 
     expect(fetch.mock.calls[2][0]).toBe('/api/auth/logout')
     expect(Object.keys(sessionStorage)).toEqual(['theme'])
+    expect(document.activeElement).toBe(container.querySelector('#comments-title'))
   })
 
   it('quotes the selected words, or else the whole comment, into the new comment with the cursor after it', async () => {
     signIn()
     await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(withOwn)])
-    const area = () => container.querySelector<HTMLTextAreaElement>('.post-comment-form textarea')!
-    const quote = () => container.querySelector<HTMLButtonElement>('.post-comment-quote')!
+    const quote = () => container.querySelector<HTMLButtonElement>('#comment-1 .post-comment-quote')!
 
-    await type(area(), 'My point')
+    await type(box(), 'My point')
     await act(async () => quote().click())
-    expect(area().value).toBe('My point\n\n> First line\n> second line\n\n')
-    expect(document.activeElement).toBe(area())
-    expect(area().selectionStart).toBe(area().value.length)
+    expect(box().value).toBe('My point\n\n> First line\n> second line\n\n')
+    expect(document.activeElement).toBe(box())
+    expect(box().selectionStart).toBe(box().value.length)
 
     const words = document.createRange()
 
-    words.selectNodeContents(container.querySelector('.post-comment-body p')!.firstChild!)
+    words.selectNodeContents(container.querySelector('#comment-1 .post-comment-body p')!.firstChild!)
     window.getSelection()!.removeAllRanges()
     window.getSelection()!.addRange(words)
-    await type(area(), '')
+    await type(box(), '')
     await act(async () => quote().click())
-    expect(area().value).toMatch(/^> First line\n/)
-    expect(area().value).not.toContain('second line')
+    expect(box().value).toMatch(/^> First line\n/)
+    expect(box().value).not.toContain('second line')
     // Every comment can be quoted, the reader's own too, and only the reader's own can be edited.
     expect(container.querySelectorAll('.post-comment-quote')).toHaveLength(2)
     expect(container.querySelectorAll('.post-comment-edit')).toHaveLength(1)
-  })
-
-  it('shows no Quote reply to a signed-out reader', async () => {
-    await render([async () => Response.json(loaded)])
-
-    expect(container.querySelector('.post-comment-quote')).toBeNull()
   })
 
   it('keeps an edit with changes open when another Edit is clicked, and lets an unchanged one go', async () => {
@@ -339,30 +388,31 @@ describe('PostReactions', () => {
     const second = { ...own, id: 3, body: 'Also mine' }
 
     await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json({ ...withOwn, comments: [...withOwn.comments, second] }), () => new Promise<Response>(() => {})])
-    const edits = container.querySelectorAll<HTMLButtonElement>('.post-comment-edit')
+    const edit = (id: number) => act(async () => container.querySelector<HTMLButtonElement>(`#comment-${id} .post-comment-edit`)!.click())
     const form = () => container.querySelector<HTMLFormElement>('.post-comment-editing')!
 
-    await act(async () => edits[0].click())
-    await act(async () => edits[1].click())
+    await edit(2)
+    await edit(3)
     expect(form().querySelector('textarea')!.value).toBe('Also mine')
 
     await type(form().querySelector('textarea')!, 'Also mine, changed')
-    await act(async () => edits[0].click())
+    await edit(2)
     expect(form().querySelector('textarea')!.value).toBe('Also mine, changed')
     expect(form().querySelector('[role="status"]')!.textContent).toBe('Save or cancel this edit first.')
     expect(document.activeElement).toBe(form().querySelector('textarea'))
 
     // While the save is out, another Edit changes nothing, so Save cannot send it twice.
     await act(async () => form().requestSubmit())
-    await act(async () => edits[0].click())
+    await edit(2)
     expect(form().querySelector<HTMLButtonElement>('[type="submit"]')!.disabled).toBe(true)
   })
 
-  it('closes an unchanged edit on a second Edit, and asks before a reload drops a changed one', async () => {
+  it('closes an unchanged edit on Escape, and asks before a reload drops a changed one', async () => {
     signIn()
     await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(withOwn)])
-    const edit = container.querySelector<HTMLButtonElement>('.post-comment-edit')!
+    const edit = () => container.querySelector<HTMLButtonElement>('.post-comment-edit')!
     const form = () => container.querySelector<HTMLFormElement>('.post-comment-editing')
+    const escape = () => act(async () => form()!.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
 
     const unload = () => {
       const event = new Event('beforeunload', { cancelable: true })
@@ -372,17 +422,17 @@ describe('PostReactions', () => {
       return event.defaultPrevented
     }
 
-    await act(async () => edit.click())
+    await act(async () => edit().click())
     expect(unload()).toBe(false)
-    await act(async () => edit.click())
+    await escape()
     expect(form()).toBeNull()
-    expect(edit.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(edit())
 
-    await act(async () => edit.click())
+    await act(async () => edit().click())
     await type(form()!.querySelector('textarea')!, 'Mine, changed')
     expect(unload()).toBe(true)
-    await act(async () => edit.click())
-    expect(form()!.querySelector('[role="status"]')!.textContent).toBe('Save or cancel this edit first.')
+    await escape()
+    expect(form()!.querySelector('textarea')!.value).toBe('Mine, changed')
 
     await act(async () => form()!.querySelector<HTMLButtonElement>('.post-comment-cancel')!.click())
     expect(unload()).toBe(false)
@@ -427,6 +477,7 @@ describe('PostReactions', () => {
   it('brings a reader back to the comment box after a sign-in started there', async () => {
     await render([async () => Response.json(loaded)])
     container.addEventListener('click', event => event.preventDefault())
+    await open()
     await act(async () => container.querySelector<HTMLElement>('.github-signin')!.click())
     expect(sessionStorage.getItem('comment-intent:a-post')).toBe('1')
     act(() => root.unmount())
@@ -557,7 +608,8 @@ describe('PostReactions', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
     await render([async () => Response.json({ likes: 2, liked: false }), async () => Response.json(loaded)])
 
-    expect(container.querySelector('.post-comment-hint')!.textContent).toContain('⌘ Enter sends.')
+    await open()
+    expect(container.querySelector('.post-comment-form [type="submit"]')!.getAttribute('title')).toBe('⌘ Enter')
     expect(container.querySelector('.comment-tool[aria-label="Bold"]')!.getAttribute('title')).toBe('Bold (⌘ B)')
   })
 

@@ -48,19 +48,18 @@ const copy = {
   en: {
     like: 'Like',
     likes: (count: number) => count === 1 ? '1 like' : `${count} likes`,
+    withGitHub: 'with GitHub',
     likeFailed: 'The like was not saved. Try again.',
     likeBlocked: 'This account cannot like posts here.',
     signInToLike: 'Sign in with GitHub to like this post.',
     title: 'Comments',
-    empty: 'No comments yet. Start the discussion.',
     loadFailed: 'The comments did not load.',
     retry: 'Try again',
     previewHost: 'Likes and comments work on 1saif.me only, not on preview deploys.',
-    message: 'Comment',
-    signInPrompt: 'Sign in with GitHub to join the discussion.',
+    message: 'Write a comment',
     signIn: 'Sign in with GitHub',
-    signInNote: 'GitHub shares only your public profile: your name, username and picture.',
-    signedInAs: 'Signed in as',
+    shown: 'Everyone sees it with your GitHub name and picture.',
+    byEmail: 'Send it by email instead',
     signOut: 'Sign out',
     delete: 'Delete',
     confirmDelete: 'Delete this comment for good?',
@@ -78,15 +77,12 @@ const copy = {
     gone: 'This comment was deleted, so the edit cannot be saved.',
     write: 'Write',
     preview: 'Preview',
-    previewEmpty: 'Nothing to preview yet.',
-    markdown: (mod: string) => `Markdown is supported. Write a language after \`\`\` to color code. ${mod} Enter sends.`,
     left: (count: number) => `${count} left`,
     formatting: 'Formatting',
     tools: { heading: 'Heading', bold: 'Bold', italic: 'Italic', code: 'Code', codeBlock: 'Code block', link: 'Link', list: 'Bulleted list', orderedList: 'Numbered list', quote: 'Quote' },
     post: 'Post comment',
     posting: 'Posting…',
-    note: 'Everyone sees your comment with your GitHub name and picture.',
-    posted: 'Thanks. Your comment is posted.',
+    posted: 'Your comment is posted.',
     invalid: 'Write a comment of up to 2,000 characters.',
     rate: 'Too many comments were sent. Wait a minute, then try again.',
     daily: 'You posted 10 comments on this post today. Try again tomorrow.',
@@ -100,19 +96,18 @@ const copy = {
     like: 'أعجبني',
     // Arabic counts: one, two; a number ending in 3 to 10 takes the plural, 11 to 99 the accusative singular, any other the singular.
     likes: (count: number) => count === 1 ? 'إعجاب واحد' : count === 2 ? 'إعجابان' : count % 100 >= 3 && count % 100 <= 10 ? `${count} إعجابات` : count % 100 >= 11 ? `${count} إعجاباً` : `${count} إعجاب`,
+    withGitHub: 'عبر GitHub',
     likeFailed: 'لم يُحفظ الإعجاب. حاول مرة أخرى.',
     likeBlocked: 'لا يمكن لهذا الحساب الإعجاب هنا.',
     signInToLike: 'سجّل الدخول عبر GitHub لتُعجب بهذا المقال.',
     title: 'التعليقات',
-    empty: 'لا تعليقات بعد. ابدأ النقاش.',
     loadFailed: 'تعذّر تحميل التعليقات.',
     retry: 'أعد المحاولة',
     previewHost: 'الإعجابات والتعليقات تعمل على 1saif.me فقط، لا على نسخ المعاينة.',
-    message: 'التعليق',
-    signInPrompt: 'سجّل الدخول عبر GitHub لتشارك في النقاش.',
+    message: 'اكتب تعليقاً',
     signIn: 'تسجيل الدخول عبر GitHub',
-    signInNote: 'يشارك GitHub ملفك العام فقط: اسمك واسم المستخدم وصورتك.',
-    signedInAs: 'مسجّل الدخول باسم',
+    shown: 'يراه الجميع مع اسمك وصورتك على GitHub.',
+    byEmail: 'أرسله بالبريد بدلاً من ذلك',
     signOut: 'تسجيل الخروج',
     delete: 'حذف',
     confirmDelete: 'أتحذف هذا التعليق نهائياً؟',
@@ -130,15 +125,12 @@ const copy = {
     gone: 'حُذف هذا التعليق، فلا يمكن حفظ التعديل.',
     write: 'كتابة',
     preview: 'معاينة',
-    previewEmpty: 'لا شيء للمعاينة بعد.',
-    markdown: (mod: string) => `يدعم Markdown. اكتب اللغة بعد \`\`\` لتلوين الكود. ${mod} Enter للإرسال.`,
     left: (count: number) => `تبقّى ${count}`,
     formatting: 'التنسيق',
     tools: { heading: 'عنوان', bold: 'غامق', italic: 'مائل', code: 'كود', codeBlock: 'كتلة كود', link: 'رابط', list: 'قائمة نقطية', orderedList: 'قائمة مرقّمة', quote: 'اقتباس' },
     post: 'نشر التعليق',
     posting: 'جارٍ النشر…',
-    note: 'يرى الجميع تعليقك مع اسمك وصورتك على GitHub.',
-    posted: 'شكراً. نُشر تعليقك.',
+    posted: 'نُشر تعليقك.',
     invalid: 'اكتب تعليقاً حتى 2000 حرف.',
     rate: 'أُرسل عدد كبير من التعليقات. انتظر دقيقة ثم حاول مرة أخرى.',
     daily: 'نشرت 10 تعليقات على هذا المقال اليوم. حاول مرة أخرى غداً.',
@@ -156,7 +148,7 @@ type LikeNote = 'likeFailed' | 'likeBlocked' | 'signInToLike'
 
 type EditStatus = 'saving' | 'invalid' | 'rate' | 'blocked' | 'edits' | 'editFailed' | 'unsaved' | 'gone'
 
-type Status = 'idle' | 'posting' | 'posted' | 'invalid' | 'rate' | 'daily' | 'blocked' | 'expired' | 'signinFailed' | 'failed'
+type Status = 'idle' | 'posting' | 'invalid' | 'rate' | 'daily' | 'blocked' | 'expired' | 'signinFailed' | 'failed'
 
 // Storage can be blocked (private mode, strict settings); the page then works without it.
 function takeItem(key: string): string | null {
@@ -203,6 +195,9 @@ const TOOLS: { format: Format; key?: string; path: string }[] = [
   { format: 'quote', path: 'M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z' },
 ]
 
+// Read only in an open editor, which never renders on the server.
+const modKey = () => /Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl'
+
 // The ID is enough for GitHub's avatar CDN, so the site stores no picture URL.
 const avatarUrl = (id: number, size: number) => `https://avatars.githubusercontent.com/u/${id}?s=${size * 2}&v=4`
 
@@ -215,7 +210,7 @@ function readViewer(): Author | null {
     const bytes = Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), character => character.charCodeAt(0))
     const viewer: Partial<Author> = JSON.parse(new TextDecoder().decode(bytes))
 
-    return typeof viewer.id === 'number' && typeof viewer.login === 'string' ? { id: viewer.id, login: viewer.login, name: viewer.name ?? null } : null
+    return typeof viewer.id === 'number' && typeof viewer.login === 'string' ? { id: viewer.id, login: viewer.login, name: viewer.name || null } : null
   } catch {
     return null
   }
@@ -234,9 +229,17 @@ const likeInit = (liked: boolean, language: Language): RequestInit => ({
 
 const HeartIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8.2 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.5 3.7 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" /></svg>
 
-// The Markdown editor of a new comment and of an edit: Write and Preview, the toolbar, and the length.
+// A picture that does not load leaves the first letter of the name.
+const Avatar: React.FC<{ author: Author; size: number }> = ({ author, size }) => (
+  <span className="avatar" data-letter={Array.from(author.name || author.login)[0]} aria-hidden="true">
+    {/* GitHub serves the picture; no-referrer keeps the post address from it. */}
+    <img src={avatarUrl(author.id, size)} alt="" width={size} height={size} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} />
+  </span>
+)
+
+// The Markdown editor of a new comment and of an edit. A new comment is one line until the reader uses it.
 // busy: while a post or a save is out, the text is locked, so nothing typed then is lost when the editor clears or closes.
-const CommentEditor: React.FC<{ t: Copy; label: string; value: string; onChange: (value: string) => void; focus?: boolean; labelHidden?: boolean; busy?: boolean }> = ({ t, label, value, onChange, focus, labelHidden, busy }) => {
+const CommentEditor: React.FC<{ t: Copy; label: string; value: string; onChange: (value: string) => void; open?: boolean; onOpen?: () => void; focus?: boolean; busy?: boolean; children: React.ReactNode }> = ({ t, label, value, onChange, open = true, onOpen, focus, busy, children }) => {
   // A new comment and an edit can be open at once, so each editor has its own IDs.
   const id = useId()
   const [previewing, setPreviewing] = useState(false)
@@ -320,38 +323,31 @@ const CommentEditor: React.FC<{ t: Copy; label: string; value: string; onChange:
   }
 
   const left = MAX_MESSAGE - value.length
-  // The editor renders only in the browser, after the cookie is read, so navigator is always there.
-  const mod = /Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
   return (
-    <div className="contact-field">
-      <label htmlFor={`${id}message`} className={labelHidden ? 'sr-only' : undefined}>{label}</label>
-      <div className="comment-editor">
-        <div className="comment-editor-bar">
-          <span className="post-comment-tabs">
-            <button type="button" aria-pressed={!previewing} onClick={() => setPreviewing(false)}>{t.write}</button>
-            <button type="button" aria-pressed={previewing} onClick={() => setPreviewing(true)}>{t.preview}</button>
-          </span>
-          {!previewing && <span className="comment-toolbar" role="group" aria-label={t.formatting}>
-            {TOOLS.map(tool => <button key={tool.format} type="button" className="comment-tool" disabled={busy} aria-label={t.tools[tool.format]} title={tool.key ? `${t.tools[tool.format]} (${mod} ${tool.key.toUpperCase()})` : t.tools[tool.format]} aria-keyshortcuts={tool.key ? `Control+${tool.key.toUpperCase()} Meta+${tool.key.toUpperCase()}` : undefined} onClick={() => applyFormat(tool.format)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={tool.path} /></svg>
-            </button>)}
-          </span>}
-        </div>
-        {/* Hidden, not removed, while previewing, so it keeps its text and undo history. */}
-        <textarea ref={messageRef} id={`${id}message`} defaultValue={value} name="message" rows={5} dir="auto" maxLength={MAX_MESSAGE} aria-required="true" aria-describedby={`${id}hint ${id}count`} hidden={previewing} readOnly={busy} onChange={event => onChange(event.currentTarget.value)} onKeyDown={shortcut} onPaste={paste} />
-        {previewing && <div ref={previewRef} className="post-comment-preview post-comment-body article-content" dir="auto" dangerouslySetInnerHTML={{ __html: value.trim() ? commentToHtml(value) : `<p>${t.previewEmpty}</p>` }} />}
-        <div className="comment-editor-foot">
-          <span className="post-comment-hint" id={`${id}hint`}>{t.markdown(mod)}</span>
+    <div className="comment-editor" data-open={open || undefined}>
+      <label htmlFor={`${id}message`} className="sr-only">{label}</label>
+      {/* Hidden, not removed, while previewing, so it keeps its text and undo history. */}
+      <textarea ref={messageRef} id={`${id}message`} value={value} name="message" rows={1} dir={value ? 'auto' : undefined} placeholder={label} maxLength={MAX_MESSAGE} aria-required="true" aria-describedby={open ? `${id}count` : undefined} hidden={previewing} readOnly={busy} onFocus={onOpen} onChange={event => onChange(event.currentTarget.value)} onKeyDown={shortcut} onPaste={paste} />
+      {previewing && <div ref={previewRef} className="post-comment-preview post-comment-body article-content" dir="auto" dangerouslySetInnerHTML={{ __html: commentToHtml(value) }} />}
+      {open && <>
+        <div className="comment-toolbar" role="group" aria-label={t.formatting}>
+          {TOOLS.map(tool => <button key={tool.format} type="button" className="comment-tool" disabled={busy || previewing} aria-label={t.tools[tool.format]} title={tool.key ? `${t.tools[tool.format]} (${modKey()} ${tool.key.toUpperCase()})` : t.tools[tool.format]} aria-keyshortcuts={tool.key ? `Control+${tool.key.toUpperCase()} Meta+${tool.key.toUpperCase()}` : undefined} onClick={() => applyFormat(tool.format)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={tool.path} /></svg>
+          </button>)}
           {/* Kept empty, not removed, because the textarea names it in aria-describedby. */}
           <span className="post-comment-count" id={`${id}count`} data-tone={left < 50 ? 'error' : undefined}>{left <= COUNT_FROM ? t.left(left) : ''}</span>
         </div>
-      </div>
+        <div className="comment-editor-foot">
+          {children}
+          <button type="button" className="notebook-quiet-button" disabled={!value.trim()} onClick={() => setPreviewing(!previewing)}>{previewing ? t.write : t.preview}</button>
+        </div>
+      </>}
     </div>
   )
 }
 
-export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ slug, language }) => {
+export const PostReactions: React.FC<{ slug: string; title: string; language: Language }> = ({ slug, title, language }) => {
   const t = copy[language]
   const sectionRef = useRef<HTMLElement>(null)
   const liking = useRef(false)
@@ -368,9 +364,10 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
   const [announcement, setAnnouncement] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [draft, setDraft] = useState('')
-  // A new key gives the new-comment editor a fresh start on Write, with the cursor in it: after a post, a quote
-  // reply, or a sign-in started from the comment box. The draft comes back through value.
-  const [editorKey, setEditorKey] = useState(0)
+  const [open, setOpen] = useState(false)
+  // A new key gives the new-comment editor a fresh start on Write: with the cursor in it after a quote reply or a
+  // sign-in started there, and closed after a post.
+  const [editor, setEditor] = useState({ key: 0, focus: false })
   // One comment is edited at a time.
   const [editing, setEditing] = useState<{ id: number; draft: string; status?: EditStatus }>()
   // Delete asks in place, inside the comment, instead of a browser dialog.
@@ -379,8 +376,11 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
   const [fresh, setFresh] = useState<number>()
   const commentsRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
-  // The comment whose Delete button takes focus back when its question is dismissed.
-  const restoreDelete = useRef<number>()
+  const signInRef = useRef<HTMLAnchorElement>(null)
+  // The button that takes focus back when an edit or a question closes: its class and its comment.
+  const restore = useRef<string>()
+  // The comment just posted takes focus, because its button went with the box.
+  const posted = useRef<number>()
   const jumped = useRef(false)
 
   const draftKey = `${DRAFT_KEY}:${slug}`
@@ -391,12 +391,15 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
   // Storage and the network run only in the browser, after hydration, so the prerendered page matches.
   useEffect(() => {
     const signedIn = readViewer()
-    // A draft saved when the session ended comes back after the new sign-in.
-    const saved = signedIn && takeItem(draftKey)
+    const area = sectionRef.current?.querySelector('textarea')
+    // Text typed before the page answered is in the box already; a draft comes back after a reload or the sign-in.
+    const kept = area?.value || takeItem(draftKey)
 
     setViewer(signedIn)
 
-    if (saved) setDraft(saved)
+    if (kept) setDraft(kept)
+
+    if (area && area === document.activeElement) setOpen(true)
 
     // A like clicked before a sign-in that did not finish is dropped, so a later sign-in cannot send it.
     if (!signedIn) {
@@ -471,7 +474,7 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
           setRetrying(false)
 
           // Only once the list is in, so the list does not push the box away after the page scrolled to it.
-          if (wantsComment) setEditorKey(key => key + 1)
+          if (wantsComment) setEditor(({ key }) => ({ key: key + 1, focus: true }))
         })
     }
 
@@ -504,14 +507,20 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
     else titleRef.current?.scrollIntoView()
   }, [reactions])
 
-  // The draft survives a reload. It is saved only once the viewer is known: the effect above takes a saved draft
-  // first, and a signed-out page must not drop the one kept for the way back from GitHub.
+  // The draft survives a reload and the way to GitHub. It is saved only once the effect above has taken the kept one.
   useEffect(() => {
-    if (!viewer) return
+    if (viewer === undefined) return
 
     if (draft) keepItem(draftKey, draft)
     else takeItem(draftKey)
   }, [viewer, draft, draftKey])
+
+  // The box closed with the post, so focus goes to the new comment under it.
+  useEffect(() => {
+    if (posted.current) document.querySelector<HTMLElement>(`#comment-${posted.current} .post-comment-permalink`)?.focus()
+
+    posted.current = undefined
+  }, [reactions?.comments])
 
   // Unlike the new comment, an edit is not kept in the tab, so a changed one must not go with a reload or a closed tab.
   // shortcut: an in-site link changes the page without an unload, so it still drops the edit; guard it in App.tsx if readers lose edits that way.
@@ -576,8 +585,6 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
   function endSession() {
     forgetViewer()
     setViewer(null)
-
-    if (draft.trim()) keepItem(draftKey, draft)
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -587,6 +594,12 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
     // Ctrl/⌘ Enter can arrive while a post is still on its way.
     if (status === 'posting') return
 
+    if (!viewer) {
+      signInRef.current?.click()
+
+      return
+    }
+
     if (!message || message.length > MAX_MESSAGE) {
       setStatus('invalid')
 
@@ -594,6 +607,7 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
     }
 
     setStatus('posting')
+    setAnnouncement('')
 
     try {
       const response = await fetch(`/api/posts/${slug}/comments`, { method: 'POST', body: new URLSearchParams({ message, language }) })
@@ -601,10 +615,13 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
 
       if (response.ok) {
         setDraft('')
-        setEditorKey(key => key + 1)
+        setOpen(false)
+        setEditor(({ key }) => ({ key: key + 1, focus: false }))
         setFresh(result.id)
+        posted.current = result.id
         setReactions(current => current && { ...current, comments: [...current.comments, result] })
-        setStatus('posted')
+        setStatus('idle')
+        setAnnouncement(t.posted)
       } else if (response.status === 401) {
         endSession()
         setStatus('expired')
@@ -622,10 +639,12 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
     // The next account in this tab must not get this reader's text. An ended session keeps it (endSession).
     forgetKeptItems()
     setDraft('')
+    setOpen(false)
     forgetViewer()
     setViewer(null)
     setLiked(false)
     setStatus('idle')
+    titleRef.current?.focus()
   }
 
   async function removeComment(id: number) {
@@ -634,7 +653,7 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
 
       // 404: the comment is already gone (deleted in another tab), which is what the reader asked for.
       if (response.ok || response.status === 404) {
-        // The focused button goes with the comment, so focus moves to the heading of the list.
+        // The focused button goes with the comment, so focus moves to the heading.
         titleRef.current?.focus()
         setConfirming(undefined)
         setReactions(current => current && { ...current, comments: current.comments.filter(item => item.id !== id) })
@@ -653,12 +672,11 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
   }
 
   function cancelDelete(id: number) {
-    restoreDelete.current = id
+    restore.current = `delete-${id}`
     setConfirming(undefined)
   }
 
-  // An open edit with changes stays open, so its text is not lost; an unchanged one gives way. Edit on the open
-  // comment closes it, as its aria-expanded says.
+  // An open edit with changes stays open, so its text is not lost; an unchanged one gives way.
   function startEdit(item: PostComment) {
     // A status over 'saving' would turn Save back on and send a second edit.
     if (editing?.status === 'saving') return
@@ -670,7 +688,7 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
       return
     }
 
-    setEditing(editing?.id === item.id ? undefined : { id: item.id, draft: item.body })
+    setEditing({ id: item.id, draft: item.body })
   }
 
   // The reader's selection inside the comment, or else the whole comment, goes into the new comment as a quote.
@@ -681,18 +699,20 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
     const quoted = quoteReply(selected || item.body)
 
     setDraft(current => `${current.trim() ? `${current.trimEnd()}\n\n` : ''}${quoted}\n\n`)
-    setEditorKey(key => key + 1)
+    setEditor(({ key }) => ({ key: key + 1, focus: true }))
   }
 
   // Focus goes back to the comment's Edit button, so a keyboard user stays at the comment.
-  function closeEdit(from: HTMLElement) {
-    from.closest('li')?.querySelector<HTMLButtonElement>('.post-comment-edit')?.focus()
+  function closeEdit(id: number) {
+    restore.current = `edit-${id}`
     setEditing(undefined)
   }
 
+  // The buttons of a comment mount again when an edit or a question closes; the one that opened it takes focus.
+  const takesFocus = (name: string) => ({ autoFocus: restore.current === name, onFocus: () => { restore.current = undefined } })
+
   async function saveEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const form = event.currentTarget
 
     if (!editing || editing.status === 'saving') return
 
@@ -701,7 +721,7 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
 
     // An unchanged text is not sent, so it neither marks the comment edited nor spends one of its edits.
     if (message === reactions?.comments.find(item => item.id === id)?.body) {
-      closeEdit(form)
+      closeEdit(id)
 
       return
     }
@@ -721,7 +741,7 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
       if (response.ok) {
         setReactions(current => current && { ...current, comments: current.comments.map(item => item.id === id ? result : item) })
         setFresh(id)
-        closeEdit(form)
+        closeEdit(id)
       } else if (response.status === 401) {
         endSession()
         setEditing(undefined)
@@ -741,8 +761,29 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
   const fullDate = new Intl.DateTimeFormat(dateLocale(language), { dateStyle: 'long', timeStyle: 'short' })
   const now = Date.now()
   const busy = status === 'posting'
-  const statusText = status === 'idle' || busy ? t.note : t[status]
-  const tone = status === 'posted' ? 'ok' : status === 'idle' || busy ? undefined : 'error'
+  const refused = status === 'idle' || busy ? undefined : t[status]
+  const opened = open || draft !== '' || refused !== undefined
+  const failure = editing?.status && editing.status !== 'saving' ? t[editing.status] : undefined
+
+  // A new comment lands under the box, so the newest comes first.
+  const newest = reactions ? [...reactions.comments].reverse() : []
+
+  const actions = (item: PostComment) => confirming?.id === item.id
+    // The keys make each state mount its own buttons, so autoFocus runs when the state changes.
+    ? <div key="confirm" className="post-comment-actions" role="group" aria-labelledby={`delete-${item.id}`} onKeyDown={event => { if (event.key === 'Escape') cancelDelete(item.id) }}>
+      <span id={`delete-${item.id}`} className="post-comment-question" data-tone={confirming.failed ? 'error' : undefined} aria-live="polite">{confirming.failed ? t.deleteFailed : t.confirmDelete}</span>
+      {/* The first button takes focus, as in a dialog; Cancel puts it back on Delete. */}
+      <button type="button" className="post-comment-delete" autoFocus onClick={() => void removeComment(item.id)}>{t.delete}</button>
+      <button type="button" onClick={() => cancelDelete(item.id)}>{t.cancel}</button>
+    </div>
+    : <div key="actions" className="post-comment-actions">
+      {/* A comment of code only has no text a quote can carry. */}
+      {quoteReply(item.body) && <button type="button" className="post-comment-quote" onClick={event => quote(item, event.currentTarget)}>{t.quote}</button>}
+      {viewer?.id === item.author.id && <>
+        <button type="button" className="post-comment-edit" {...takesFocus(`edit-${item.id}`)} onClick={() => startEdit(item)}>{t.edit}</button>
+        <button type="button" className="post-comment-delete" {...takesFocus(`delete-${item.id}`)} onClick={() => setConfirming({ id: item.id })}>{t.delete}</button>
+      </>}
+    </div>
 
   return (
     <section ref={sectionRef} className="post-reactions" aria-labelledby="comments-title">
@@ -750,94 +791,65 @@ export const PostReactions: React.FC<{ slug: string; language: Language }> = ({ 
         {viewer === null
           ? <a className="post-like-button" href={signInHref} aria-label={t.signInToLike} title={t.signInToLike} onClick={() => keepItem(likeIntentKey, '1')}><HeartIcon />{t.like}</a>
           : <button type="button" className="post-like-button" aria-pressed={liked} disabled={!reactions || !viewer} onClick={() => void toggleLike()}><HeartIcon />{t.like}</button>}
-        <span className="post-like-count">{likeNote ? t[likeNote] : reactions ? t.likes(reactions.likes) : ''}</span>
+        <span className="post-like-count">{likeNote ? t[likeNote] : reactions?.likes ? t.likes(reactions.likes) : viewer === null ? t.withGitHub : ''}</span>
         <span className="sr-only" aria-live="polite">{announcement}</span>
       </div>
 
       {/* Focusable from script only, so focus has a place to go when a deleted comment takes its button with it. */}
       <h2 id="comments-title" ref={titleRef} tabIndex={-1}>{t.title}{reactions?.comments.length ? <span className="post-comments-count">{reactions.comments.length}</span> : null}</h2>
+
+      <form className="post-comment-form" onSubmit={submit} noValidate>
+        <CommentEditor key={editor.key} t={t} label={t.message} value={draft} onChange={setDraft} open={opened} onOpen={() => setOpen(true)} focus={editor.focus} busy={busy}>
+          {viewer
+            ? <button type="submit" className="button" title={`${modKey()} Enter`} disabled={busy || !draft.trim()}>{busy ? t.posting : t.post}</button>
+            : <a ref={signInRef} className="button github-signin" href={signInHref} onClick={() => keepItem(commentIntentKey, '1')}><GitHubIcon />{t.signIn}</a>}
+        </CommentEditor>
+        {opened && <div className="post-comment-as">
+          {viewer
+            ? <><Avatar author={viewer} size={24} /><strong dir="auto">{viewer.name || viewer.login}</strong><button type="button" className="notebook-quiet-button" onClick={() => void signOut()}>{t.signOut}</button></>
+            : <><span>{t.shown}</span><a href={`mailto:hello@1saif.me?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(draft)}`}>{t.byEmail}</a></>}
+        </div>}
+        <p className="post-comment-status" role="status">{refused}</p>
+      </form>
+
       <div ref={commentsRef} className="post-comments">
-        {reactions && (reactions.comments.length
+        {newest.length > 0 && <ol>{newest.map(item => (
           // The mark goes when its glow ends, so the next post or save of the same comment glows again.
-          ? <ol>{reactions.comments.map(item => <li key={item.id} id={`comment-${item.id}`} className={fresh === item.id ? 'is-fresh' : undefined} onAnimationEnd={event => { if (event.animationName === 'post-comment-fresh') setFresh(undefined) }}>
-            {/* GitHub serves the picture; no-referrer keeps the post address from it. */}
-            <img className="post-comment-avatar" src={avatarUrl(item.author.id, 36)} alt="" width={36} height={36} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+          <li key={item.id} id={`comment-${item.id}`} className={fresh === item.id ? 'is-fresh' : undefined} onAnimationEnd={event => { if (event.animationName === 'post-comment-fresh') setFresh(undefined) }}>
+            <Avatar author={item.author} size={36} />
             <div className="post-comment-main">
               <p className="post-comment-meta">
-                <a href={`https://github.com/${item.author.login}`} target="_blank" rel="nofollow ugc noopener noreferrer"><strong dir="auto">{item.author.name ?? item.author.login}</strong></a>
-                {/* A login is Latin script; without dir, an Arabic page puts its @ at the end. */}
-                {item.author.name && <span className="post-comment-login" dir="ltr">@{item.author.login}</span>}
+                <a href={`https://github.com/${item.author.login}`} title={`@${item.author.login}`} target="_blank" rel="nofollow ugc noopener noreferrer"><strong dir="auto">{item.author.name || item.author.login}</strong></a>
                 {item.author.id === OWNER_ID && <span className="post-comment-badge">{t.author}</span>}
                 {/* The time links to the comment itself, as on GitHub. */}
                 <a className="post-comment-permalink" href={`#comment-${item.id}`}><time dateTime={new Date(item.createdAt).toISOString()} title={fullDate.format(item.createdAt)}>{commentTime(item.createdAt, now, dateLocale(language), dateFormat)}</time></a>
                 {item.editedAt ? <span className="post-comment-edited" title={fullDate.format(item.editedAt)}>{t.edited}<span className="sr-only"> {fullDate.format(item.editedAt)}</span></span> : null}
-                {viewer && (confirming?.id === item.id
-                  // The keys make each state mount its own buttons, so autoFocus runs when the state changes.
-                  ? <span key="confirm" className="post-comment-actions" role="group" aria-labelledby={`delete-${item.id}`} onKeyDown={event => { if (event.key === 'Escape') cancelDelete(item.id) }}>
-                    <span id={`delete-${item.id}`} className="post-comment-question" data-tone={confirming.failed ? 'error' : undefined} aria-live="polite">{confirming.failed ? t.deleteFailed : t.confirmDelete}</span>
-                    {/* The first button takes focus, as in a dialog; Cancel puts it back on Delete. */}
-                    <button type="button" className="post-comment-delete" autoFocus onClick={() => void removeComment(item.id)}>{t.delete}</button>
-                    <button type="button" className="post-comment-dismiss" onClick={() => cancelDelete(item.id)}>{t.cancel}</button>
-                  </span>
-                  : <span key="actions" className="post-comment-actions">
-                    {/* A comment of code only has no text a quote can carry. */}
-                    {quoteReply(item.body) && <button type="button" className="post-comment-quote" onClick={event => quote(item, event.currentTarget)}>{t.quote}</button>}
-                    {viewer.id === item.author.id && <>
-                      <button type="button" className="post-comment-edit" aria-expanded={editing?.id === item.id} onClick={() => startEdit(item)}>{t.edit}</button>
-                      <button type="button" className="post-comment-delete" autoFocus={restoreDelete.current === item.id} onFocus={() => { restoreDelete.current = undefined }} onClick={() => setConfirming({ id: item.id })}>{t.delete}</button>
-                    </>}
-                  </span>)}
               </p>
               {editing?.id === item.id
-                ? <form className="contact-form post-comment-form post-comment-editing" onSubmit={saveEdit} noValidate onKeyDown={event => {
+                ? <form className="post-comment-form post-comment-editing" onSubmit={saveEdit} noValidate onKeyDown={event => {
                   // Escape closes an unchanged edit; a changed one stays, so no text is lost by accident.
-                  if (event.key === 'Escape' && !event.nativeEvent.isComposing && editing.draft.trim() === item.body) closeEdit(event.currentTarget)
+                  if (event.key === 'Escape' && !event.nativeEvent.isComposing && editing.draft.trim() === item.body) closeEdit(item.id)
                 }}>
-                  <CommentEditor t={t} label={t.editLabel} labelHidden value={editing.draft} onChange={value => setEditing(current => current && { ...current, draft: value })} focus busy={editing.status === 'saving'} />
-                  <div className="contact-form-footer">
-                    <p className="post-comment-status" role="status" data-tone={editing.status && editing.status !== 'saving' ? 'error' : undefined}>{editing.status && editing.status !== 'saving' ? t[editing.status] : ''}</p>
-                    {/* One group, so a narrow screen never puts Cancel and Save on separate lines. */}
-                    <span className="post-comment-edit-buttons">
-                      <button type="button" className="post-comment-cancel" onClick={event => closeEdit(event.currentTarget)}>{t.cancel}</button>
-                      <button type="submit" disabled={editing.status === 'saving' || !editing.draft.trim() || editing.draft.trim() === item.body}>{editing.status === 'saving' ? t.saving : t.save}</button>
-                    </span>
-                  </div>
+                  <CommentEditor t={t} label={t.editLabel} value={editing.draft} onChange={value => setEditing(current => current && { ...current, draft: value })} focus busy={editing.status === 'saving'}>
+                    <button type="submit" className="button" title={`${modKey()} Enter`} disabled={editing.status === 'saving' || !editing.draft.trim() || editing.draft.trim() === item.body}>{editing.status === 'saving' ? t.saving : t.save}</button>
+                    <button type="button" className="notebook-quiet-button post-comment-cancel" onClick={() => closeEdit(item.id)}>{t.cancel}</button>
+                  </CommentEditor>
+                  <p className="post-comment-status" role="status">{failure}</p>
                 </form>
                 // commentToHtml escapes the visitor's text before it adds any markup.
-                : <div className="post-comment-body article-content" dir="auto" dangerouslySetInnerHTML={{ __html: commentToHtml(item.body) }} />}
+                : <><div className="post-comment-body article-content" dir="auto" dangerouslySetInnerHTML={{ __html: commentToHtml(item.body) }} />{actions(item)}</>}
             </div>
-          </li>)}</ol>
-          : <p className="post-comments-note">{t.empty}</p>)}
+          </li>))}</ol>}
         {/* The Worker routes exist only on 1saif.me, so Pages previews always get a 404 here. */}
         {loadFailed && (location.hostname.endsWith('.pages.dev')
           ? <p className="post-comments-note">{t.previewHost}</p>
           // aria-disabled, not disabled, so focus stays on the button while it runs and after it fails again.
-          : <p className="post-comments-note">{t.loadFailed} <button type="button" className="post-comments-retry" aria-disabled={retrying} onClick={() => {
+          : <p className="post-comments-note">{t.loadFailed} <button type="button" className="text-button post-comments-retry" aria-disabled={retrying} onClick={() => {
             if (retrying) return
             setRetrying(true)
             setAttempt(count => count + 1)
           }}>{t.retry}</button></p>)}
       </div>
-
-      {viewer === null && <div className="contact-form post-comment-signin">
-        <p>{t.signInPrompt}</p>
-        <a className="github-signin" href={signInHref} onClick={() => keepItem(commentIntentKey, '1')}><GitHubIcon />{t.signIn}</a>
-        <p className="post-comment-hint">{t.signInNote}</p>
-        {(status === 'signinFailed' || status === 'expired') && <p className="post-comment-status" role="status" data-tone="error">{t[status]}</p>}
-      </div>}
-
-      {viewer && <form className="contact-form post-comment-form" onSubmit={submit} noValidate>
-        <div className="post-comment-viewer">
-          <img src={avatarUrl(viewer.id, 24)} alt="" width={24} height={24} referrerPolicy="no-referrer" />
-          <span>{t.signedInAs} <strong dir="auto">{viewer.name ?? viewer.login}</strong></span>
-          <button type="button" onClick={() => void signOut()}>{t.signOut}</button>
-        </div>
-        <CommentEditor key={editorKey} t={t} label={t.message} value={draft} onChange={setDraft} focus={editorKey > 0} busy={busy} />
-        <div className="contact-form-footer">
-          <button type="submit" disabled={busy || !draft.trim()}>{busy ? t.posting : t.post}</button>
-          <p className="post-comment-status" role="status" data-tone={tone}>{statusText}</p>
-        </div>
-      </form>}
     </section>
   )
 }

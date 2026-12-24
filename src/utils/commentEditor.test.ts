@@ -104,7 +104,7 @@ describe('continueList', () => {
   })
 
   it('renders what it continues as one list', () => {
-    expect(commentToHtml('9. nine\n10. ten')).toBe('<ol><li>nine</li><li>ten</li></ol>')
+    expect(commentToHtml('9. nine\n10. ten')).toBe('<ol start="9"><li>nine</li><li>ten</li></ol>')
   })
 
   it('ends the list on an empty item and removes its marker', () => {

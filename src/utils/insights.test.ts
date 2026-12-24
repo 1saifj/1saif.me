@@ -145,6 +145,7 @@ describe('insights', () => {
     ['github', '<a data-hit href="https://github.com/1saifj">GitHub</a>'],
     ['project', '<a data-hit href="https://github.com/1saifj/relayrook">Source</a>'],
     ['project', '<section id="work"><a data-hit target="_blank" href="https://wusool.to/en">Visit</a></section>'],
+    ['project', '<header class="project-head"><p class="opening-links"><a data-hit target="_blank" href="https://wusool.to/en">Visit</a></p></header>'],
     ['code', '<button class="copy-button" data-hit>Copy</button>'],
     ['share', '<button class="post-share" data-hit>Share</button>'],
     ['feed', '<a data-hit href="/rss.xml">RSS</a>'],

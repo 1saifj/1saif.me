@@ -109,114 +109,97 @@ main:has(> .project-next) { display: flex; flex-direction: column; }
 .post-topics { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 20px; color: var(--nb-ink-3); }
 .post-topics a { display: inline-flex; align-items: center; min-height: 44px; color: var(--nb-ink); font-weight: 600; }
 
-/* Likes and comments, between the article and the related posts. The form reuses the contact form styles in index.html. */
-.post-reactions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-.post-reactions h2 { margin-top: 20px; }
-.post-reactions h2:focus { outline: none; }
-.post-comments-count { margin-inline-start: 8px; color: var(--nb-ink-3); font-weight: 400; font-variant-numeric: tabular-nums; }
-.post-like { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.post-like-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--nb-line); color: var(--nb-ink-2); background: var(--nb-surface); font-size: .9375rem; font-weight: 500; text-decoration: none; cursor: pointer; transition: border-color .15s var(--ease), color .15s var(--ease), background-color .15s var(--ease); }
-.post-like-button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--nb-ink-3) 55%, var(--nb-line)); color: var(--nb-ink); }
-.post-like-button:disabled { cursor: default; opacity: .65; }
+/* ---- Likes and comments, after the text ---- */
+.post-like { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.post-like-button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; border: 1px solid var(--nb-ink-3); color: var(--nb-ink); background: none; font-weight: 600; text-decoration: none; transition: color .15s var(--ease), background-color .15s var(--ease); }
+.post-like-button:hover:not(:disabled) { color: var(--nb-bg); background: var(--nb-ink); }
+.post-like-button:disabled { cursor: default; }
 .post-like-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.post-like-button[aria-pressed='true'] { border-color: var(--nb-ink-3); color: var(--nb-ink); }
 .post-like-button[aria-pressed='true'] svg { color: var(--red); fill: currentColor; animation: post-like-in .25s var(--ease); }
 @keyframes post-like-in { from { transform: scale(.7); } }
-.post-like-count { color: var(--nb-ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
-/* Room for the first comments or the empty note, so the form below does not jump when they load. */
-.post-comments { min-height: 56px; }
-.post-comments > ol { margin: 0; padding: 0; list-style: none; }
-.post-comments > ol > li { display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--nb-line); }
-.post-comments > ol > li:first-child { padding-top: 0; }
-.post-comment-avatar { flex: none; width: 36px; height: 36px; background: var(--nb-subtle); }
-.post-comment-main { flex: 1; min-width: 0; }
-.post-comment-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; }
-.post-comment-meta a { color: inherit; text-decoration: none; }
-.post-comment-meta a:hover strong, .post-comment-meta a:focus-visible strong { text-decoration: underline; }
-.post-comment-meta strong { color: var(--nb-ink); font-weight: 600; overflow-wrap: anywhere; }
-.post-comment-login, .post-comment-meta time { color: var(--nb-ink-3); font-variant-numeric: tabular-nums; }
-.post-comment-permalink:hover time, .post-comment-permalink:focus-visible time { text-decoration: underline; }
-.post-comment-edited { color: var(--nb-ink-3); }
-.post-comment-badge { padding: 0 6px; border: 1px solid var(--nb-line); color: var(--nb-ink-2); font-size: 12px; font-weight: 500; line-height: 18px; }
-/* Each button keeps a 24 px target (WCAG 2.2); the negative margin keeps the row as tight as the text. */
-.post-comment-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-inline-start: auto; }
-.post-comment-actions button { margin: -4px 0; padding: 4px 6px; border: 0; color: var(--nb-ink-3); background: none; font: inherit; font-size: 13px; cursor: pointer; }
-.post-comment-actions button:hover, .post-comment-actions button:focus-visible { color: var(--nb-ink); background: color-mix(in srgb, var(--nb-ink-3) 12%, transparent); }
-.post-comment-actions .post-comment-delete:hover, .post-comment-actions .post-comment-delete:focus-visible { color: var(--nb-error); background: color-mix(in srgb, var(--nb-error) 10%, transparent); }
-.post-comment-question { color: var(--nb-ink-2); font-size: 13px; }
-.post-comment-actions[role='group'] .post-comment-delete { color: var(--nb-error); font-weight: 600; }
-.post-comment-question[data-tone='error'] { color: var(--nb-error); }
-/* A new or saved comment is tinted once, so the eye finds it. The tint is its own layer, so the comment's box stays the same. */
-/* Below the sticky header, like the article headings. */
-#comments-title, .post-comments > ol > li { scroll-margin-top: 104px; }
-.post-comments > ol > li:is(.is-fresh, :target) { position: relative; isolation: isolate; }
-.post-comments > ol > li:is(.is-fresh, :target)::before { content: ''; position: absolute; z-index: -1; inset: 0 -10px; pointer-events: none; }
-.post-comments > ol > li.is-fresh::before { animation: post-comment-fresh 2.4s ease-out; }
-/* The comment a link points at keeps a soft mark while the address names it. */
-.post-comments > ol > li:target::before { background: color-mix(in srgb, var(--nb-accent) 7%, transparent); }
-@keyframes post-comment-fresh { from { background: color-mix(in srgb, var(--nb-accent) 14%, transparent); } to { background: transparent; } }
-/* An edit puts the same editor in place of the comment body; the comment itself frames it. */
-.contact-form.post-comment-editing { gap: 10px; margin-top: 8px; padding: 0; border: 0; background: none; }
-.post-comment-editing .contact-form-footer { justify-content: flex-end; }
-.post-comment-edit-buttons { display: flex; gap: 10px; }
-/* An empty status takes no room, so the buttons stay on the line; a message gets its own line above them on a phone. */
-.post-comment-editing .post-comment-status:empty { flex-basis: 0; }
-.post-comment-cancel { min-height: 42px; padding: 0 16px; border: 1px solid var(--nb-line); color: var(--nb-ink-2); background: none; font: inherit; font-size: 14px; cursor: pointer; }
-.post-comment-cancel:hover, .post-comment-cancel:focus-visible { color: var(--nb-ink); border-color: var(--nb-ink-3); }
-/* Signed out: one prompt and GitHub's button. Signed in: who is posting, and a way out. */
-.post-comment-signin { justify-items: start; }
-.post-comment-signin p { margin: 0; }
-.post-comment-signin > p:first-child { color: var(--nb-ink); font-size: 16px; font-weight: 500; }
-.github-signin { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 18px; color: #fff; background: #1f2328; font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color .15s var(--ease); }
-.github-signin:hover { background: #32383f; }
+.post-like-count { color: var(--nb-ink-3); font-size: var(--small); font-variant-numeric: tabular-nums; }
+.post-reactions h2 { margin-top: 36px; }
+.post-reactions h2:focus { outline: none; }
+.post-comments-count { margin-inline-start: 10px; color: var(--nb-ink-3); font-weight: 400; font-variant-numeric: tabular-nums; }
+/* One line until the reader uses it; what it opens comes under it, so the line itself never moves. */
+.comment-editor textarea { display: block; width: 100%; min-height: 48px; max-height: min(60vh, 480px); padding: 10px 0; border: 0; border-bottom: 2px solid var(--nb-ink); border-radius: 0; color: var(--nb-ink); background: none; font: 400 1.0625rem/1.55 var(--font-text); resize: none; field-sizing: content; }
+.comment-editor textarea[hidden] { display: none; }
+.comment-editor[data-open] textarea { min-height: 128px; resize: vertical; }
+.comment-editor textarea:focus { outline: none; box-shadow: 0 2px 0 var(--nb-ink); }
+.comment-editor textarea::placeholder { color: var(--nb-ink-3); opacity: 1; }
+.comment-toolbar { display: flex; align-items: center; margin-inline: -9px 0; }
+.comment-tool { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; color: var(--nb-ink-3); background: none; }
+.comment-tool:hover:not(:disabled), .comment-tool:focus-visible { color: var(--nb-ink); }
+.comment-tool:disabled { opacity: .5; cursor: default; }
+.comment-tool svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.post-comment-count { margin-inline-start: auto; color: var(--nb-ink-3); font-size: var(--small); font-variant-numeric: tabular-nums; }
+.post-comment-count[data-tone='error'], .post-comment-question[data-tone='error'], .post-comment-status { color: var(--nb-error); }
+.comment-editor-foot { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 4px; }
+/* The words line up with the column when the row wraps; the target stays 12 px wider on both sides. */
+.post-comment-form .notebook-quiet-button { margin-inline: -12px; }
+.comment-editor-foot .button { min-height: 44px; padding: 0 18px; font-size: 1rem; }
+.comment-editor-foot .button:disabled { color: var(--nb-ink-3); background: var(--nb-subtle); cursor: default; }
+.github-signin { gap: 10px; }
 .github-signin svg { width: 18px; height: 18px; fill: currentColor; }
-html.dark .github-signin { color: #1f2328; background: #f0f6fc; }
-html.dark .github-signin:hover { background: #d1d9e0; }
-.post-comment-viewer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--nb-ink-2); font-size: 14px; }
-.post-comment-viewer img { }
-.post-comment-viewer strong { color: var(--nb-ink); font-weight: 600; }
-.post-comment-viewer button { margin-inline-start: auto; padding: 4px 10px; border: 1px solid var(--nb-line); color: var(--nb-ink-2); background: none; font: inherit; font-size: 13px; cursor: pointer; }
-.post-comment-viewer button:hover, .post-comment-viewer button:focus-visible { color: var(--nb-ink); border-color: var(--nb-ink-3); }
-.post-comment-body { margin-top: 4px; font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
-/* Comments use the article styles at a smaller scale; the last block leaves no gap under the comment. */
-.post-comment-body > :last-child { margin-bottom: 0; }
-.post-comment-body p { margin-bottom: .75em; }
-.post-comment-body :is(ul, ol) { margin: 0 0 .75em; padding-inline-start: 1.4em; }
-.post-comment-body blockquote { margin: 0 0 .75em; }
-.post-comment-body blockquote p { margin: 0; }
-.post-comment-body .code-block-container { margin: .5em 0 .9em; }
-.post-comment-body.article-content :is(h3, h4, h5) { margin: .9em 0 .4em; color: var(--nb-ink); font-weight: 600; }
-.post-comment-body.article-content h5 { font-size: .95rem; }
-.post-comment-body.article-content > :first-child { margin-top: 0; }
-.post-comment-body.article-content .table-container { margin: .5em 0 .9em; }
-/* The comment editor: one framed box like GitHub's, with the tabs and toolbar on top and the hint below. */
-.comment-editor { border: 1px solid var(--nb-line); background: var(--nb-surface); overflow: hidden; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
-.comment-editor:focus-within { border-color: var(--nb-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--nb-accent) 18%, transparent); }
-.comment-editor-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px; border-bottom: 1px solid var(--nb-line); background: var(--nb-subtle); }
-.comment-toolbar { display: flex; flex-wrap: wrap; gap: 2px; }
-.comment-tool { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; color: var(--nb-ink-3); background: none; cursor: pointer; }
-.comment-tool:hover, .comment-tool:focus-visible { color: var(--nb-ink); background: color-mix(in srgb, var(--nb-ink-3) 14%, transparent); }
-.comment-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-/* Under 380 px the nine tools share one row evenly, instead of two wrapping onto a row of their own. */
-@media (max-width: 379px) { .comment-toolbar { display: grid; flex: 1 1 100%; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0; } .comment-tool { width: auto; } }
-.post-comment-form .comment-editor textarea, .post-comment-form .comment-editor textarea:is(:hover, :focus) { vertical-align: top; border: 0; box-shadow: none; background: none; }
-/* The box grows with the text where the browser supports it, up to a height that keeps the buttons in view. */
-.comment-editor textarea { field-sizing: content; max-height: min(60vh, 480px); }
-.comment-editor-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 10px; border-top: 1px dashed var(--nb-line); }
-.post-comment-tabs { display: inline-flex; padding: 2px; border: 1px solid var(--nb-line); }
-.post-comment-tabs button { padding: 3px 10px; border: 0; color: var(--nb-ink-3); background: none; font: inherit; font-size: 13px; cursor: pointer; }
-.post-comment-tabs button[aria-pressed="true"] { color: var(--nb-ink); background: var(--nb-subtle); }
-.post-comment-preview { min-height: 128px; padding: 10px 12px; font-weight: 400; }
-.post-comment-hint { color: var(--nb-ink-3); font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
-.post-comments-note { color: var(--nb-ink-3); font-size: 15px; }
-.post-comments-retry { padding: 0; border: 0; color: var(--nb-accent); background: none; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.post-comment-as { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 8px; color: var(--nb-ink-3); font-size: var(--small); }
+.post-comment-as a { padding-block: 10px; color: var(--nb-ink); font-weight: 600; }
+.post-comment-as strong { color: var(--nb-ink); font-weight: 600; }
+.notebook-quiet-button:disabled { color: var(--nb-ink-3); background: none; cursor: default; }
+.post-comment-as .notebook-quiet-button { margin-inline-start: 0; color: var(--nb-ink-3); font-size: inherit; }
+.post-comment-as .notebook-quiet-button:is(:hover, :focus-visible) { color: var(--nb-bg); }
+.post-comment-status { font-size: var(--small); }
+.post-comment-status:not(:empty) { margin-top: 8px; }
+.post-comment-preview { min-height: 128px; padding-block: 10px; border-bottom: 2px solid var(--nb-line); }
+.avatar { position: relative; display: grid; flex: none; place-items: center; width: 36px; height: 36px; overflow: hidden; color: var(--nb-ink-2); background: var(--nb-subtle); font-weight: 600; }
+.avatar::before { content: attr(data-letter); }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--nb-bg); }
+.avatar img[hidden] { display: none; }
+.post-comment-as .avatar { width: 24px; height: 24px; font-size: .75rem; }
+.post-comments > ol { margin-top: 12px; }
+.post-comments > ol > li { display: flex; gap: 14px; padding-block: 18px 8px; }
+.post-comments > ol > li + li { border-top: 1px solid var(--nb-line); }
+.post-comment-main { flex: 1; min-width: 0; }
+.post-comment-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--nb-ink-3); font-size: var(--small); }
+.post-comment-meta a { color: inherit; text-decoration: none; }
+.post-comment-meta a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .2em; }
+.post-comment-meta strong { color: var(--nb-ink); font-weight: 600; overflow-wrap: anywhere; }
+/* A dot of the letter marks the writer of the post. */
+.post-comment-badge::before { display: inline-block; width: .5em; height: .5em; margin-inline-end: .45em; background: var(--red); content: ''; }
+/* A comment is smaller than the post: a quote in it is quieter than the answer, and code stays in its column. */
+.post-comment-body.article-content { margin-top: 2px; font-size: 1.0625rem; line-height: 1.6; overflow-wrap: anywhere; }
+.post-comment-body.article-content > * { max-width: none; margin-block: 0 .7em; }
+.post-comment-body.article-content > :last-child { margin-bottom: 0; }
+.post-comment-body.article-content :is(h3, h4, h5) { font-size: 1em; line-height: 1.45; letter-spacing: 0; }
+.post-comment-body.article-content > * + :is(h3, h4, h5) { margin-top: 1em; }
+.post-comment-body :is(ul, ol) { padding-inline-start: 1.4em; }
+.post-comment-body ul { list-style: disc; }
+.post-comment-body ol { list-style: decimal; }
+.post-comment-body.article-content blockquote { padding-inline-start: 14px; border-inline-start: 2px solid var(--nb-line); color: var(--nb-ink-3); font: inherit; letter-spacing: 0; }
+.post-comment-body.article-content > :is(.code-block-container, .table-container) { margin-inline: 0; padding-inline: 0; }
+.post-comment-body.article-content > .code-block-container .code-header { padding-inline: 16px 4px; }
+.post-comment-body.article-content > .code-block-container pre { padding: 12px 16px; }
+.post-comment-actions { display: flex; flex-wrap: wrap; align-items: center; margin-block-start: 2px; margin-inline-start: -8px; font-size: var(--small); }
+.post-comment-actions button { min-height: 36px; padding: 0 8px; border: 0; color: var(--nb-ink-3); background: none; font-weight: 500; }
+.post-comment-actions button:is(:hover, :focus-visible) { color: var(--nb-ink); }
+.post-comment-actions .post-comment-delete:is(:hover, :focus-visible), .post-comment-actions[role='group'] .post-comment-delete { color: var(--nb-error); }
+.post-comment-question { padding-inline: 8px 4px; color: var(--nb-ink); }
+@media (pointer: coarse) { .post-comment-actions button { min-height: 44px; } }
+.post-comments-note { margin-top: 24px; color: var(--nb-ink-3); }
 .post-comments-retry[aria-disabled='true'] { opacity: .6; cursor: progress; }
-.post-comment-count { justify-self: end; color: var(--nb-ink-3); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.post-comment-count[data-tone='error'] { color: var(--nb-error); }
-.post-comment-status { flex: 1 1 200px; color: var(--nb-ink-3); font-size: 14px; }
-.post-comment-status[data-tone='ok'] { color: var(--nb-ok); }
-.post-comment-status[data-tone='error'] { color: var(--nb-error); }
+/* A linked comment and a new one: the header must not cover the first, and the second shows where it went. */
+#comments-title, .post-comments > ol > li { scroll-margin-top: calc(var(--bar) + 16px); }
+.post-comments > ol > li:is(.is-fresh, :target) { position: relative; isolation: isolate; }
+.post-comments > ol > li:is(.is-fresh, :target)::before { position: absolute; z-index: -1; inset: 0 -12px; pointer-events: none; content: ''; }
+.post-comments > ol > li.is-fresh::before { animation: post-comment-fresh 2.4s ease-out; }
+.post-comments > ol > li:target::before { background: color-mix(in srgb, var(--nb-ink) 7%, transparent); }
+@keyframes post-comment-fresh { from { background: color-mix(in srgb, var(--nb-ink) 14%, transparent); } to { background: transparent; } }
+@media (max-width: 479px) {
+  .comment-toolbar { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin-inline: -8px; }
+  .comment-tool { width: auto; }
+  .post-comment-count { grid-column: 1 / -1; padding-inline-end: 8px; }
+}
 @media (prefers-reduced-motion: reduce) { .post-like-button[aria-pressed='true'] svg, .post-comments > ol > li.is-fresh::before { animation: none; } }
+@media (scripting: none) { .post-reactions { display: none; } }
 
 /* ---- Article body: Markdown rendered by utils/markdownProcessor.ts ---- */
 /* Text keeps a reading width; figures, code and tables take the whole column. */

@@ -17,6 +17,13 @@ const HEADING = /^(#{1,3}) +(.+?)(?: +#+)?$/
 // A Markdown table's second line: dashes, optional colons, and at least one pipe.
 const TABLE_RULE = /^(?=.*\|)[\s|:-]*-[\s|:-]*$/
 
+// The start of a bullet, a number and a quote line. A bullet of dashes and pipes only is the rule of a table.
+const [BULLET, NUMBER, QUOTE] = [/^ *[-*] (?![\s|:-]*$)/, /^ *(\d{1,9})\. /, /^&gt; ?/]
+
+const kindOf = (line: string) => [BULLET, NUMBER, QUOTE].findIndex(start => start.test(line))
+
+const items = (lines: string[], start: RegExp) => lines.map(line => `<li>${inline(line.replace(start, ''))}</li>`).join('')
+
 const cells = (line: string, tag: 'th' | 'td') => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => `<${tag}>${inline(cell.trim())}</${tag}>`).join('')
 
 export function commentToHtml(markdown: string): string {
@@ -37,8 +44,11 @@ export function commentToHtml(markdown: string): string {
       return /^https?:\/\/./.test(url) ? space + hold(link(url, url)) + tail : match
     })
 
-  // Each heading is its own block, so the text right under it becomes a paragraph, as in the posts.
-  const html = text.replace(/^#{1,3} .+$/gm, line => `\n\n${line}\n\n`).trim().split(/\n{2,}/).map(block => {
+  // Each heading is its own block, so the text right under it becomes a paragraph, as in the posts. A list and a quote
+  // need no empty line around them either.
+  const html = text.replace(/^#{1,3} .+$/gm, line => `\n\n${line}\n\n`)
+    .split('\n').map((line, index, all) => index && kindOf(line) !== kindOf(all[index - 1]) ? `\n${line}` : line).join('\n')
+    .trim().split(/\n{2,}/).map(block => {
     const lines = block.split('\n')
     const heading = HEADING.exec(block)
 
@@ -51,11 +61,13 @@ export function commentToHtml(markdown: string): string {
 
     if (/^\uE000\d+\uE000$/.test(block.trim()) && held[Number(block.trim().slice(1, -1))].startsWith('<div')) return block.trim()
 
-    if (lines.every(line => /^[-*] /.test(line))) return `<ul>${lines.map(line => `<li>${inline(line.slice(2))}</li>`).join('')}</ul>`
+    if (BULLET.test(block)) return `<ul>${items(lines, BULLET)}</ul>`
 
-    if (lines.every(line => /^\d+\. /.test(line))) return `<ol>${lines.map(line => `<li>${inline(line.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>`
+    const number = NUMBER.exec(block)
 
-    if (lines.every(line => line.startsWith('&gt;'))) return `<blockquote><p>${lines.map(line => inline(line.replace(/^&gt; ?/, ''))).join('<br>')}</p></blockquote>`
+    if (number) return `<ol${Number(number[1]) === 1 ? '' : ` start="${Number(number[1])}"`}>${items(lines, NUMBER)}</ol>`
+
+    if (QUOTE.test(block)) return `<blockquote><p>${lines.map(line => inline(line.replace(QUOTE, ''))).join('<br>')}</p></blockquote>`
 
     return `<p>${lines.map(inline).join('<br>')}</p>`
   }).join('')

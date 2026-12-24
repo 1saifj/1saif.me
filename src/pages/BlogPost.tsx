@@ -142,7 +142,7 @@ export const BlogPost: React.FC = () => {
         </article>
 
         {/* Keyed by slug so moving to another post starts with that post's likes and comments. */}
-        <PostReactions key={slug} slug={slug!} language={language} />
+        <PostReactions key={slug} slug={slug!} title={text.title} language={language} />
 
         <section className="related-posts">
           {relatedPosts.length > 0 && (
