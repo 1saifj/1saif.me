@@ -29,7 +29,3 @@ I'm the tech lead and founding engineer. I have worked on it since it was an ide
 - The Flutter driver app: trip management and QR ticket scanning.
 - The Flutter passenger app: live tracking and booking, a Widgetbook design system, and a mock server so the apps could be built before the API was ready.
 - The .NET API: identity hardening, with tests that guard it.
-
-## Stack
-
-Flutter, BLoC, Dio, Widgetbook, .NET 9, Express mock server.

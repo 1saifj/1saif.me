@@ -23,7 +23,3 @@ I worked at Al Qaseh from August 2022 to July 2025 on backend services for finan
 - Built and maintained Go and PostgreSQL services for financial operations.
 - Worked across Flutter, React and Next.js clients so that the services and the interfaces fit together.
 - As team lead, ran design and code reviews and mentored the backend developers.
-
-## Stack
-
-Go, PostgreSQL, Flutter, React, Next.js.

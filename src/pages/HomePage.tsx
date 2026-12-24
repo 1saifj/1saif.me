@@ -89,8 +89,9 @@ const sectionIds = ['work', 'blog', 'about', 'contact'] as const
 
 const CONTACT_EMAIL = 'hello@1saif.me'
 
-// So many projects from the top of the list show their picture; the rest are an index of names.
-const LARGE = 3
+// The projects with a site that is open to everyone show it; the others are an index of names.
+const open = projects.filter(project => project.image)
+const others = projects.filter(project => !project.image)
 
 export const HomePage: React.FC = () => {
   const { language } = useLanguage()
@@ -182,14 +183,11 @@ export const HomePage: React.FC = () => {
           <section id="work" className="on-ink" data-look="on-ink" aria-labelledby="work-title">
             <div className="wrap">
               <h2 id="work-title" className="sr-only">{t.work}</h2>
-              {projects.slice(0, LARGE).map(project => (
-                <article key={project.name} className="show">
-                  <ProjectPicture project={project} />
-                  <div className="show-words"><Work project={project} t={t} language={language} /></div>
-                </article>
-              ))}
+              <div className="shows">
+                {open.map(project => <article key={project.name} className="show"><ProjectPicture project={project} /><Work project={project} t={t} language={language} /></article>)}
+              </div>
               <ul className="index">
-                {projects.slice(LARGE).map(project => <li key={project.name}><Work project={project} t={t} language={language} /></li>)}
+                {others.map(project => <li key={project.name}><Work project={project} t={t} language={language} /></li>)}
               </ul>
             </div>
           </section>
@@ -208,7 +206,7 @@ export const HomePage: React.FC = () => {
             <h2 id="blog-title" className="section-title">{t.blog}</h2>
             <p className="section-note"><Link className="more-link" to="/blog">{t.allPosts}</Link>{t.postsNote && <span>{t.postsNote}</span>}</p>
           </div>
-          <div className="notebook-post-list">
+          <div className="notebook-post-list is-new">
             {publishedBlogs.slice(0, 6).map(post => <PostRow key={post.title} post={post} />)}
           </div>
         </section>
@@ -218,7 +216,7 @@ export const HomePage: React.FC = () => {
             <source type="image/avif" srcSet={portrait} />
             <img src={portraitWebp} alt={t.portraitAlt} width="800" height="800" loading="lazy" />
           </picture>
-          <div className="about-words">
+          <div>
             <h2 id="about-title" className="section-title">{t.about}</h2>
             <div className="about-text">
               <p>{t.about1}</p>
@@ -233,11 +231,9 @@ export const HomePage: React.FC = () => {
             <div>
               <h2 id="contact-title" className="section-title">{t.contact}</h2>
               <p className="contact-lead">{t.contactBody}</p>
-            </div>
-            <div>
               <div className="contact-email"><a ref={emailLink} href={`mailto:${CONTACT_EMAIL}`} dir="ltr">{CONTACT_EMAIL}</a><CopyEmailButton address={CONTACT_EMAIL} linkRef={emailLink} label={t.copyEmail} copiedLabel={t.copiedEmail} /></div>
-              <ContactForm language={language} />
             </div>
+            <ContactForm language={language} />
           </div>
         </section>
       </main>
@@ -299,12 +295,9 @@ type WorkProps = { project: (typeof projects)[number]; t: Copy; language: Langua
 
 const Work: React.FC<WorkProps> = ({ project, t, language }) => <>
   <h3><Link to={`/project/${createSlugFromTitle(project.name)}`}><ProjectName name={pick(language, project.name, project.ar?.name)} /></Link></h3>
-  <div>
-    <p className="work-text">{pick(language, project.description, project.ar?.description)}</p>
-    <p className="work-meta">
-      {pick(language, project.role, project.ar?.role)}
-      {project.wip && <>{comma(language)}{t.inProgress}</>}
-      {project.url && <> · <a href={project.url} target="_blank" rel="noreferrer">{project.isPrivate ? t.visit : t.source}</a></>}
-    </p>
-  </div>
+  <p className="work-text">{pick(language, project.description, project.ar?.description)}</p>
+  <p className="work-meta">
+    <span>{pick(language, project.role, project.ar?.role)}{project.wip && <>{comma(language)}{t.inProgress}</>}</span>
+    {project.url && <a href={project.url} target="_blank" rel="noreferrer">{project.isPrivate ? t.visit : t.source}</a>}
+  </p>
 </>

@@ -27,7 +27,3 @@ I wrote this platform to run the University of Kufa hackathon.
 - Judge assignment.
 - Notifications that combine Supabase realtime with Firebase Cloud Messaging.
 - Bulk email to participants from Supabase functions.
-
-## Stack
-
-Next.js, Supabase, Tailwind CSS, TanStack Query, Jest, Playwright.

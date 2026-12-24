@@ -75,28 +75,28 @@ export const BlogListing: React.FC<{ topic?: Topic }> = ({ topic }) => {
 
       <main id="main-content">
         <div className="wrap list">
-          <header className="page-head">
+          <header className="list-side">
             <Title text={topic ? topic[language].name : t.title} />
             <p className="page-lede">{topic ? topic[language].intro : t.intro}</p>
-          </header>
-          <div className="list-tools">
-            <nav className="topics" aria-label={t.topics}>
-              <Link to="/blog" aria-current={topic ? undefined : 'page'}>{t.all}</Link>
-              {topics.map(item => <Link key={item.slug} to={`/blog/topic/${item.slug}`} aria-current={item === topic ? 'page' : undefined}>{item[language].name}</Link>)}
-            </nav>
             <div className="list-search">
               <label className="sr-only" htmlFor="post-search">{t.search}</label>
               <InterfaceIcon name="search" />
               <input ref={field} id="post-search" value={query} onChange={event => changeQuery(event.target.value)} placeholder={t.placeholder} type="search" autoComplete="off" />
             </div>
+            <nav className="topics" aria-label={t.topics}>
+              <Link to="/blog" aria-current={topic ? undefined : 'page'}>{t.all}</Link>
+              {topics.map(item => <Link key={item.slug} to={`/blog/topic/${item.slug}`} aria-current={item === topic ? 'page' : undefined}>{item[language].name}</Link>)}
+            </nav>
+          </header>
+          <div>
+            {years.map(year => <section key={year} className="post-year" aria-labelledby={`posts-${year}`}>
+              <h2 id={`posts-${year}`}>{year}</h2>
+              <div className="notebook-post-list">
+                {posts.filter(post => yearOf(new Date(post.createdAt)) === year).map(post => <PostRow key={post.title} post={post} underYear />)}
+              </div>
+            </section>)}
+            {!posts.length && <p>{t.empty} <button type="button" className="text-button" onClick={() => changeQuery('')}>{t.clear}</button></p>}
           </div>
-          {years.map(year => <section key={year} className="post-year" aria-labelledby={`posts-${year}`}>
-            <h2 id={`posts-${year}`}>{year}</h2>
-            <div className="notebook-post-list">
-              {posts.filter(post => yearOf(new Date(post.createdAt)) === year).map(post => <PostRow key={post.title} post={post} underYear />)}
-            </div>
-          </section>)}
-          {!posts.length && <p className="list-empty">{t.empty} <button type="button" className="text-button" onClick={() => changeQuery('')}>{t.clear}</button></p>}
         </div>
       </main>
 

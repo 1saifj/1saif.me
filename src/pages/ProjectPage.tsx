@@ -21,7 +21,7 @@ import { mark } from '../utils/insights'
 const copy = {
   en: {
     back: '← All work', inProgress: 'In progress', visit: 'Visit site', source: 'Source code', next: 'Next project',
-    role: 'Role', status: 'Status', type: 'Type', language: 'Main language', links: 'Links', stack: 'Stack',
+    role: 'Role', status: 'Status', type: 'Type', language: 'Main language', stack: 'Stack',
     shipped: 'Shipped', openSource: 'Open source', company: 'Company', private: 'Private',
     bodyNote: 'This case study is in English.',
     notFound: 'Project not found', notFoundBody: "The project you're looking for doesn't exist or has moved.", invalid: 'Invalid project URL', invalidBody: 'No project identifier was provided in the URL.',
@@ -29,7 +29,7 @@ const copy = {
   },
   ar: {
     back: '→ كل الأعمال', inProgress: 'قيد التطوير', visit: 'زيارة الموقع', source: 'الكود المصدري', next: 'المشروع التالي',
-    role: 'الدور', status: 'الحالة', type: 'النوع', language: 'اللغة الأساسية', links: 'الروابط', stack: 'التقنيات',
+    role: 'الدور', status: 'الحالة', type: 'النوع', language: 'اللغة الأساسية', stack: 'التقنيات',
     shipped: 'مكتمل', openSource: 'مفتوح المصدر', company: 'شركة', private: 'خاص',
     bodyNote: 'تفاصيل دراسة الحالة متاحة باللغة الإنجليزية.',
     notFound: 'المشروع غير موجود', notFoundBody: 'المشروع الذي تبحث عنه غير موجود أو نُقل إلى مكان آخر.', invalid: 'رابط مشروع غير صالح', invalidBody: 'لم يتضمن الرابط معرّف مشروع.',
@@ -76,34 +76,35 @@ export const ProjectPage: React.FC = () => {
 
       <main id="main-content">
         <div className="on-ink project-top" data-look="on-ink">
-          <header className="wrap page-head">
-            <p className="back-link"><Link to="/#work">{t.back}</Link></p>
-            <Title text={name} />
-            <p className="page-lede">{description}</p>
+          <header className="wrap project-head">
+            <div>
+              <p className="back-link"><Link to="/#work">{t.back}</Link></p>
+              <Title text={name} />
+              <p className="page-lede">{description}</p>
+              {project.url && <p className="opening-links"><a href={project.url} target="_blank" rel="noreferrer">{project.isPrivate ? t.visit : t.source}</a></p>}
+            </div>
             <ProjectPicture project={project} first />
+            <dl className="facts">
+              {glance.map(item => (
+                <div key={item.key}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+              {technologies.length > 0 && (
+                <div>
+                  <dt>{t.stack}</dt>
+                  <dd><ul className="skills">{technologies.map(tech => <li key={tech} dir="ltr">{tech}</li>)}</ul></dd>
+                </div>
+              )}
+            </dl>
           </header>
         </div>
         <div className="wrap project-body">
-          <dl className="facts">
-            {glance.map(item => (
-              <div key={item.key}>
-                <dt>{item.label}</dt>
-                <dd>{item.href ? <a href={item.href} target="_blank" rel="noreferrer">{item.value}</a> : item.value}</dd>
-              </div>
-            ))}
-            {technologies.length > 0 && (
-              <div>
-                <dt>{t.stack}</dt>
-                <dd><ul className="skills">{technologies.map(tech => <li key={tech} dir="ltr">{tech}</li>)}</ul></dd>
-              </div>
-            )}
-          </dl>
-          <div>
-            {language === 'ar' && !arabicBody && <p className="site-translation-note">{t.bodyNote}</p>}
-            {contentHtml
-              ? <article ref={body} className="article-content" lang={arabicBody ? 'ar' : 'en'} dir={arabicBody ? 'rtl' : 'ltr'} dangerouslySetInnerHTML={{ __html: contentHtml }} />
-              : <ContentSkeleton />}
-          </div>
+          {language === 'ar' && !arabicBody && <p className="site-translation-note">{t.bodyNote}</p>}
+          {contentHtml
+            ? <article ref={body} className="article-content" lang={arabicBody ? 'ar' : 'en'} dir={arabicBody ? 'rtl' : 'ltr'} dangerouslySetInnerHTML={{ __html: contentHtml }} />
+            : <ContentSkeleton />}
         </div>
         <Link className="project-next on-ink" to={`/project/${createSlugFromTitle(next.name)}`}><span>{t.next}</span><strong><ProjectName name={pick(language, next.name, next.ar?.name)} /></strong></Link>
       </main>

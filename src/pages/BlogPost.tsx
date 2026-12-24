@@ -122,8 +122,11 @@ export const BlogPost: React.FC = () => {
 
       <main id="main-content" className="post">
         <article>
-          <header className="post-head">
+          <div className="post-side">
             <p className="back-link"><Link to="/blog">{ar ? '→ كل المقالات' : '← All posts'}</Link></p>
+            <PostToc headings={headings} label={ar ? 'في هذه الصفحة' : 'On this page'} language={language} />
+          </div>
+          <header className="post-head">
             <Title text={text.title} lang={text.lang} />
             <p className="page-lede" lang={text.lang}>{text.description}</p>
             <div className="post-meta">
@@ -134,7 +137,6 @@ export const BlogPost: React.FC = () => {
             </div>
             {ar && <p className="site-translation-note">المقال مكتوب بالإنجليزية، وعنوانه الأصلي: <bdi lang="en">{blog.title}</bdi></p>}
           </header>
-          <PostToc headings={headings} label={ar ? 'في هذه الصفحة' : 'On this page'} language={language} />
           {htmlContent ? <div ref={body} className="site-article-content article-content" lang="en" dir="ltr" data-article={slug} dangerouslySetInnerHTML={{ __html: htmlContent }} /> : <ContentSkeleton />}
           <span className="article-end" aria-hidden="true" />
         </article>
