@@ -5,7 +5,8 @@ import { postText, publishedBlogs } from '../data/blogs'
 import { projects } from '../data/projects'
 import { createSlugFromTitle } from '../utils/slugUtils'
 import { searchText } from '../utils/searchText'
-import { dateLocale, Language, pick, SITE_TIME_ZONE, useLanguage } from '../i18n/language'
+import { formatMonth } from '../i18n/dates'
+import { Language, pick, useLanguage } from '../i18n/language'
 import './SearchDialog.css'
 
 type Group = 'posts' | 'projects' | 'pages'
@@ -28,12 +29,10 @@ const copy = {
 const limits: Record<Group, number> = { posts: 8, projects: 6, pages: 7 }
 
 const buildItems = (language: Language): Item[] => {
-  const month = new Intl.DateTimeFormat(dateLocale(language), { month: 'short', year: 'numeric', timeZone: SITE_TIME_ZONE })
-
   const posts = publishedBlogs.map((post): Item => {
     const text = postText(post, language)
 
-    return { id: `post-${post.file}`, group: 'posts', title: text.title, detail: month.format(post.createdAt), to: `/blog/${createSlugFromTitle(post.title)}`, lang: text.lang,
+    return { id: `post-${post.file}`, group: 'posts', title: text.title, detail: formatMonth(new Date(post.createdAt), language), to: `/blog/${createSlugFromTitle(post.title)}`, lang: text.lang,
       haystack: searchText([post.title, post.description, post.titleAr, post.descriptionAr, ...post.tags].join(' ')) }
   })
 

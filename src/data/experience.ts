@@ -1,4 +1,5 @@
-import { dateLocale, Language } from '../i18n/language'
+import { formatMonth as formatMonthOf } from '../i18n/dates'
+import { Language } from '../i18n/language'
 
 type Localized = { role: string; location: string; mode: string; summary: string; highlights: string[] }
 
@@ -18,7 +19,7 @@ export const experience: Experience[] = [
     location: 'Remote',
     role: 'Lead Software Engineer',
     mode: 'Part-time',
-    summary: 'I own engineering end to end: the backend, the cloud platform under it, and the web and mobile apps on top. I also run the planning, work directly with partners and stakeholders, and lead the migrations.',
+    summary: 'I lead the engineering: the backend, the cloud platform under it, and the web and mobile apps on top. I also run the planning, work directly with partners and stakeholders, and lead the migrations.',
     highlights: [
       'Run the engineering plan: the roadmap, the Jira board, migration plans, and the day-to-day contact with partners and other teams.',
       'Main author of the backend: integrations with partner platforms, billing callbacks, a content API, and reporting.',
@@ -31,7 +32,7 @@ export const experience: Experience[] = [
       location: 'عن بُعد',
       role: 'قائد هندسة البرمجيات',
       mode: 'دوام جزئي',
-      summary: 'أتولّى الهندسة من البداية إلى النهاية: الأنظمة الخلفية، والمنصة السحابية التي تعمل عليها، وتطبيقات الويب وتطبيقات الجوال المبنية فوقها. وأتولّى أيضاً التخطيط، وأعمل مباشرةً مع الشركاء والجهات المعنية، وأقود عمليات الترحيل.',
+      summary: 'أقود الهندسة: الأنظمة الخلفية، والمنصة السحابية التي تعمل عليها، وتطبيقات الويب وتطبيقات الجوال المبنية فوقها. وأتولّى أيضاً التخطيط، وأعمل مباشرةً مع الشركاء والجهات المعنية، وأقود عمليات الترحيل.',
       highlights: [
         'أدير خطة العمل الهندسي: خارطة الطريق، ولوحة Jira، وخطط الترحيل، والتواصل اليومي مع الشركاء والفرق الأخرى.',
         'المطوّر الرئيسي للأنظمة الخلفية: التكامل مع منصات الشركاء، واستدعاءات الفوترة، وواجهة برمجية للمحتوى، والتقارير.',
@@ -169,8 +170,7 @@ export const experience: Experience[] = [
   },
 ]
 
-// Months parse and format in local time on both server and browser, so the prerender and hydration agree.
-export const formatMonth = (value: string, language: Language) => new Intl.DateTimeFormat(dateLocale(language), { month: 'short', year: 'numeric' }).format(new Date(`${value}-01T00:00:00`))
+export const formatMonth = (value: string, language: Language) => formatMonthOf(new Date(`${value}-01T00:00:00+03:00`), language)
 
 export type Job = { company: string; companyAr?: string; start: string; end?: string; roles: Experience[] }
 

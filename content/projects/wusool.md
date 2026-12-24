@@ -18,7 +18,7 @@ stack:
   - Express
 ---
 
-Wusool (وصول, "arrival") is smart campus transport for University of Kufa students and staff: live bus tracking, digital tickets, schedules and clear routes, all from a phone. It is incubated at the University of Kufa technology incubator.
+Wusool (وصول) means "arrival" in Arabic. Students and staff see the routes and the schedule, follow the bus live, and show a QR ticket, all from a phone. It is incubated at the University of Kufa technology incubator.
 
 I'm the tech lead and founding engineer. I took Wusool from the idea and the plan to the product and its launch, and I work on the go-to-market as well as the code.
 

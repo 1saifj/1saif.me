@@ -1,26 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { SiteHeader } from '../components/SiteHeader'
-import { postText, publishedBlogs } from '../data/blogs'
+import { postText, publishedBlogs, readTime } from '../data/blogs'
 import { loadArticle } from '../utils/contentLoader'
 import { createSlugFromTitle } from '../utils/slugUtils'
 import { ArticleStructuredData, BreadcrumbStructuredData } from '../components/StructuredData'
 import SEOHead from '../components/SEOHead'
 import { convertMarkdownToHtml } from '../utils/markdownProcessor'
 import { enhanceCodeBlocks } from '../utils/codeBlocks'
-import { dateLocale, SITE_TIME_ZONE, useLanguage } from '../i18n/language'
+import { formatDay, formatMonth } from '../i18n/dates'
+import { useLanguage } from '../i18n/language'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { SiteFooter } from '../components/SiteFooter'
+import { PageHead } from '../components/PageHead'
 import { NotFoundPage } from './NotFoundPage'
-import { PostToc, postHeadings, tocFrom } from '../components/PostToc'
+import { PostToc, postHeadings } from '../components/PostToc'
 import { PostReactions } from '../components/PostReactions'
 
 // Filled by entry-server before prerendering. In the browser, the prerendered body is read back
 // from the page on first render, so the article shows at once instead of a skeleton.
 export const prerenderedArticles = new Map<string, string>()
-
-// Arabic counts: one minute, two minutes, 3 to 10 take the plural, 11 and up take the singular.
-const arabicMinutes = (n: number) => n === 1 ? 'دقيقة واحدة' : n === 2 ? 'دقيقتان' : n <= 10 ? `${n} دقائق` : `${n} دقيقة`
 
 const initialHtml = (slug?: string) => {
   if (!slug) return ''
@@ -70,12 +69,11 @@ export const BlogPost: React.FC = () => {
   if (!blog?.file) return <NotFoundPage />
 
   const words = blog.words ?? 0
-  const readTime = Math.max(1, Math.ceil(words / 200))
   const createdDate = new Date(blog.createdAt)
-  const postDate = (date: Date) => date.toLocaleDateString(ar ? dateLocale(language) : 'en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: SITE_TIME_ZONE })
+  const postDate = (date: Date) => formatDay(date, language)
   const updatedDate = new Date(blog.updatedAt ?? blog.createdAt)
   // An edit on the day of publishing is not worth a second date.
-  const updated = postDate(updatedDate) !== postDate(createdDate) && <> · {ar ? 'آخر تحديث' : 'Updated'} <time dateTime={updatedDate.toISOString()}>{postDate(updatedDate)}</time></>
+  const updated = postDate(updatedDate) !== postDate(createdDate) && <span>{ar ? 'آخر تحديث' : 'Updated'} <time dateTime={updatedDate.toISOString()}>{postDate(updatedDate)}</time></span>
   const text = postText(blog, language)
   // Posts are newest first, so the next entry is older and the previous one newer.
   const index = publishedBlogs.indexOf(blog)
@@ -110,7 +108,7 @@ export const BlogPost: React.FC = () => {
   const shareLabel = copied ? (ar ? 'تم نسخ الرابط' : 'Link copied') : (ar ? 'مشاركة' : 'Share')
 
   return (
-    <div className="site-shell site-article-page">
+    <div className="notebook-shell site-shell">
       <SEOHead title={text.title} description={text.description} image={blog.featuredImage} url={`https://1saif.me/blog/${slug}`} type="article" tags={blog.tags} publishedTime={createdDate.toISOString()} modifiedTime={blog.updatedAt ? new Date(blog.updatedAt).toISOString() : undefined} />
       <ArticleStructuredData title={text.title} description={text.description} arabic={ar} publishedDate={createdDate.toISOString()} modifiedDate={blog.updatedAt ? new Date(blog.updatedAt).toISOString() : undefined} tags={blog.tags} slug={slug!} image={blog.featuredImage} wordCount={words} />
 
@@ -119,25 +117,34 @@ export const BlogPost: React.FC = () => {
       <SiteHeader current="blog" />
 
       <main id="main-content">
-        <article lang="en" dir="ltr">
-          {/* On Arabic pages the head is Arabic, laid out in the same column as the English body below it. */}
-          <header className="plain-page plain-article-head">
-            {ar
-              ? <div lang="ar" dir="rtl"><p className="plain-back"><Link to="/blog">→ كل المقالات</Link></p><h1>{text.title}</h1><p className="plain-lede">{text.description}</p><p className="plain-meta"><time dateTime={createdDate.toISOString()}>{postDate(createdDate)}</time>{updated} · {arabicMinutes(readTime)} للقراءة<span className="plain-share"> · <button type="button" className="plain-button" aria-live="polite" onClick={() => void share()}>{shareLabel}</button></span></p><p className="site-translation-note">المقال مكتوب بالإنجليزية، وعنوانه الأصلي: <bdi lang="en">{blog.title}</bdi></p></div>
-              : <><p className="plain-back"><Link to="/blog">← All posts</Link></p><h1>{blog.title}</h1><p className="plain-lede">{blog.description}</p><p className="plain-meta"><time dateTime={createdDate.toISOString()}>{postDate(createdDate)}</time>{updated} · {readTime} min read<span className="plain-share"> · <button type="button" className="plain-button" aria-live="polite" onClick={() => void share()}>{shareLabel}</button></span></p></>}
-          </header>
-          <div className={headings.length >= tocFrom ? 'plain-article-body has-toc' : 'plain-article-body'}>{htmlContent ? <div ref={body} className="site-article-content article-content" data-article={slug} dangerouslySetInnerHTML={{ __html: htmlContent }} /> : <ContentSkeleton />}<PostToc headings={headings} label={ar ? 'في هذه الصفحة' : 'On this page'} language={language} /></div>
+        <article>
+          <PageHead>
+            <p className="plain-back"><Link to="/blog">{ar ? '→ كل المقالات' : '← All posts'}</Link></p>
+            <h1 lang={text.lang}>{text.title}</h1>
+            <p className="plain-lede" lang={text.lang}>{text.description}</p>
+            <div className="plain-meta">
+              <time dateTime={createdDate.toISOString()}>{postDate(createdDate)}</time>
+              {updated}
+              <span>{readTime(blog, language)}</span>
+              <button type="button" className="plain-button plain-share" aria-live="polite" onClick={() => void share()}>{shareLabel}</button>
+            </div>
+            {ar && <p className="site-translation-note">المقال مكتوب بالإنجليزية، وعنوانه الأصلي: <bdi lang="en">{blog.title}</bdi></p>}
+          </PageHead>
+          <div className="wrap split plain-article-body">
+            <PostToc headings={headings} label={ar ? 'في هذه الصفحة' : 'On this page'} language={language} />
+            {htmlContent ? <div ref={body} className="site-article-content article-content" lang="en" dir="ltr" data-article={slug} dangerouslySetInnerHTML={{ __html: htmlContent }} /> : <ContentSkeleton />}
+          </div>
         </article>
 
         {/* Keyed by slug so moving to another post starts with that post's likes and comments. */}
         <PostReactions key={slug} slug={slug!} language={language} />
 
-        <section className="related-posts"><div>
+        <section className="wrap split related-posts"><div>
           <nav className="post-pager" aria-label={ar ? 'مقالات أخرى' : 'More posts'}>{older && pagerLink(older, 'older')}{newer && pagerLink(newer, 'newer')}</nav>
           {relatedPosts.length > 0 && <><h2 id="related-title">{ar ? 'مقالات ذات صلة' : 'Related posts'}</h2><ul>{relatedPosts.map(post => {
           const related = postText(post, language)
 
-          return <li key={post.title}><Link to={`/blog/${createSlugFromTitle(post.title)}`}><span lang={related.lang} dir={related.lang === 'ar' ? 'rtl' : 'ltr'}>{related.title}</span><time dateTime={new Date(post.createdAt).toISOString()}>{new Intl.DateTimeFormat(dateLocale(language), { month: 'short', year: 'numeric', timeZone: SITE_TIME_ZONE }).format(post.createdAt)}</time></Link></li>
+          return <li key={post.title}><Link to={`/blog/${createSlugFromTitle(post.title)}`}><span lang={related.lang} dir={related.lang === 'ar' ? 'rtl' : 'ltr'}>{related.title}</span><time dateTime={new Date(post.createdAt).toISOString()}>{formatMonth(new Date(post.createdAt), language)}</time></Link></li>
         })}</ul></>}
         </div></section>
       </main>

@@ -1,16 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { SiteHeader } from './SiteHeader'
-import { PostThumb } from './PostThumb'
+import { PageHead } from './PageHead'
+import { PostRow } from './PostRow'
 import { InterfaceIcon } from './InterfaceIcon'
 import { SiteFooter } from './SiteFooter'
-import { postText, publishedBlogs } from '../data/blogs'
-import { createSlugFromTitle } from '../utils/slugUtils'
+import { publishedBlogs } from '../data/blogs'
+import { yearOf } from '../i18n/dates'
 import { searchText } from '../utils/searchText'
 import { ALL_TAGS, readListingQuery, readListingTag, withListingQuery, withListingTag } from '../utils/listingFilters'
-import { dateLocale, Language, SITE_TIME_ZONE, useLanguage } from '../i18n/language'
-
-const formatDate = (timestamp: number, language: Language) => new Intl.DateTimeFormat(dateLocale(language), { year: 'numeric', month: 'short', day: 'numeric', timeZone: SITE_TIME_ZONE }).format(timestamp)
+import { useLanguage } from '../i18n/language'
 
 const copy = {
   en: {
@@ -77,39 +76,38 @@ export const BlogListing: React.FC = () => {
       .sort((a, b) => b.createdAt - a.createdAt)
   }, [query, selectedTag])
 
+  const years = [...new Set(posts.map(post => yearOf(new Date(post.createdAt))))]
+
   return (
-    <div className="site-shell site-writing-page">
+    <div className="notebook-shell site-shell">
       <SiteHeader current="blog" />
 
-      <main id="main-content" className="plain-page">
-        <h1>{t.title}</h1>
-        <p className="plain-lede">{t.intro}</p>
-
-        <div className="plain-filters">
-          <div className="plain-search">
-            <label className="sr-only" htmlFor="post-search">{t.search}</label>
-            <InterfaceIcon name="search" />
-            <input id="post-search" value={query} onChange={event => changeQuery(event.target.value)} placeholder={t.placeholder} type="search" autoComplete="off" />
+      <main id="main-content">
+        <PageHead>
+          <h1 className="sign">{t.title}</h1>
+          <p className="plain-lede plain-intro">{t.intro}</p>
+          <div className="plain-filters">
+            <div className="plain-search">
+              <label className="sr-only" htmlFor="post-search">{t.search}</label>
+              <InterfaceIcon name="search" />
+              <input id="post-search" value={query} onChange={event => changeQuery(event.target.value)} placeholder={t.placeholder} type="search" autoComplete="off" />
+            </div>
+            <div className="plain-tags" role="group" aria-label={t.filter}>
+              <button type="button" aria-pressed={selectedTag === ALL_TAGS} onClick={() => selectTag(ALL_TAGS)}>{t.all}</button>
+              {topTags.map(tag => <button type="button" key={tag} aria-pressed={selectedTag === tag} onClick={() => selectTag(tag)} lang="en">{tag}</button>)}
+            </div>
           </div>
-          <p className="plain-tags" aria-label={t.filter}>
-            <button type="button" aria-pressed={selectedTag === ALL_TAGS} onClick={() => selectTag(ALL_TAGS)}>{t.all}</button>
-            {topTags.map(tag => <button type="button" key={tag} aria-pressed={selectedTag === tag} onClick={() => selectTag(tag)} lang="en">{tag}</button>)}
-          </p>
+        </PageHead>
+
+        <div className="wrap plain-page">
+          {years.map(year => <section key={year} className="post-year" aria-labelledby={`posts-${year}`}>
+            <h2 id={`posts-${year}`}>{year}</h2>
+            <div className="notebook-post-list">
+              {posts.filter(post => yearOf(new Date(post.createdAt)) === year).map(post => <PostRow key={post.title} post={post} underYear />)}
+            </div>
+          </section>)}
+          {!posts.length && <p>{t.empty} <button type="button" className="plain-button" onClick={clearFilters}>{t.clear}</button></p>}
         </div>
-
-        {posts.length
-          ? <div className="notebook-shell notebook-bar"><div className="notebook-post-list">
-            {posts.map(blog => {
-              const text = postText(blog, language)
-
-              return <Link to={`/blog/${createSlugFromTitle(blog.title)}`} className="notebook-post-row" key={blog.title}>
-              <time dateTime={new Date(blog.createdAt).toISOString()}>{formatDate(blog.createdAt, language)}</time>
-              <div lang={text.lang} dir={text.lang === 'ar' ? 'rtl' : 'ltr'}><h2>{text.title}</h2><p>{text.description}</p></div>
-              <PostThumb src={blog.featuredImage} />
-            </Link>
-            })}
-          </div></div>
-          : <p>{t.empty} <button type="button" className="plain-button" onClick={clearFilters}>{t.clear}</button></p>}
       </main>
 
       <SiteFooter />

@@ -600,3 +600,12 @@ export const postText = (post: BlogPost, language: 'en' | 'ar') =>
     : { title: post.title, description: post.description, lang: 'en' as const }
 
 export const publishedBlogs = blogs.filter(blog => !blog.draft).sort((a, b) => b.createdAt - a.createdAt)
+
+// Arabic counts: one minute, two minutes, 3 to 10 take the plural, 11 and up take the singular.
+const arabicMinutes = (n: number) => n === 1 ? 'دقيقة واحدة' : n === 2 ? 'دقيقتان' : n <= 10 ? `${n} دقائق` : `${n} دقيقة`
+
+export const readTime = (post: BlogPost, language: 'en' | 'ar') => {
+  const minutes = Math.max(1, Math.ceil((post.words ?? 0) / 200))
+
+  return language === 'ar' ? `${arabicMinutes(minutes)} للقراءة` : `${minutes} min read`
+}

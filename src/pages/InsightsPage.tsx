@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { SiteHeader } from '../components/SiteHeader'
 import SEOHead from '../components/SEOHead'
 import { SiteFooter } from '../components/SiteFooter'
+import { PageHead } from '../components/PageHead'
 import { publishedBlogs } from '../data/blogs'
 import { dateLocale, useLanguage, type Language } from '../i18n/language'
 import { createSlugFromTitle } from '../utils/slugUtils'
@@ -499,11 +500,9 @@ export const InsightsPage: React.FC = () => {
   const compared = Boolean(data?.first && data.first <= data.before)
 
   const head = (
-    <header className="insights-head">
-      <div>
-        <h1>{t.title}</h1>
-        {data && <p className="insights-period">{compared ? t.period(periodName(data.from), periodName(dayAfter(data.from, days - 1)), periodName(data.before), periodName(dayAfter(data.before, days - 1))) : data.first ? t.since(periodName(data.from), periodName(dayAfter(data.from, days - 1)), periodName(data.first)) : t.unrecorded(periodName(data.from), periodName(dayAfter(data.from, days - 1)))}</p>}
-      </div>
+    <PageHead>
+      <h1 className="sign">{t.title}</h1>
+      {data && <p className="insights-period">{compared ? t.period(periodName(data.from), periodName(dayAfter(data.from, days - 1)), periodName(data.before), periodName(dayAfter(data.before, days - 1))) : data.first ? t.since(periodName(data.from), periodName(dayAfter(data.from, days - 1)), periodName(data.first)) : t.unrecorded(periodName(data.from), periodName(dayAfter(data.from, days - 1)))}</p>}
       {status !== 'private' && (
         <div className="insights-controls">
           <div className="insights-range" role="group" aria-label={t.range}>
@@ -512,7 +511,7 @@ export const InsightsPage: React.FC = () => {
           {data && <button type="button" className="insights-export" onClick={() => download()}>{t.exportCsv}</button>}
         </div>
       )}
-    </header>
+    </PageHead>
   )
 
   const { current, previous } = data ? daysOf(data, days) : { current: [], previous: [] }
@@ -537,11 +536,11 @@ export const InsightsPage: React.FC = () => {
     return (
       <>
         <SEOHead title={t.title} description={t.description} url="https://1saif.me/insights" noIndex />
-        <div className="site-shell">
+        <div className="notebook-shell site-shell">
           <SiteHeader />
           <main id="main-content">
-            <article className="plain-page insights-page">
-              {head}
+            {head}
+            <article className="wrap plain-page insights-page">
               {status === 'loading' && <p className="insights-message" role="status">{t.loading}</p>}
               {status === 'private' && (signInFailed
                 ? <p className="insights-message" role="alert">{t.signInFailed} <a href={signInHref}>{t.retry}</a></p>
@@ -672,12 +671,12 @@ export const InsightsPage: React.FC = () => {
   return (
     <>
       <SEOHead title={t.title} description={t.description} url="https://1saif.me/insights" noIndex />
-      <div className="site-shell">
+      <div className="notebook-shell site-shell">
         <SiteHeader />
 
         <main id="main-content">
-          <article className="plain-page insights-page">
-            {head}
+          {head}
+          <article className="wrap plain-page insights-page">
             <p className="insights-note">{t.note}</p>
 
             <dl className="insights-kpis">

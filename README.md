@@ -4,10 +4,17 @@ The personal site of Saif Aljanahi: work, writing and résumé, in English and A
 
 ## Stack
 
-- Vite, React 18, TypeScript, React Router, Tailwind CSS
+- Vite, React 18, TypeScript, React Router, plain CSS
 - Every route is prerendered to static HTML at build time (`scripts/prerender.mjs`), then hydrated in the browser
 - Arabic pages live under `/ar`, right to left, with their own fonts
 - Hosted on Cloudflare Pages. Headers and redirects are in `public/_headers` and `public/_redirects`
+
+## Look
+
+- Tokens and shared styles are inline in `index.html`, because the first paint must not wait for a stylesheet. Inner pages add `src/index.css`
+- The mark is سيف in square Kufic, drawn from a bitmap in `src/components/KuficMark.tsx`. `public/favicon.svg` is its first letter
+- Noto Kufi Arabic sets Arabic headings, Vazirmatn sets Arabic text and Inter sets English text. Kufam sets the English name and short titles
+- After a change to the name, the portrait or the mark, run `node scripts/og-card.mjs` to redraw the share cards and icons (needs Chrome)
 
 ## Content
 
