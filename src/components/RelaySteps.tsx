@@ -22,5 +22,5 @@ const steps = {
 export const RelaySteps: React.FC = () => {
   const { language } = useLanguage()
 
-  return <ol className="steps on-red" dir="ltr">{steps[language].map(([command, does]) => <li key={command}><code>{command}</code><span lang={language} dir="auto">{does}</span></li>)}</ol>
+  return <ol className="steps" dir="ltr">{steps[language].map(([command, does]) => <li key={command}><code>{command}</code><span lang={language} dir="auto">{does}</span></li>)}</ol>
 }

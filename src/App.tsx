@@ -203,6 +203,13 @@ function RouteChange() {
   return null
 }
 
+// Tells scripts/start-app.js that the page answers. It comes after the page, so the page's own listeners exist by then.
+function Started() {
+  useEffect(() => { window.dispatchEvent(new Event('app')) }, [])
+
+  return null
+}
+
 function App() {
   const arabic = isArabicPath(window.location.pathname)
 
@@ -222,6 +229,7 @@ function App() {
               })}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            <Started />
           </Suspense>
       </LanguageProvider>
     </Router>

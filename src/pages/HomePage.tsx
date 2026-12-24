@@ -18,7 +18,7 @@ import { publishedBlogs } from '../data/blogs'
 import { createSlugFromTitle } from '../utils/slugUtils'
 import { comma, Language, pick, useLanguage } from '../i18n/language'
 
-type Copy = Record<'work' | 'blog' | 'about' | 'contact' | 'menuLabel' | 'firstName' | 'lastName' | 'role' | 'place' | 'intro' | 'seeWork' | 'resume' | 'experience' | 'present' | 'fullResume' | 'allPosts' | 'postsNote' | 'inProgress' | 'visit' | 'source' | 'about1' | 'contactBody' | 'copyEmail' | 'copiedEmail' | 'portraitAlt' | 'seoTitle' | 'seoDescription', string> & {
+type Copy = Record<'work' | 'blog' | 'about' | 'contact' | 'menuLabel' | 'name' | 'role' | 'seeWork' | 'resume' | 'experience' | 'present' | 'fullResume' | 'allPosts' | 'postsNote' | 'inProgress' | 'visit' | 'source' | 'about1' | 'contactBody' | 'copyEmail' | 'copiedEmail' | 'portraitAlt' | 'seoTitle' | 'seoDescription', string> & {
   statement: React.ReactNode
   bio: React.ReactNode
   about2: React.ReactNode
@@ -31,12 +31,9 @@ const copy: Record<Language, Copy> = {
     about: 'About',
     contact: 'Contact',
     menuLabel: 'Sections',
-    firstName: 'Saif',
-    lastName: 'Aljanahi',
-    role: 'Lead software engineer',
-    place: 'Al-Najaf, Iraq',
+    name: 'Saif Aljanahi',
+    role: 'Lead software engineer in Al-Najaf, Iraq',
     statement: <>I built <Link to="/project/kufa-grad-tracking-platform">the jobs platform</Link> of the University of Kufa. I lead the engineering team at Salasto, and the engineering of <Link to="/project/wusool">Wusool</Link>, the live bus app for students and staff.</>,
-    intro: 'I build backend systems, the cloud infrastructure they run on, and the web and mobile apps that use them.',
     seeWork: 'See the work',
     resume: 'Résumé',
     experience: 'Experience',
@@ -63,12 +60,9 @@ const copy: Record<Language, Copy> = {
     about: 'عنّي',
     contact: 'التواصل',
     menuLabel: 'الأقسام',
-    firstName: 'سيف',
-    lastName: 'الجناحي',
-    role: 'قائد هندسة برمجيات',
-    place: 'النجف، العراق',
+    name: 'سيف الجناحي',
+    role: 'قائد هندسة برمجيات في النجف، العراق',
     statement: <>بنيتُ <Link to="/project/kufa-grad-tracking-platform">منصة التوظيف</Link> لخريجي جامعة الكوفة. وأقود الفريق الهندسي في Salasto، وهندسة <Link to="/project/wusool">وصول</Link>، تطبيق تتبّع الحافلات المباشر للطلبة والمنتسبين.</>,
-    intro: 'أبني الأنظمة الخلفية والبنية السحابية التي تعمل عليها، وتطبيقات الويب والأجهزة المحمولة التي تستخدمها.',
     seeWork: 'شاهد الأعمال',
     resume: 'السيرة الذاتية',
     experience: 'الخبرة',
@@ -95,8 +89,9 @@ const sectionIds = ['work', 'blog', 'about', 'contact'] as const
 
 const CONTACT_EMAIL = 'hello@1saif.me'
 
-// So many projects from the top of the list show their picture; the rest are an index of names.
-const LARGE = 3
+// The projects with a site that is open to everyone show it; the others are an index of names.
+const open = projects.filter(project => project.image)
+const others = projects.filter(project => !project.image)
 
 export const HomePage: React.FC = () => {
   const { language } = useLanguage()
@@ -173,11 +168,12 @@ export const HomePage: React.FC = () => {
       <main id="main-content">
         <div>
           <section id="top" className="opening" data-look="is-clear" aria-labelledby="intro-title">
-            <div className="poster">
-              <KuficSign />
-              <h1 id="intro-title" className="poster-name"><span className="poster-first">{t.firstName}</span> {t.lastName}</h1>
-              <p className="poster-role">{t.role}<br />{t.place}</p>
-              <p className="poster-links">
+            <div className="poster"><KuficSign /></div>
+            <div>
+              <h1 id="intro-title">{t.name}</h1>
+              <p className="opening-role">{t.role}</p>
+              <p className="statement">{t.statement}</p>
+              <p className="opening-links">
                 <a href="#work" onClick={event => { event.preventDefault(); goTo('work') }}>{t.seeWork}</a>
                 <Link to="/resume">{t.resume}</Link>
               </p>
@@ -187,42 +183,40 @@ export const HomePage: React.FC = () => {
           <section id="work" className="on-ink" data-look="on-ink" aria-labelledby="work-title">
             <div className="wrap">
               <h2 id="work-title" className="sr-only">{t.work}</h2>
-              <p className="statement">{t.statement}</p>
-              <p className="statement-note">{t.intro}</p>
-              {projects.slice(0, LARGE).map(project => (
-                <article key={project.name} className="show">
-                  <ProjectPicture project={project} />
-                  <div className="show-words"><Work project={project} t={t} language={language} /></div>
-                </article>
-              ))}
+              <div className="shows">
+                {open.map(project => <article key={project.name} className="show"><ProjectPicture project={project} /><Work project={project} t={t} language={language} /></article>)}
+              </div>
               <ul className="index">
-                {projects.slice(LARGE).map(project => <li key={project.name}><Work project={project} t={t} language={language} /></li>)}
+                {others.map(project => <li key={project.name}><Work project={project} t={t} language={language} /></li>)}
               </ul>
             </div>
           </section>
         </div>
 
         <section id="experience" className="wrap section" aria-labelledby="experience-title">
-          <h2 id="experience-title" className="section-title">{t.experience}</h2>
-          <p className="section-note"><Link className="more-link" to="/resume">{t.fullResume}</Link></p>
+          <div className="section-head">
+            <h2 id="experience-title" className="section-title">{t.experience}</h2>
+            <p className="section-note"><Link className="more-link" to="/resume">{t.fullResume}</Link></p>
+          </div>
           <CareerChart language={language} present={t.present} />
         </section>
 
         <section id="blog" className="wrap section" aria-labelledby="blog-title">
-          <h2 id="blog-title" className="section-title">{t.blog}</h2>
-          {t.postsNote && <p className="section-note">{t.postsNote}</p>}
-          <div className="notebook-post-list">
+          <div className="section-head">
+            <h2 id="blog-title" className="section-title">{t.blog}</h2>
+            <p className="section-note"><Link className="more-link" to="/blog">{t.allPosts}</Link>{t.postsNote && <span>{t.postsNote}</span>}</p>
+          </div>
+          <div className="notebook-post-list is-new">
             {publishedBlogs.slice(0, 6).map(post => <PostRow key={post.title} post={post} />)}
           </div>
-          <p className="section-more"><Link className="more-link" to="/blog">{t.allPosts}</Link></p>
         </section>
 
-        <section id="about" className="about" aria-labelledby="about-title">
+        <section id="about" className="wrap section about" aria-labelledby="about-title">
           <picture className="about-photo">
             <source type="image/avif" srcSet={portrait} />
             <img src={portraitWebp} alt={t.portraitAlt} width="800" height="800" loading="lazy" />
           </picture>
-          <div className="about-words">
+          <div>
             <h2 id="about-title" className="section-title">{t.about}</h2>
             <div className="about-text">
               <p>{t.about1}</p>
@@ -232,14 +226,14 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        <section id="contact" className="on-red" data-look="on-red" aria-labelledby="contact-title">
-          <div className="wrap">
-            <h2 id="contact-title" className="section-title">{t.contact}</h2>
-            <div className="contact-email"><a ref={emailLink} href={`mailto:${CONTACT_EMAIL}`} dir="ltr">{CONTACT_EMAIL}</a><CopyEmailButton address={CONTACT_EMAIL} linkRef={emailLink} label={t.copyEmail} copiedLabel={t.copiedEmail} /></div>
-            <div className="contact-body">
+        <section id="contact" className="on-ink" data-look="on-ink" aria-labelledby="contact-title">
+          <div className="wrap contact">
+            <div>
+              <h2 id="contact-title" className="section-title">{t.contact}</h2>
               <p className="contact-lead">{t.contactBody}</p>
-              <ContactForm language={language} />
+              <div className="contact-email"><a ref={emailLink} href={`mailto:${CONTACT_EMAIL}`} dir="ltr">{CONTACT_EMAIL}</a><CopyEmailButton address={CONTACT_EMAIL} linkRef={emailLink} label={t.copyEmail} copiedLabel={t.copiedEmail} /></div>
             </div>
+            <ContactForm language={language} />
           </div>
         </section>
       </main>
@@ -301,12 +295,9 @@ type WorkProps = { project: (typeof projects)[number]; t: Copy; language: Langua
 
 const Work: React.FC<WorkProps> = ({ project, t, language }) => <>
   <h3><Link to={`/project/${createSlugFromTitle(project.name)}`}><ProjectName name={pick(language, project.name, project.ar?.name)} /></Link></h3>
-  <div>
-    <p className="work-text">{pick(language, project.description, project.ar?.description)}</p>
-    <p className="work-meta">
-      {pick(language, project.role, project.ar?.role)}
-      {project.wip && <>{comma(language)}{t.inProgress}</>}
-      {project.url && <> · <a href={project.url} target="_blank" rel="noreferrer">{project.isPrivate ? t.visit : t.source}</a></>}
-    </p>
-  </div>
+  <p className="work-text">{pick(language, project.description, project.ar?.description)}</p>
+  <p className="work-meta">
+    <span>{pick(language, project.role, project.ar?.role)}{project.wip && <>{comma(language)}{t.inProgress}</>}</span>
+    {project.url && <a href={project.url} target="_blank" rel="noreferrer">{project.isPrivate ? t.visit : t.source}</a>}
+  </p>
 </>

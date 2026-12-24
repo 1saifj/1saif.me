@@ -65,9 +65,11 @@ export const ResumePage: React.FC = () => {
             <p className="page-lede">{t.lede}</p>
             <p className="page-links" aria-label={t.contactLinks}>
               <a href="/cv.html" target="_blank" rel="noreferrer" className="button">{t.downloadCv}</a>
-              <a href="mailto:hello@1saif.me" dir="ltr">hello@1saif.me</a>
-              <a href="https://www.linkedin.com/in/1saifj/" target="_blank" rel="noreferrer">LinkedIn</a>
-              <a href="https://github.com/1saifj" target="_blank" rel="noreferrer">GitHub</a>
+              <span>
+                <a href="mailto:hello@1saif.me" dir="ltr">hello@1saif.me</a>
+                <a href="https://www.linkedin.com/in/1saifj/" target="_blank" rel="noreferrer">LinkedIn</a>
+                <a href="https://github.com/1saifj" target="_blank" rel="noreferrer">GitHub</a>
+              </span>
             </p>
           </PageHead>
 
@@ -78,7 +80,7 @@ export const ResumePage: React.FC = () => {
               const text = language === 'ar' ? item.ar : item
 
               return (
-                <article className={item.end ? 'resume-job is-past' : 'resume-job'} key={`${item.company}-${item.role}-${item.start}`}>
+                <article className="resume-job" key={`${item.company}-${item.role}-${item.start}`}>
                   <div className="resume-when">
                     <p>{monthOf(item.start)} – {item.end ? monthOf(item.end) : t.present}</p>
                     <p>{text.mode}<br />{text.location}</p>

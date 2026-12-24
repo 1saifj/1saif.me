@@ -11,7 +11,3 @@ name: Kufa Hackathon Platform
 - توزيع المحكّمين.
 - إشعارات تجمع بين Supabase Realtime وFirebase Cloud Messaging.
 - رسائل بريد جماعية للمشاركين عبر دوال Supabase.
-
-## التقنيات
-
-Next.js، Supabase، Tailwind CSS، TanStack Query، Jest، Playwright.

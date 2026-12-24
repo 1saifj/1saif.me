@@ -20,8 +20,9 @@ export const CareerChart: React.FC<{ language: Language; present: string; short?
           <li key={job.company} className={job.end ? 'lane' : 'lane is-current'}>
             <div className="lane-copy">
               <h3>{pick(language, job.company, job.companyAr)}</h3>
-              <p className="lane-dates">{period(job.start, job.end)}</p>
-              {!short && job.roles.map((role, i) => <p key={role.role} className="lane-role">{pick(language, role.role, role.ar.role)}<span>{pick(language, role.mode, role.ar.mode)}{i > 0 && <>, {period(role.start, role.end)}</>}</span></p>)}
+              {short
+                ? <p className="lane-dates">{period(job.start, job.end)}</p>
+                : job.roles.map(role => <p key={role.role} className="lane-role">{pick(language, role.role, role.ar.role)}<span>{period(role.start, role.end)} · {pick(language, role.mode, role.ar.mode)}</span></p>)}
             </div>
             {/* A job counts its first and its last month. */}
             <div className="lane-bar" aria-hidden="true" style={{ '--from': monthIndex(job.start) - first, '--count': (job.end ? monthIndex(job.end) : now) - monthIndex(job.start) + 1 }} />

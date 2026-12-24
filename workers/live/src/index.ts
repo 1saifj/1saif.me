@@ -34,7 +34,7 @@ export interface Env {
 }
 
 // `ready` is what only a finished page has, so an error page or a half-loaded one is never kept. `tall` is the height of the
-// desktop picture: 720 is one screen, and what is below that comes into view while the reader scrolls (.screen in index.html).
+// desktop picture: 720 is one screen, and what is below that comes into view while the reader scrolls (.show-picture in index.html).
 const sites = [
   { name: 'wusool', url: { en: 'https://wusool.to/en', ar: 'https://wusool.to/ar' }, ready: 'input[type="email"]', tall: 720 },
   // The jobs come from an API after the page has loaded. The site picks its language from the header.
@@ -82,7 +82,7 @@ export default {
       waitForSelector: { selector: ready, visible: true, timeout: 20_000 },
       // The jobs platform's empty scrollbar strip and its feedback button.
       addStyleTag: [{ content: 'html { scrollbar-gutter: auto !important; } .feedback-fab { display: none !important; }' }],
-      screenshotOptions: { type: 'webp', quality: 75, captureBeyondViewport: true, clip: { x: 0, y: 0, width: viewport.width, height: tall } },
+      screenshotOptions: { type: 'webp', quality: 50, captureBeyondViewport: true, clip: { x: 0, y: 0, width: viewport.width, height: tall } },
     })
 
     const picture = await response.arrayBuffer()

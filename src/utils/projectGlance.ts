@@ -1,27 +1,22 @@
 import type { Project } from '../schemas/projectSchema'
 
-// Labels and values differ per language; the technology names in stack do not.
+// Labels and values differ per language.
 export interface GlanceLabels {
   role: string
   status: string
   type: string
   language: string
-  links: string
-  stack: string
   inProgress: string
   shipped: string
   openSource: string
   company: string
   private: string
-  visit: string
-  source: string
 }
 
 export interface GlanceItem {
-  key: 'role' | 'status' | 'type' | 'language' | 'links'
+  key: 'role' | 'status' | 'type' | 'language'
   label: string
   value: string
-  href?: string
 }
 
 const languageNames = new Map([['typescript', 'TypeScript'], ['javascript', 'JavaScript'], ['go', 'Go'], ['dart', 'Dart'], ['rust', 'Rust'], ['haskell', 'Haskell'], ['ocaml', 'OCaml']])
@@ -46,8 +41,6 @@ export const buildGlanceItems = (project: Project, role: string | undefined, lab
   const language = languageNames.get(project.language)
 
   if (language) items.push({ key: 'language', label: labels.language, value: language })
-
-  if (project.url) items.push({ key: 'links', label: labels.links, value: project.isPrivate ? labels.visit : labels.source, href: project.url })
 
   return items
 }

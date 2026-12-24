@@ -8,10 +8,6 @@ wip: false
 isPrivate: true
 sourceType: company
 role: Author
-image: /projects/kufa-grad-tracking.webp
-imageAlt: The start page of grads.uokufa.edu.iq, with a search for jobs and a graduate in cap and gown
-imageWidth: 1600
-imageHeight: 890
 impact: Built and maintained since 2023: Go API, Next.js app, FastAPI QA portal, Sentry, Playwright
 stack:
   - Go
@@ -20,6 +16,11 @@ stack:
   - React
   - FastAPI
   - Playwright
+  - TanStack Query
+  - next-intl
+  - Sentry
+  - Vitest
+  - Docker
 ---
 
 The University of Kufa uses this platform to follow its graduates and connect them with jobs. I have built and maintained it since 2023.
@@ -30,7 +31,3 @@ The University of Kufa uses this platform to follow its graduates and connect th
 - A Next.js web app in Arabic and English, with translations managed in Crowdin and deployed to Cloudflare.
 - A QA portal (FastAPI and React) where testers get assigned test runs and report results.
 - Error tracking with Sentry, and end-to-end tests with Playwright.
-
-## Stack
-
-Go, PostgreSQL, Next.js, React, TanStack Query, next-intl, FastAPI, Sentry, Playwright, Vitest, Docker.

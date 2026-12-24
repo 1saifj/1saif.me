@@ -14,7 +14,7 @@ export const projects: Project[] = [
     "sourceType": "private",
     "role": "Tech lead and founding engineer",
     "impact": "From the idea and the plan to the product, inside the University of Kufa technology incubator, with a team of 15 students",
-    "image": "/projects/wusool.webp",
+    "image": "/live/wusool",
     "imageAlt": "The start page of wusool.to, with a phone that shows the way of a bus on a map",
     "ar": {
       "name": "وصول",
@@ -35,7 +35,7 @@ export const projects: Project[] = [
     "sourceType": "company",
     "role": "Author",
     "impact": "Built and maintained since 2023: Go API, Next.js app, FastAPI QA portal, Sentry, Playwright",
-    "image": "/projects/kufa-grad-tracking.webp",
+    "image": "/live/kufa-grad-tracking",
     "imageAlt": "The start page of grads.uokufa.edu.iq, with a search for jobs and a graduate in cap and gown",
     "ar": {
       "name": "منصة متابعة خريجي جامعة الكوفة",

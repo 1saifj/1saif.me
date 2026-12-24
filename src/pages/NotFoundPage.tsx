@@ -44,10 +44,8 @@ export const NotFoundPage: React.FC = () => {
       <main id="main-content" className="lost">
         <div className="opening">
           <div className="poster is-fallen"><KuficSign /></div>
-        </div>
-        <div className="wrap lost-words">
-          <h1>{t.title}</h1>
           <div>
+            <h1>{t.title}</h1>
             <p className="page-lede">{t.body}</p>
             {suggestion ? <p className="lost-guess">{t.meant}: <Link to={`/blog/${createSlugFromTitle(suggestion.title)}`} lang={postText(suggestion, language).lang}>{postText(suggestion, language).title}</Link></p> : <p className="lost-keys">{t.hint}</p>}
             <p className="page-links">

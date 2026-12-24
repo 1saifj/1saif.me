@@ -9,7 +9,3 @@ name: Al Qaseh Financial Services
 - بنيت وصُنتُ خدمات بلغة Go وقاعدة بيانات PostgreSQL للعمليات المالية.
 - عملت مع تطبيقات Flutter وReact وNext.js حتى تتكامل الخدمات مع الواجهات.
 - بصفتي قائداً للفريق، أدرت مراجعات التصميم والكود، وأرشدت مطوّري الأنظمة الخلفية.
-
-## التقنيات
-
-Go، PostgreSQL، Flutter، React، Next.js.

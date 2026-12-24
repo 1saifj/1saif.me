@@ -2,119 +2,111 @@
    The tokens, the header, the footer, the letter, the project pictures and the post rows live in index.html, so every page shares them. */
 
 /* ---- Base ---- */
-.site-shell { --gap: clamp(24px, 4vw, 88px); --second: calc((100% - var(--gap)) / 3 + var(--gap)); overflow-x: clip; }
+.site-shell { overflow-x: clip; }
 :where(.site-shell) :where(blockquote, pre, table, dl, dd) { margin: 0; }
 :where(.site-shell) :where(img) { display: block; max-width: 100%; height: auto; }
 :where(.site-shell) :where(button, input) { color: inherit; font: inherit; }
 :where(.site-shell) :where(table) { border-collapse: collapse; }
 
-/* ---- The opening of a page. Two columns run through every page: labels, years and contents in the first, words in the second. ---- */
-.page-head { padding-block: clamp(28px, 4.4vw, 80px) clamp(48px, 6vw, 104px); }
-/* --word is the length of the longest word and --fit is one over the root of all the letters (components/Title.tsx). */
-.title { --fill: min(78vw, 125vh); margin-inline-start: -.045em; font: 600 min(calc((100vw - 2 * var(--gutter)) / var(--word) / .64), calc(var(--fit) * var(--fill)))/.9 var(--font-display); letter-spacing: -.055em; text-wrap: balance; overflow-wrap: break-word; }
-.page-lede { max-width: 38rem; font-size: clamp(1.25rem, 1.75vw, 1.875rem); font-weight: 500; line-height: 1.35; letter-spacing: -.02em; text-wrap: pretty; }
-.page-head > :is(.page-lede, .page-links, .insights-period, .insights-controls, .page-date) { margin-inline-start: var(--second); }
-.title + * { margin-top: clamp(28px, 3.4vw, 64px); }
-.page-date { margin-top: 16px; color: var(--nb-ink-3); }
-.back-link { margin-bottom: clamp(20px, 2vw, 36px); }
-/* The box of the large title below reaches over it. */
-.back-link { position: relative; z-index: 1; }
+/* ---- The opening of a page: its name in the first column, what goes with it in the second ---- */
+.page-head { display: grid; grid-template: repeat(4, auto) 1fr / var(--cols); gap: 0 var(--gap); padding-block: clamp(24px, 2.4vw, 44px) clamp(36px, 3.4vw, 64px); }
+.page-head > * { grid-column: var(--two); }
+.page-head > .title { grid-area: 1 / var(--one) / span 5; }
+/* --word is the length of the longest word (components/Title.tsx), so it never leaves its column. */
+.title { margin-inline-start: -.04em; font: 600 min(var(--title), calc(var(--room) / var(--word) / .64))/.98 var(--font-display); letter-spacing: -.045em; text-wrap: balance; overflow-wrap: break-word; }
+.page-lede { max-width: 38rem; font-size: var(--lead); font-weight: 500; line-height: 1.45; letter-spacing: -.012em; text-wrap: pretty; }
+.page-date { margin-top: 12px; color: var(--nb-ink-3); font-size: var(--small); }
 .back-link a { display: inline-block; margin-block: -12px; padding-block: 12px; font-weight: 500; text-decoration: none; }
 .back-link a:hover { text-decoration: underline; text-decoration-color: var(--red); }
-.page-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 32px; }
+.page-links, .page-links span { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.page-links { margin-top: 24px; }
 .page-links a:not(.button) { font-weight: 600; }
 .text-button { padding: 0; border: 0; color: var(--nb-ink); background: none; font-weight: 600; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: .09em; text-underline-offset: .2em; }
 .text-button:hover, .page-links a:not(.button):hover { text-decoration-color: currentColor; }
 
-/* ---- The writing index: the topic, then the years ---- */
-.list { padding-bottom: clamp(72px, 9vw, 160px); }
-.topics { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 2.2vw, 40px); }
-.topics a { position: relative; display: inline-flex; flex: none; align-items: center; min-height: 48px; margin-inline: -6px; padding-inline: 6px; color: var(--nb-ink-3); font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; transition: color .15s var(--ease); }
+/* ---- The writing index: what it is, the search and the topics stay beside the posts ---- */
+.list { display: grid; grid-template-columns: var(--cols); gap: 24px var(--gap); padding-block: clamp(24px, 2.4vw, 44px) var(--space); }
+.list-side { align-self: start; }
+@media (min-height: 47em) { .list-side { position: sticky; top: calc(var(--bar) + 16px); } }
+.list-side .page-lede { margin-top: 16px; }
+.topics a { position: relative; display: flex; align-items: center; min-height: 44px; padding-inline-start: 22px; color: var(--nb-ink-2); font-weight: 500; text-decoration: none; transition: color .15s var(--ease); }
 .topics a:is(:hover, [aria-current]) { color: var(--nb-ink); }
-.topics a::after { position: absolute; inset-inline: 6px; bottom: 5px; height: 4px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform .25s var(--ease); content: ''; }
-html[dir='rtl'] .topics a::after { transform-origin: right; }
-.topics a[aria-current]::after { transform: scaleX(1); }
-.list-search { position: relative; }
+.topics a[aria-current] { font-weight: 600; }
+.list-search { position: relative; margin-block: 24px 8px; }
 .list-search svg { position: absolute; top: 50%; inset-inline-start: 0; transform: translateY(-50%); pointer-events: none; }
-.list-search input { width: 100%; height: 56px; padding-block: 0; padding-inline: 34px 0; border: 0; border-bottom: 2px solid var(--nb-ink); border-radius: 0; color: var(--nb-ink); background: transparent; font-size: 1.25rem; }
+.list-search input { width: 100%; height: 48px; padding-block: 0; padding-inline: 30px 0; border: 0; border-bottom: 2px solid var(--nb-ink); border-radius: 0; color: var(--nb-ink); background: transparent; }
 .list-search input::placeholder { color: var(--nb-ink-3); }
 /* The browser's own clear button does not match the site; Esc still clears, and the empty state has Clear search. */
 .list-search input::-webkit-search-cancel-button { display: none; }
 .list-search input:focus { outline: none; box-shadow: 0 3px 0 var(--nb-ink); }
-.post-year { padding-top: clamp(64px, 8vw, 144px); }
-.post-year > h2 { font: 600 clamp(5rem, 12.6vw, 15rem)/.8 var(--font-display); letter-spacing: -.06em; }
-.post-year .notebook-post-row { grid-template-columns: 6rem minmax(0, 1fr); gap: 6px 24px; margin-inline: -20px; padding-inline: 20px; }
-.post-year .notebook-post-row::before { inset-inline: 20px; }
-.post-year .notebook-post-row > :last-child { grid-column: 2; }
-.post-year .notebook-post-row :is(h2, h3) { font-size: clamp(1.5rem, 2.5vw, 2.75rem); }
-.list-empty { padding-top: 48px; font-size: 1.25rem; }
-@media (min-width: 900px) {
-  .list { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 0 var(--gap); }
-  .list > :is(.page-head, .list-tools) { display: contents; }
-  .list :is(.title, .topics, .post-year, .list-empty) { grid-column: 1 / -1; }
-  .list .title { margin-top: clamp(28px, 4.4vw, 80px); }
-  .list .page-lede { grid-column: 2; grid-row: 2; margin-inline-start: 0; }
-  .list .list-search { grid-column: 1; grid-row: 2; align-self: end; margin-top: clamp(28px, 3.4vw, 64px); }
-  .list .topics { margin-top: clamp(28px, 3vw, 56px); }
-  .post-year { display: grid; grid-template-columns: subgrid; }
-  .post-year > h2 { position: sticky; top: calc(var(--bar) + 24px); align-self: start; margin-inline-start: -.05em; }
-}
+.post-year + .post-year { margin-top: clamp(28px, 2.6vw, 48px); }
+.post-year h2 { margin-bottom: clamp(12px, 1vw, 20px); font: 600 var(--name)/1.2 var(--font-display); letter-spacing: -.03em; }
 
-/* ---- A project: its name and its picture on ink, then the facts beside the text ---- */
+/* ---- A project on ink: its name, what it is and the facts, and how it looks beside them. Then the text, every heading in the first column. ---- */
 .project-top { padding-top: var(--bar); }
-.project-top .title { --fill: min(48vw, 82vh); }
-.project-body { display: grid; gap: 56px var(--gap); padding-block: clamp(56px, 7vw, 128px); }
-.show-picture + *, .steps + * { margin-top: 0; }
-.facts { align-self: start; }
-.facts > div { padding-block: 14px 18px; border-top: 2px solid var(--nb-ink); }
-.facts dt { color: var(--nb-ink-3); font-size: 1rem; }
-.facts dd { font-size: 1.1875rem; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
-.skills { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 1.0625rem; font-weight: 600; }
-.project-next { display: grid; gap: clamp(12px, 1.4vw, 28px); padding: clamp(48px, 6vw, 112px) var(--gutter) clamp(64px, 8vw, 152px); text-decoration: none; }
-.project-next span { font-size: clamp(1.25rem, 1.75vw, 1.875rem); font-weight: 600; letter-spacing: -.02em; }
-.project-next strong { margin-inline-start: -.045em; font: 600 clamp(3rem, 11.5vw, 13rem)/.9 var(--font-display); letter-spacing: -.055em; text-wrap: balance; overflow-wrap: break-word; }
-.project-next:hover strong { color: #fff; }
+.project-head { display: grid; grid-template: auto 1fr / var(--cols); gap: clamp(20px, 1.8vw, 32px) var(--gap); padding-block: clamp(20px, 2vw, 36px) var(--band); }
+.project-head .title { margin-block: 12px 16px; font-size: min(1.2 * var(--head), calc(var(--room) / var(--word) / .64)); line-height: 1.08; letter-spacing: -.035em; }
+.project-head > div { grid-row: 1 / span 2; }
+.project-head > :not(div) { grid-column: var(--two); }
+/* Where the first column is wide enough, the facts stand under the words and the picture beside both. */
+@media (min-width: 75em) {
+  .project-head > div:has(+ :not(.facts)) { grid-row: 1; }
+  .project-head > :is(.show-picture, .steps) { grid-row: 1 / span 2; }
+  .project-head > :is(.show-picture, .steps) + .facts { grid-column: 1; }
+}
+/* On a short page the text takes the free height, so the next project stays on the footer. */
+main:has(> .project-next) { display: flex; flex-direction: column; }
+.project-body { flex: 1 0 auto; padding-block: var(--band) var(--space); }
+.project-body .article-content { display: grid; grid-template-columns: var(--cols); gap: 0 var(--gap); align-items: baseline; max-width: none; }
+.project-body .article-content > * { grid-column: var(--two); }
+.project-body .article-content > h2 { grid-column: var(--one); }
+.project-body .article-content > :is(h2, h2 + *) { margin-top: clamp(20px, 1.8vw, 32px); }
+.facts { align-self: start; font-size: var(--small); }
+.facts > div { display: grid; grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 3fr); gap: 0 16px; padding-block: 9px 10px; border-top: 1px solid var(--nb-line); }
+.facts dt { color: var(--nb-ink-3); }
+.facts dd { font-weight: 600; }
+.skills { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--small); font-weight: 600; }
+.project-next { display: grid; grid-template-columns: var(--cols); gap: 8px var(--gap); align-items: baseline; padding: clamp(28px, 2.6vw, 48px) var(--gutter); text-decoration: none; }
+.project-next span { font-weight: 600; }
+.project-next strong { font: 600 var(--head)/1.1 var(--font-display); letter-spacing: -.035em; text-wrap: balance; overflow-wrap: break-word; }
+:is(.project-next, .post-pager a):hover strong { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: .08em; text-underline-offset: .16em; }
 
-/* ---- A post: the title over the whole page, then the contents beside the text ---- */
-.post { display: grid; padding: 0 var(--gutter) clamp(72px, 9vw, 160px); }
+/* ---- A post: the contents beside the text ---- */
+.post { display: grid; grid-template-columns: var(--cols); column-gap: var(--gap); padding: clamp(24px, 2.4vw, 44px) var(--gutter) var(--space); }
 .post > article { display: contents; }
-.post > :is(.post-reactions, .related-posts), .post > article > * { min-width: 0; }
-.post-head { grid-column: 1 / -1; padding-block: clamp(20px, 3vw, 56px) clamp(56px, 6vw, 112px); }
-.post-head .title { --fill: min(72vw, 118vh); line-height: .96; }
-.post-meta { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 24px; color: var(--nb-ink-3); font-size: 1.0625rem; }
-.post-toc { font-size: 1.0625rem; }
-.post-toc p { margin-bottom: 10px; font-weight: 600; }
-.post-toc a { position: relative; display: block; padding-block: 6px; padding-inline-start: 26px; color: var(--nb-ink-2); line-height: 1.35; text-decoration: none; text-wrap: pretty; transition: color .15s var(--ease); }
-/* A dot of the letter marks the section being read. */
-.post-toc a::before { position: absolute; top: calc(6px + .3em); inset-inline-start: 0; width: .75em; height: .75em; background: var(--red); transform: scale(0); transition: transform .2s var(--ease); content: ''; }
+.post > :is(.post-reactions, .related-posts), .post > article > * { grid-column: var(--two); min-width: 0; }
+.post-head { padding-bottom: clamp(32px, 3vw, 56px); }
+.post-head .title { --room: var(--rest); font-size: min(1.2 * var(--head), calc(var(--room) / var(--word) / .64)); line-height: 1.08; letter-spacing: -.035em; }
+.post-head .page-lede { margin-top: clamp(14px, 1.4vw, 24px); color: var(--nb-ink-2); font-weight: 400; }
+.post-meta { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 16px; color: var(--nb-ink-3); font-size: var(--small); }
+/* The way back and the contents stay beside the text. */
+.post > article > .post-side { position: sticky; top: calc(var(--bar) + 16px); grid-area: 1 / var(--one) / span 6; align-self: start; max-height: calc(100vh - var(--bar) - 32px); overflow-y: auto; }
+.post-toc { margin-top: 20px; font-size: var(--small); }
+.post-toc p { margin-bottom: 8px; font-weight: 600; }
+.post-toc a { position: relative; display: block; max-width: 24rem; padding-block: 5px; padding-inline-start: 22px; color: var(--nb-ink-2); line-height: 1.4; text-decoration: none; text-wrap: pretty; transition: color .15s var(--ease); }
+/* A dot of the letter marks the section being read, and on /blog the topic. */
+:is(.post-toc, .topics) a::before { position: absolute; top: calc(5px + .35em); inset-inline-start: 0; width: .7em; height: .7em; background: var(--red); transform: scale(0); transition: transform .2s var(--ease); content: ''; }
+.topics a::before { top: calc(50% - .35em); }
 .post-toc a:is(:hover, [aria-current]) { color: var(--nb-ink); }
 .post-toc a[aria-current] { font-weight: 600; }
-.post-toc a[aria-current]::before { transform: none; }
+:is(.post-toc, .topics) a[aria-current]::before { transform: none; }
 /* The three dots of the name end the text. */
-.article-end { display: block; width: 92px; height: 20px; margin-top: 24px; background: repeating-linear-gradient(to right, var(--red) 0 20px, transparent 20px 36px); }
-@media (min-width: 900px) {
-  .post { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: var(--gap); }
-  .post-head > :is(.page-lede, .post-meta, .site-translation-note) { margin-inline-start: var(--second); }
-  .post-toc { position: sticky; top: calc(var(--bar) + 24px); grid-column: 1; grid-row: 2 / span 4; align-self: start; max-height: calc(100vh - var(--bar) - 48px); overflow-y: auto; }
-  .post > article > :is(.article-content, .site-skeleton, .article-end), .post > :is(.post-reactions, .related-posts) { grid-column: 2; }
-}
+.article-end { display: block; width: 64px; height: 14px; margin-top: 24px; background: repeating-linear-gradient(to right, var(--red) 0 14px, transparent 14px 25px); }
 /* Reading progress on small screens, where the contents list has no room. No script; hidden where unsupported. */
 .reading-progress { display: none; }
 
-.related-posts, .post-reactions { max-width: 50rem; margin-top: 72px; }
-/* Older and newer posts walk the archive in order. They end a post as the next project ends a project. */
-.post-pager { display: grid; gap: 48px var(--gap); padding: clamp(40px, 5vw, 88px) var(--gutter) clamp(56px, 7vw, 128px); }
-.post-pager a { display: grid; align-content: start; gap: clamp(10px, 1vw, 20px); text-decoration: none; }
-.post-pager span { font-size: clamp(1.125rem, 1.5vw, 1.625rem); font-weight: 600; letter-spacing: -.02em; }
-.post-pager strong { font: 600 clamp(2.125rem, 4.4vw, 5rem)/1 var(--font-display); letter-spacing: -.045em; text-wrap: balance; overflow-wrap: break-word; }
-.post-pager a:hover strong { color: #fff; }
-@media (min-width: 900px) { .post-pager { grid-template-columns: repeat(2, minmax(0, 1fr)); } .post-pager-newer { grid-column: 2; } }
+.related-posts, .post-reactions { max-width: 50rem; margin-top: 56px; }
+/* Older and newer posts walk the archive in order. */
+.post-pager { padding: clamp(20px, 2vw, 36px) var(--gutter); }
+.post-pager a { display: grid; grid-template-columns: var(--cols); gap: 4px var(--gap); align-items: baseline; padding-block: clamp(14px, 1.4vw, 24px); text-decoration: none; }
+.post-pager span { font-weight: 600; }
+.post-pager strong { font: 600 var(--name)/1.2 var(--font-display); letter-spacing: -.025em; text-wrap: balance; overflow-wrap: break-word; }
 .related-posts li a:hover span { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: .09em; text-underline-offset: .2em; }
-.related-posts h2, .post-reactions h2 { font-size: clamp(1.75rem, 2.5vw, 2.75rem); font-weight: 600; line-height: 1.1; letter-spacing: -.04em; }
-.related-posts h2 { margin-bottom: 16px; }
-.related-posts li a { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 16px 0; border-top: 1px solid var(--nb-line); font-size: 1.1875rem; font-weight: 600; line-height: 1.35; letter-spacing: -.015em; text-decoration: none; }
-.related-posts time { flex: none; color: var(--nb-ink-3); font-size: 1rem; font-weight: 400; font-variant-numeric: tabular-nums; }
-.post-topics { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 24px; color: var(--nb-ink-3); }
+.related-posts h2, .post-reactions h2 { font-size: var(--name); font-weight: 600; line-height: 1.2; letter-spacing: -.03em; }
+.related-posts h2 { margin-bottom: 12px; }
+.related-posts li a { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 12px 0; border-top: 1px solid var(--nb-line); font-weight: 600; line-height: 1.4; text-decoration: none; }
+.related-posts time { flex: none; color: var(--nb-ink-3); font-size: var(--small); font-weight: 400; font-variant-numeric: tabular-nums; }
+.post-topics { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 20px; color: var(--nb-ink-3); }
 .post-topics a { display: inline-flex; align-items: center; min-height: 44px; color: var(--nb-ink); font-weight: 600; }
 
 /* Likes and comments, between the article and the related posts. The form reuses the contact form styles in index.html. */
@@ -127,8 +119,8 @@ html[dir='rtl'] .topics a::after { transform-origin: right; }
 .post-like-button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--nb-ink-3) 55%, var(--nb-line)); color: var(--nb-ink); }
 .post-like-button:disabled { cursor: default; opacity: .65; }
 .post-like-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.post-like-button[aria-pressed='true'] { border-color: color-mix(in srgb, var(--nb-error) 45%, var(--nb-line)); color: var(--nb-error); }
-.post-like-button[aria-pressed='true'] svg { fill: currentColor; animation: post-like-in .25s var(--ease); }
+.post-like-button[aria-pressed='true'] { border-color: var(--nb-ink-3); color: var(--nb-ink); }
+.post-like-button[aria-pressed='true'] svg { color: var(--red); fill: currentColor; animation: post-like-in .25s var(--ease); }
 @keyframes post-like-in { from { transform: scale(.7); } }
 .post-like-count { color: var(--nb-ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
 /* Room for the first comments or the empty note, so the form below does not jump when they load. */
@@ -228,13 +220,13 @@ html.dark .github-signin:hover { background: #d1d9e0; }
 
 /* ---- Article body: Markdown rendered by utils/markdownProcessor.ts ---- */
 /* Text keeps a reading width; figures, code and tables take the whole column. */
-.article-content { max-width: 50rem; color: var(--nb-ink-2); font-size: clamp(1.125rem, .8rem + .5vw, 1.25rem); line-height: 1.65; overflow-wrap: break-word; }
+.article-content { max-width: 50rem; color: var(--nb-ink-2); font-size: 1.125rem; line-height: 1.65; overflow-wrap: break-word; }
 .article-content > :is(p, ul, ol, h2, h3, h4, blockquote) { max-width: 35em; }
 .article-content p { margin: 0 0 1.25em; text-wrap: pretty; }
 .article-content :is(h2, h3, h4) { position: relative; color: var(--nb-ink); font-weight: 600; text-wrap: balance; scroll-margin-top: 104px; }
 .article-content > :is(h2, h3, h4) { max-width: 22em; }
-.article-content h2 { margin: 1.9em 0 .55em; font-size: 1.8em; line-height: 1.12; letter-spacing: -.035em; }
-.article-content h3 { margin: 1.8em 0 .5em; font-size: 1.25em; line-height: 1.25; letter-spacing: -.02em; }
+.article-content h2 { margin: 1.8em 0 .5em; font-size: 1.55em; line-height: 1.2; letter-spacing: -.028em; }
+.article-content h3 { margin: 1.7em 0 .45em; font-size: 1.2em; line-height: 1.25; letter-spacing: -.02em; }
 .article-content h4 { margin: 1.6em 0 .4em; font-size: 1em; line-height: 1.45; }
 .article-content > :first-child { margin-top: 0; }
 .heading-anchor { margin-inline-start: .4em; color: var(--nb-ink-3); font-weight: 400; text-decoration: none; opacity: 0; transition: opacity .15s var(--ease); }
@@ -247,7 +239,7 @@ html.dark .github-signin:hover { background: #d1d9e0; }
 .article-content ul.md-list > li { position: relative; margin: .4em 0; padding-inline-start: 1.5em; }
 .md-marker { position: absolute; inset-inline-start: 0; color: var(--nb-ink-3); font-variant-numeric: tabular-nums; }
 .md-marker[aria-hidden] { top: .6em; width: .45em; height: .45em; overflow: hidden; color: transparent; background: var(--red); }
-.article-content blockquote { margin: 1.6em 0; color: var(--nb-ink); font-size: 1.2em; font-weight: 500; line-height: 1.45; letter-spacing: -.012em; }
+.article-content blockquote { margin: 1.6em 0; color: var(--nb-ink); font-size: 1.1em; font-weight: 500; line-height: 1.45; letter-spacing: -.012em; }
 .article-content blockquote > :last-child { margin-bottom: 0; }
 .article-content code { padding: .12em .32em; color: var(--nb-ink); background: var(--nb-subtle); font: .875em var(--font-mono); overflow-wrap: anywhere; }
 .article-content figure { margin: 2em 0; }
@@ -294,53 +286,46 @@ html.dark .code-block-container { --slab: var(--nb-subtle); }
 .code-content pre::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--nb-ink-3) 40%, transparent); }
 
 /* ---- Résumé: every job on one line of time, then what I did in each ---- */
-.resume .lanes { padding-bottom: clamp(48px, 6vw, 104px); }
-.resume .lane { padding-block: clamp(8px, .8vw, 14px); }
-.resume .lane-bar { height: clamp(32px, 3.6vw, 64px); }
-.resume .is-current .lane-bar::after { width: clamp(32px, 3.6vw, 64px); }
-.resume .lane h3 { font-size: 1.25rem; line-height: 1.3; }
-.resume-job { display: grid; gap: 20px var(--gap); padding-block: clamp(28px, 3vw, 56px) clamp(40px, 5vw, 96px); border-top: 2px solid var(--nb-ink); }
-.resume-when { color: var(--nb-ink-3); font-variant-numeric: tabular-nums; }
-.resume-when p:first-child { color: var(--nb-ink); font-size: clamp(1.25rem, 1.75vw, 1.875rem); font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
-.resume-when p + p { margin-top: 8px; }
-.resume-job h3 { font-size: clamp(1.875rem, 3.6vw, 4rem); font-weight: 600; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
-.resume-job.is-past h3 { font-size: clamp(1.5rem, 2.2vw, 2.5rem); line-height: 1.1; letter-spacing: -.035em; }
-.resume-summary { max-width: 44rem; margin-top: 20px; font-size: clamp(1.1875rem, 1.45vw, 1.5rem); font-weight: 500; line-height: 1.4; letter-spacing: -.012em; text-wrap: pretty; }
-.bullets { max-width: 44rem; margin-top: 20px; color: var(--nb-ink-2); }
-.bullets li { position: relative; margin: 10px 0; padding-inline-start: 26px; text-wrap: pretty; }
-.bullets li::before { position: absolute; top: .55em; inset-inline-start: 0; width: .5em; height: .5em; background: var(--red); content: ''; }
-.resume-job .skills { margin-top: 28px; }
-.resume-work { padding-bottom: clamp(72px, 9vw, 160px); border-top: 2px solid var(--nb-ink); padding-top: clamp(28px, 3vw, 56px); }
-.resume-work h2 { font-size: clamp(1.25rem, 1.75vw, 1.875rem); font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
-.resume-work a { display: block; padding-block: 10px; font: 600 clamp(2rem, 5.2vw, 6rem)/1.02 var(--font-display); letter-spacing: -.045em; text-decoration: none; text-wrap: balance; }
-.resume-work a:hover { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: .06em; text-underline-offset: .12em; }
+.resume .lanes { padding-bottom: clamp(40px, 4.4vw, 80px); }
+.resume .lane { padding-block: 6px; }
+.resume .lane h3 { font-size: 1.0625rem; }
+.resume-job, .resume-work, .pair { display: grid; grid-template-columns: var(--cols); gap: 12px var(--gap); padding-block: clamp(24px, 2.4vw, 44px) clamp(32px, 3.4vw, 64px); border-top: 1px solid var(--nb-line); }
+.resume-when { color: var(--nb-ink-3); font-size: var(--small); font-variant-numeric: tabular-nums; }
+.resume-when p:first-child { color: var(--nb-ink); font-size: 1.0625rem; font-weight: 600; }
+.resume-when p + p { margin-top: 4px; }
+.resume-job h3 { font-size: var(--name); font-weight: 600; line-height: 1.2; letter-spacing: -.028em; text-wrap: balance; }
+.resume-summary { max-width: 44rem; margin-top: 12px; font-weight: 500; text-wrap: pretty; }
+.bullets { max-width: 44rem; margin-top: 16px; color: var(--nb-ink-2); }
+.bullets li { position: relative; margin: 8px 0; padding-inline-start: 22px; text-wrap: pretty; }
+.bullets li::before { position: absolute; top: .6em; inset-inline-start: 0; width: .45em; height: .45em; background: var(--red); content: ''; }
+.resume-job .skills { margin-top: 20px; }
+.resume-work { padding-bottom: var(--space); }
+.resume-work h2 { font-size: 1.0625rem; font-weight: 600; }
+.resume-work a { display: inline-block; padding-block: 6px; font: 600 var(--name)/1.2 var(--font-display); letter-spacing: -.025em; text-decoration: none; }
+.resume-work a:hover { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: .08em; text-underline-offset: .16em; }
 
 /* ---- Privacy: section names in the first column ---- */
-.document { padding-bottom: clamp(72px, 9vw, 160px); }
-.pair { display: grid; gap: 20px var(--gap); padding-block: clamp(28px, 3vw, 56px) clamp(40px, 5vw, 88px); border-top: 2px solid var(--nb-ink); }
-.pair > h2 { font-size: clamp(1.5rem, 2.5vw, 2.75rem); font-weight: 600; line-height: 1.1; letter-spacing: -.04em; text-wrap: balance; }
-.pair h3 { margin-bottom: 8px; font-size: 1.375rem; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+.document { padding-bottom: var(--space); }
+.pair > h2 { font-size: var(--lead); font-weight: 600; line-height: 1.3; letter-spacing: -.02em; text-wrap: balance; }
+.pair h3 { margin-bottom: 4px; font-size: 1.0625rem; font-weight: 600; }
 .pair p { max-width: 44rem; color: var(--nb-ink-2); text-wrap: pretty; }
-.pair p + :is(p, .button) { margin-top: 12px; }
+.pair p + :is(p, .button) { margin-top: 8px; }
 .pair .bullets { margin-top: 0; }
-.document-item + .document-item { margin-top: 40px; }
+.document-item + .document-item { margin-top: 28px; }
 .document-item strong { color: var(--nb-ink); font-weight: 600; }
-.document-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px var(--gap); }
-@media (min-width: 900px) { .project-body, .resume-job, .pair, .resume-work { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } .resume-work { display: grid; gap: 0 var(--gap); } }
+.document-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px var(--gap); }
 
 /* ---- 404: the three dots have fallen off the letter, into the gaps between its strokes ---- */
-.lost .poster { height: 54vh; height: 54svh; min-height: 250px; }
 .is-fallen .dot, .is-fallen .dot + .dot { top: auto; bottom: calc(2 * var(--s) + var(--a)); left: calc(2 * var(--p) + var(--s)); }
 .is-fallen .dot + .dot { left: calc(5 * var(--p) - var(--s)); }
 /* The last one leans on its stroke: .13 is what a square turned by 18 degrees grows on each side. */
 .is-fallen .dot + .dot + .dot { bottom: calc(2.13 * var(--s) + var(--a)); left: calc(6 * var(--p) - 1.13 * var(--s)); transform: rotate(18deg); }
-.lost-words { display: grid; gap: 20px var(--gap); padding-block: clamp(20px, 2.4vw, 40px) clamp(56px, 7vw, 128px); }
-.lost-words h1 { margin-inline-start: -.04em; font: 600 clamp(2.75rem, 5.6vw, 6.5rem)/.94 var(--font-display); letter-spacing: -.05em; text-wrap: balance; }
-.lost-words .page-lede + p { margin-top: 14px; color: var(--nb-ink-2); }
-.lost-words .page-links { margin-top: 24px; }
+.lost { display: grid; align-content: center; }
+.lost .opening { padding-top: 12px; }
+.lost .page-lede { margin-top: 20px; }
+.lost .page-lede + p { margin-top: 12px; color: var(--nb-ink-2); }
 .lost-guess a { font-weight: 600; }
 @media (hover: none) and (pointer: coarse) { .lost-keys { display: none; } }
-@media (min-width: 900px) { .lost-words { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
 kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); color: var(--nb-ink-2); background: var(--nb-subtle); font: 500 .8em/1.6 var(--font-mono); white-space: nowrap; }
 
 /* ---- Insights: the owner's numbers. Every data mark is the one accent hue; numbers and labels stay in the ink
@@ -457,56 +442,36 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); c
 .insights-metrics small { grid-column: 1 / -1; color: var(--nb-ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .insights-page .insights-cost { margin: 24px 0 0; color: var(--nb-ink-3); font-size: 13px; }
 
-/* Arabic letters stand taller on their line and join, so the large sizes come down and the lines open up. */
-html[dir='rtl'] .title { --fill: min(56vw, 92vh); margin: -.2em 0 .1em; line-height: 1.32; }
-html[dir='rtl'] .post-head .title { --fill: min(52vw, 86vh); margin-top: -.15em; line-height: 1.4; }
-html[dir='rtl'] .project-top .title { --fill: min(38vw, 66vh); }
-html[dir='rtl'] .page-lede { line-height: 1.7; }
-html[dir='rtl'] .post-year .notebook-post-row { grid-template-columns: 7.5rem minmax(0, 1fr); }
-html[dir='rtl'] .post-year .notebook-post-row :is(h2, h3) { font-size: clamp(1.375rem, 2.2vw, 2.375rem); }
-html[dir='rtl'] .project-next strong { font-size: clamp(2.375rem, 7.6vw, 8.5rem); line-height: 1.35; }
-html[dir='rtl'] .post-pager strong { font-size: clamp(1.75rem, 3.5vw, 4rem); line-height: 1.45; }
-html[dir='rtl'] .resume-job h3 { font-size: clamp(1.625rem, 2.8vw, 3.125rem); line-height: 1.4; }
-html[dir='rtl'] .resume-summary { line-height: 1.7; }
-html[dir='rtl'] .resume-work a { font-size: clamp(1.75rem, 3.9vw, 4.5rem); line-height: 1.4; }
-html[dir='rtl'] :is(.pair > h2, .lost-words h1, .related-posts h2, .post-reactions h2) { line-height: 1.4; }
-html[dir='rtl'] .lost-words h1 { font-size: clamp(2.25rem, 4.4vw, 5rem); }
-
-@media (max-aspect-ratio: 1/1) {
-  .title { --fill: min(125vw, 74vh); }
-  .post-head .title { --fill: min(112vw, 70vh); }
-  html[dir='rtl'] .title { --fill: min(96vw, 60vh); }
-  html[dir='rtl'] .post-head .title { --fill: min(84vw, 54vh); }
-  .project-top .title { --fill: min(100vw, 60vh); }
-  html[dir='rtl'] .project-top .title { --fill: min(80vw, 50vh); }
-  .lost .opening { padding-top: 0; }
-  .lost .poster { display: block; height: 78vw; min-height: 0; }
-}
+/* Arabic letters stand taller on their line and join, so the lines open up. */
+html[dir='rtl'] .title { margin: -.2em 0 0; line-height: 1.35; }
+html[dir='rtl'] .project-head .title { margin-block: 4px 12px; line-height: 1.45; }
+html[dir='rtl'] .post-year { --day: 6rem; }
+html[dir='rtl'] :is(.page-lede, .resume-summary) { line-height: 1.7; }
+html[dir='rtl'] :is(.project-next strong, .post-pager strong, .resume-job h3, .resume-work a, .pair > h2, .related-posts h2, .post-reactions h2) { line-height: 1.45; }
 
 @media (max-width: 1100px) {
   .insights-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-@media (max-width: 899px) {
-  .site-shell { --second: 0px; }
-  .page-lede { font-size: 1.3125rem; line-height: 1.4; }
-  .list-tools { display: grid; gap: 20px; }
-  .list > .page-head { padding-bottom: 28px; }
-  .topics { flex-wrap: nowrap; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 699px) and (max-aspect-ratio: 6/5) {
+  .page-head > * + *, .post-head > * + * { margin-top: 16px; }
+  .project-head { display: flex; flex-direction: column; }
+  .facts { align-self: stretch; }
+  .project-body .article-content { display: block; }
+  .list-side { position: static; }
+  .topics { display: flex; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
   .topics::-webkit-scrollbar { display: none; }
-  .post-year > h2 { margin-bottom: 28px; font-size: clamp(6rem, 33vw, 15rem); }
+  .topics a { padding-inline: 0 20px; }
+  .topics a[aria-current] { padding-inline-start: 18px; }
+  .post > article > .post-side { position: static; margin-bottom: 12px; }
   .post-toc { display: none; }
-  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
-  .facts > :last-child { grid-column: 1 / -1; }
-  .project-next strong { font-size: clamp(3rem, 15.5vw, 9rem); }
-  html[dir='rtl'] .project-next strong { font-size: clamp(2.375rem, 11.5vw, 7rem); }
+  .post-pager a { gap: 2px; }
   @supports (animation-timeline: scroll()) {
-    .reading-progress { position: fixed; z-index: 30; top: 0; inset-inline: 0; display: block; height: 5px; background: var(--red); transform-origin: left; animation: reading-progress linear both; animation-timeline: scroll(root); pointer-events: none; }
+    .reading-progress { position: fixed; z-index: 30; top: 0; inset-inline: 0; display: block; height: 4px; background: var(--red); transform-origin: left; animation: reading-progress linear both; animation-timeline: scroll(root); pointer-events: none; }
     html[dir='rtl'] .reading-progress { transform-origin: right; }
     @keyframes reading-progress { from { transform: scaleX(0); } }
   }
 }
-
 @media (max-width: 760px) {
   .insights-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .insights-kpi { padding: 12px 14px 10px; }
@@ -528,14 +493,12 @@ html[dir='rtl'] .lost-words h1 { font-size: clamp(2.25rem, 4.4vw, 5rem); }
   .article-content > .table-container { padding-inline: var(--gutter); }
   .article-content > .code-block-container .code-header { padding-inline: var(--gutter) 8px; }
   .article-content > .code-block-container pre { padding: 16px var(--gutter); font-size: .8125rem; }
-  .document-grid { grid-template-columns: 1fr; gap: 28px; }
-  .post-year .notebook-post-row, html[dir='rtl'] .post-year .notebook-post-row { grid-template-columns: minmax(0, 1fr); }
-  .post-year .notebook-post-row > :last-child { grid-column: auto; }
+  .document-grid { grid-template-columns: 1fr; }
   .related-posts li a { flex-direction: column; align-items: flex-start; }
 }
 
 @media (forced-colors: active) {
-  .topics a::after, .post-toc a::before, .reading-progress, .article-end, .bullets li::before, .md-marker[aria-hidden] { forced-color-adjust: none; background: Highlight; }
+  .topics a::before, .post-toc a::before, .reading-progress, .article-end, .bullets li::before, .md-marker[aria-hidden] { forced-color-adjust: none; background: Highlight; }
   .project-next { border-block: 2px solid; }
   .post-like-button[aria-pressed='true'] { border-color: Highlight; }
   .code-content pre .line.highlighted { background: none; border-inline-start: 3px solid Highlight; }
@@ -552,11 +515,10 @@ html[dir='rtl'] .lost-words h1 { font-size: clamp(2.25rem, 4.4vw, 5rem); }
   .page-links .button { display: none; }
   /* A long role may continue on the next page, but never splits its heading from its first lines, or a bullet in two. */
   .resume-job { padding-block: 14px; }
-  .resume-job h3 { font-size: 1.375rem; }
   .resume-when, .resume-job h3 { break-after: avoid; }
   .bullets li { break-inside: avoid; }
   /* On paper a link is only useful with its address. */
-  .page-links a[href^='http']::after, .article-content a[href^='http']::after { content: ' (' attr(href) ')'; color: #555; font-size: .85em; overflow-wrap: anywhere; }
+  :is(.page-links, .opening-links) a[href^='http']::after, .article-content a[href^='http']::after { content: ' (' attr(href) ')'; color: #555; font-size: .85em; overflow-wrap: anywhere; }
   /* Posts: full code, light token colours, no controls. */
   .back-link, .post-share, .related-posts, .post-reactions, .post-pager, .project-next, .copy-button, .code-expand, .heading-anchor { display: none !important; }
   .code-block-container[data-collapsed] pre { max-height: none; overflow: visible; }

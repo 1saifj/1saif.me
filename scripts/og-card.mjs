@@ -12,11 +12,25 @@ const read = name => fs.readFileSync(path.join(root, name))
 
 const dataUrl = (type, name) => `data:${type};base64,${read(name).toString('base64')}`
 
-// A page set with setContent cannot load fonts by address, so they travel inside it. Large type survives the small size of a preview.
+// The card is the letter at full size with the name on its teeth: large type survives the small size of a preview.
+// s, p, a and f are the measures of .sign in index.html, for a letter of 1132 x 562 px.
+const [s, p, a, f] = [73, 176.5, 33.6, 129.8]
+
+const style = `.notebook-header, .opening ~ *, main > * ~ *, .statement, .opening-links { display: none; }
+.opening { position: relative; display: block; height: 630px; padding: 34px; }
+.poster { width: 1132px; height: 562px; }
+.opening h1 { position: absolute; left: ${34 + 3 * p}px; bottom: ${34 + 3 * s + a + f}px; margin: 0 0 -.02em -.06em; font-size: 107px; white-space: nowrap; }
+html[dir='rtl'] .opening h1 { left: auto; right: 34px; margin-bottom: .15em; font-size: 96px; }
+.opening-role { position: absolute; left: 34px; bottom: 34px; width: 20ch; font-size: 32px; line-height: 1.3; }
+html[dir='rtl'] .opening-role { left: auto; right: 34px; }
+.opening::after { position: absolute; right: 34px; bottom: 34px; content: '1saif.me'; font: 500 32px/1.3 var(--font-text); }
+html[dir='rtl'] .opening::after { right: auto; left: 34px; }`
+
+// A page set with setContent cannot load fonts by address, so they travel inside it.
 const card = name => read(`dist/${name}`).toString()
   .replace(/<script[\s\S]*?<\/script>/g, '')
   .replace(/\/fonts\/[\w-]+\.woff2/g, font => dataUrl('font/woff2', `public${font}`))
-  .replace('</head>', '<style>.notebook-header, .opening ~ *, main > * ~ * { display: none; } .poster > :is(.poster-role, .poster-links) { font-size: 32px; line-height: 1.3; } .poster-links > * { display: none; } .poster-links::after { content: "1saif.me"; }</style></head>')
+  .replace('</head>', `<style>${style}</style></head>`)
 
 const browser = await chromium.launch({ channel: 'chrome' })
 

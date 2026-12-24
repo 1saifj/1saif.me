@@ -10,7 +10,3 @@ name: Najaf Guide
 - تطبيق Flutter بمعمارية نظيفة مع BLoC وFirebase، يتضمن صندوق إشعارات.
 - تطبيق ويب وصفحة هبوط بـ Next.js بالعربية والإنجليزية، منشوران على Cloudflare.
 - ملفات ترجمة مفتوحة المصدر على GitHub.
-
-## التقنيات
-
-NestJS، PostgreSQL، Drizzle، Redis، Flutter، Next.js، next-intl، Cloudflare.

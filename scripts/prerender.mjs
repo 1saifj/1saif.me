@@ -13,7 +13,7 @@ const dist = path.join(root, process.argv[2] || 'dist')
 const ssrOut = path.join(root, 'node_modules/.cache/prerender')
 
 // .mjs, because package.json has no "type": "module" and Node before 22 reads a .js file as CommonJS.
-await build({ root, logLevel: 'warn', ssr: { noExternal: ['react-helmet-async'] }, build: { ssr: 'src/entry-server.tsx', outDir: ssrOut, emptyOutDir: true, minify: false, copyPublicDir: false, rollupOptions: { output: { entryFileNames: 'entry-server.mjs', chunkFileNames: '[name].mjs' } } } })
+await build({ root, logLevel: 'warn', build: { ssr: 'src/entry-server.tsx', outDir: ssrOut, emptyOutDir: true, minify: false, copyPublicDir: false, rollupOptions: { output: { entryFileNames: 'entry-server.mjs', chunkFileNames: '[name].mjs' } } } })
 
 const { prepare, render, routes, posts } = await import(path.join(ssrOut, 'entry-server.mjs'))
 
@@ -28,7 +28,7 @@ const { code: smallStyles } = await transformWithEsbuild(shellStyles, 'shell.css
 
 const template = built.replace(shellStyles, () => smallStyles)
 
-// Each page brings its own title and meta through Helmet, so the template's defaults are removed.
+// Each page brings its own title and meta (src/components/SEOHead.tsx), so the template's defaults are removed.
 const base = template
   .replace(/<title>[\s\S]*?<\/title>/, '')
   .replace(/\s*<meta (name|property)="(description|title|keywords|og:[^"]+|twitter:[^"]+)"[^>]*>/g, '')

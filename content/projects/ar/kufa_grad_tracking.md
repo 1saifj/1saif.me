@@ -10,7 +10,3 @@ name: Kufa Grad Tracking Platform
 - تطبيق ويب بـ Next.js بالعربية والإنجليزية، تُدار ترجماته عبر Crowdin ويُنشر على Cloudflare.
 - بوابة لضمان الجودة (FastAPI وReact) يُكلَّف فيها المختبِرون بجولات اختبار ويرفعون نتائجها.
 - تتبّع الأخطاء عبر Sentry، واختبارات طرف إلى طرف (E2E) عبر Playwright.
-
-## التقنيات
-
-Go، PostgreSQL، Next.js، React، TanStack Query، next-intl، FastAPI، Sentry، Playwright، Vitest، Docker.

@@ -8,10 +8,6 @@ wip: true
 isPrivate: true
 sourceType: private
 role: Tech lead and founding engineer
-image: /projects/wusool.webp
-imageAlt: The start page of wusool.to, with a phone that shows the way of a bus on a map
-imageWidth: 1600
-imageHeight: 890
 impact: From the idea and the plan to the product, inside the University of Kufa technology incubator, with a team of 15 students
 stack:
   - Flutter
@@ -33,7 +29,3 @@ I'm the tech lead and founding engineer. I have worked on it since it was an ide
 - The Flutter driver app: trip management and QR ticket scanning.
 - The Flutter passenger app: live tracking and booking, a Widgetbook design system, and a mock server so the apps could be built before the API was ready.
 - The .NET API: identity hardening, with tests that guard it.
-
-## Stack
-
-Flutter, BLoC, Dio, Widgetbook, .NET 9, Express mock server.

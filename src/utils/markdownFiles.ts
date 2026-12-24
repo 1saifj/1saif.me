@@ -1,4 +1,4 @@
-// What the parser below can produce; pages validate the shape with zod.
+// What the parser below can produce.
 type FrontmatterValue = string | number | boolean | string[]
 
 interface ContentFile {
