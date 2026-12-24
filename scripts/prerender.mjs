@@ -74,7 +74,7 @@ if (!startScript.includes(entry)) throw new Error('scripts/start-app.js does not
 
 // Phones have no font as wide as these two to stand in for them, so text painted before they arrive breaks into other lines and
 // the page jumps. An Arabic page brings them along.
-const arabicFonts = await Promise.all(['noto-kufi-arabic-600', 'vazirmatn-400-600'].map(async name => [`/fonts/${name}.woff2`, `data:font/woff2;base64,${await fs.readFile(path.join(dist, 'fonts', `${name}.woff2`), 'base64')}`]))
+const arabicFonts = await Promise.all(['noto-kufi-arabic-600'].map(async name => [`/fonts/${name}.woff2`, `data:font/woff2;base64,${await fs.readFile(path.join(dist, 'fonts', `${name}.woff2`), 'base64')}`]))
 
 const arabicBase = arabicFonts.reduce((text, [file, data]) => {
   if (!text.includes(file)) throw new Error(`${file} is not in the inline styles`)
