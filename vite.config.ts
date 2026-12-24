@@ -14,8 +14,6 @@ export default defineConfig(({ isSsrBuild }) => ({
   // Plain CSS, no PostCSS plugins. Explicit, so Vite never picks up a postcss.config from a parent folder.
   css: { postcss: {} },
   build: {
-    // Vite's own list starts at Safari 16 and Chrome 107, and older phones read this site too.
-    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     // scripts/prerender.mjs reads which files each page needs from the manifest, then deletes it.
     manifest: !isSsrBuild,
     rollupOptions: {
