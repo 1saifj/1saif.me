@@ -7,7 +7,7 @@ language: go
 wip: false
 isPrivate: true
 sourceType: company
-role: Main author
+role: Sole author
 image: /projects/kufa-grad-tracking.webp
 imageAlt: The start page of grads.uokufa.edu.iq, with a search for jobs and a graduate in cap and gown
 imageWidth: 1600
@@ -22,7 +22,7 @@ stack:
   - Playwright
 ---
 
-The University of Kufa uses this platform to follow its graduates and connect them with jobs. I have built and maintained it since 2023, and I wrote most of the code.
+The University of Kufa uses this platform to follow its graduates and connect them with jobs. I have built and maintained all of it alone since 2023.
 
 ## What I built
 

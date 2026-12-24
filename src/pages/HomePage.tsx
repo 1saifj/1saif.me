@@ -18,7 +18,7 @@ import { publishedBlogs } from '../data/blogs'
 import { createSlugFromTitle } from '../utils/slugUtils'
 import { comma, Language, pick, useLanguage } from '../i18n/language'
 
-type Copy = Record<'work' | 'blog' | 'about' | 'contact' | 'menuLabel' | 'firstName' | 'lastName' | 'role' | 'place' | 'intro' | 'seeWork' | 'resume' | 'experience' | 'experienceNote' | 'present' | 'fullResume' | 'allPosts' | 'postsNote' | 'inProgress' | 'visit' | 'source' | 'about1' | 'contactBody' | 'copyEmail' | 'copiedEmail' | 'portraitAlt' | 'seoTitle' | 'seoDescription', string> & {
+type Copy = Record<'work' | 'blog' | 'about' | 'contact' | 'menuLabel' | 'firstName' | 'lastName' | 'role' | 'place' | 'intro' | 'seeWork' | 'resume' | 'experience' | 'present' | 'fullResume' | 'allPosts' | 'postsNote' | 'inProgress' | 'visit' | 'source' | 'about1' | 'contactBody' | 'copyEmail' | 'copiedEmail' | 'portraitAlt' | 'seoTitle' | 'seoDescription', string> & {
   statement: React.ReactNode
   bio: React.ReactNode
   about2: React.ReactNode
@@ -35,12 +35,11 @@ const copy: Record<Language, Copy> = {
     lastName: 'Aljanahi',
     role: 'Lead software engineer',
     place: 'Al-Najaf, Iraq',
-    statement: <>I wrote most of <Link to="/project/kufa-grad-tracking-platform">the jobs platform</Link> of the University of Kufa, and I lead the engineering of <Link to="/project/wusool">Wusool</Link>, the live bus app for its students and staff.</>,
+    statement: <>I built <Link to="/project/kufa-grad-tracking-platform">the jobs platform</Link> of the University of Kufa alone, all of it. I lead the engineering team at Salasto, and the engineering of <Link to="/project/wusool">Wusool</Link>, the live bus app for students and staff.</>,
     intro: 'I build backend systems, the cloud infrastructure they run on, and the web and mobile apps that use them.',
     seeWork: 'See the work',
     resume: 'Résumé',
     experience: 'Experience',
-    experienceNote: 'Every job on one line of time. Red is now.',
     present: 'Present',
     fullResume: 'Full résumé',
     allPosts: 'All posts',
@@ -50,7 +49,7 @@ const copy: Record<Language, Copy> = {
     source: 'Source code',
     about1: 'Most of my work is on the backend and the infrastructure under it. I care about how a system behaves after it ships, so I spend real time on load tests and on keeping infrastructure in code where the team can review it.',
     bio: <>Since 2021 I have worked on financial software and on platforms for the <a href="https://grads.uokufa.edu.iq" target="_blank" rel="noreferrer">University of Kufa</a>. I also <Link to="/blog">write about</Link> databases and Go.</>,
-    about2: <>I currently lead an engineering team, and in my spare time I maintain <Link to="/project/relayrook">RelayRook</Link>, an open-source tool for coding agents. The tools I reach for most are TypeScript, Go and PostgreSQL, with Flutter for mobile.</>,
+    about2: <>In my spare time I maintain <Link to="/project/relayrook">RelayRook</Link>, an open-source tool for coding agents. The tools I reach for most are TypeScript, Go and PostgreSQL, with Flutter for mobile.</>,
     contactBody: 'A project, a question about a post, or a bug you found: write to me in Arabic or English.',
     copyEmail: 'Copy',
     copiedEmail: 'Copied',
@@ -68,12 +67,11 @@ const copy: Record<Language, Copy> = {
     lastName: 'الجناحي',
     role: 'قائد هندسة برمجيات',
     place: 'النجف، العراق',
-    statement: <>كتبتُ معظم كود <Link to="/project/kufa-grad-tracking-platform">منصة التوظيف</Link> لخريجي جامعة الكوفة، وأقود هندسة <Link to="/project/wusool">وصول</Link>، تطبيق تتبّع الحافلات المباشر لطلبتها ومنتسبيها.</>,
+    statement: <>بنيتُ <Link to="/project/kufa-grad-tracking-platform">منصة التوظيف</Link> لخريجي جامعة الكوفة وحدي، كاملةً. وأقود الفريق الهندسي في Salasto، وهندسة <Link to="/project/wusool">وصول</Link>، تطبيق تتبّع الحافلات المباشر للطلبة والمنتسبين.</>,
     intro: 'أبني الأنظمة الخلفية والبنية السحابية التي تعمل عليها، وتطبيقات الويب والأجهزة المحمولة التي تستخدمها.',
     seeWork: 'شاهد الأعمال',
     resume: 'السيرة الذاتية',
     experience: 'الخبرة',
-    experienceNote: 'كل الوظائف على خط زمني واحد، والأحمر هو الآن.',
     present: 'حتى الآن',
     fullResume: 'السيرة الذاتية الكاملة',
     allPosts: 'كل المقالات',
@@ -83,7 +81,7 @@ const copy: Record<Language, Copy> = {
     source: 'الكود المصدري',
     about1: 'يتركّز معظم عملي على الأنظمة الخلفية والبنية التحتية التي تعمل عليها. ويهمّني سلوك النظام بعد إطلاقه، لذلك أخصّص وقتاً حقيقياً لاختبارات الحمل، ولكتابة البنية التحتية ككود يراجعه الفريق.',
     bio: <>أعمل منذ عام 2021 على برمجيات مالية ومنصات لـ<a href="https://grads.uokufa.edu.iq" target="_blank" rel="noreferrer">جامعة الكوفة</a>. <Link to="/blog">وأكتب</Link> عن قواعد البيانات وGo.</>,
-    about2: <>أقود حالياً فريقاً هندسياً، وأتولّى في وقت فراغي صيانة <Link to="/project/relayrook">RelayRook</Link>، وهي أداة مفتوحة المصدر لوكلاء البرمجة. وأكثر ما أستخدمه TypeScript وGo وPostgreSQL، مع Flutter لتطبيقات الأجهزة المحمولة.</>,
+    about2: <>أتولّى في وقت فراغي صيانة <Link to="/project/relayrook">RelayRook</Link>، وهي أداة مفتوحة المصدر لوكلاء البرمجة. وأكثر ما أستخدمه TypeScript وGo وPostgreSQL، مع Flutter لتطبيقات الأجهزة المحمولة.</>,
     contactBody: 'مشروع، أو سؤال عن مقال، أو خطأ وجدته: اكتب لي بالعربية أو الإنجليزية.',
     copyEmail: 'نسخ',
     copiedEmail: 'تم النسخ',
@@ -206,7 +204,7 @@ export const HomePage: React.FC = () => {
 
         <section id="experience" className="wrap section" aria-labelledby="experience-title">
           <h2 id="experience-title" className="section-title">{t.experience}</h2>
-          <p className="section-note">{t.experienceNote} <Link className="more-link" to="/resume">{t.fullResume}</Link></p>
+          <p className="section-note"><Link className="more-link" to="/resume">{t.fullResume}</Link></p>
           <CareerChart language={language} present={t.present} />
         </section>
 

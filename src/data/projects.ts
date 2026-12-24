@@ -33,14 +33,14 @@ export const projects: Project[] = [
     "wip": false,
     "isPrivate": true,
     "sourceType": "company",
-    "role": "Main author",
+    "role": "Sole author",
     "impact": "Built and maintained since 2023: Go API, Next.js app, FastAPI QA portal, Sentry, Playwright",
     "image": "/projects/kufa-grad-tracking.webp",
     "imageAlt": "The start page of grads.uokufa.edu.iq, with a search for jobs and a graduate in cap and gown",
     "ar": {
       "name": "منصة متابعة خريجي جامعة الكوفة",
       "description": "منصة لمتابعة خريجي جامعة الكوفة وربطهم بفرص العمل: واجهة برمجية بلغة Go تشمل الإشعارات والمحادثة والمهام المجدولة، وتطبيق ويب ثنائي اللغة بـ Next.js، وبوابة لضمان الجودة يستخدمها المختبِرون.",
-      "role": "المطوّر الرئيسي",
+      "role": "المطوّر الوحيد",
       "imageAlt": "الصفحة الأولى لمنصة grads.uokufa.edu.iq، وفيها بحث عن الوظائف وصورة تخرّج بالقبعة والروب",
       "impact": "أبنيها وأصونها منذ 2023: واجهة برمجية بـ Go، وتطبيق Next.js، وبوابة جودة بـ FastAPI، مع Sentry وPlaywright"
     }
