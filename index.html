@@ -173,11 +173,9 @@ html[dir='rtl'] :is(.section-title, .section-subtitle, .feature h3) { letter-spa
 .feature-meta a { color: var(--nb-accent); text-underline-offset: 3px; }
 @media (min-width: 1000px) {
   .features { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .feature.is-platform { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
-  .feature.is-finance { grid-column: span 7; }
-  .feature.is-wusool { grid-column: span 5; }
-  .feature:is(.is-finance, .is-wusool) { grid-template-rows: 420px auto; }
-  .feature:is(.is-finance, .is-wusool, .is-grads) .figure { order: -1; }
+  .feature.is-wusool { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; }
+  .feature.is-wusool .figure { min-height: 420px; }
+  .feature:is(.is-wusool, .is-grads) .figure { order: -1; }
   .feature.is-grads .feature-copy { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 48px; }
   .feature.is-grads h3 { grid-row: span 2; }
   .feature.is-grads .feature-text { margin-top: 0; }
@@ -192,35 +190,7 @@ html:not([dir='rtl']) .rows p { font-family: 'Inter', 'Inter Fallback', 'Vazirma
 /* ---- Figures (components/ProjectFigures.tsx), on the home page and at the top of each case study ---- */
 .figure { position: relative; display: grid; min-width: 0; overflow: hidden; border-radius: 12px; }
 .figure figcaption { align-self: end; color: var(--nb-ink-2); font-size: .9375rem; line-height: 1.5; text-wrap: pretty; }
-/* The platform is a wall: the lit course is what people see, and every course below holds it up. */
-.wall-figure { gap: 24px; padding: clamp(16px, 3vw, 36px); }
-html.dark .wall-figure { box-shadow: inset 0 0 0 1px var(--nb-line); }
-.courses { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 4px; padding: 0; list-style: none; }
 /* A course wraps before it cuts a word, so narrow screens lay one more course instead. */
-.courses > li { display: flex; flex-wrap: wrap; gap: 4px; }
-.courses span { display: grid; flex: 1 1 0; place-items: center; min-width: min-content; min-height: clamp(52px, 5vw, 64px); padding: 6px clamp(4px, .8vw, 8px); border-radius: 2px; color: #131b33; background: #d5dae5; font-size: clamp(.8125rem, 1.2vw, .9375rem); font-weight: 500; line-height: 1.25; text-align: center; text-wrap: balance; }
-.courses span:nth-child(3n + 2) { background: #c9d0de; }
-.courses span:empty { flex: 0 0 clamp(12px, 3.4vw, 36px); min-width: 0; padding: 0; background: #a9b3c7; }
-.courses .is-lit span { background: var(--lamp); }
-.courses .is-lit span:nth-child(3n + 2) { background: #ffc95f; }
-.courses .is-edge span { color: #fff; background: var(--glaze); }
-.courses .is-edge span:empty { background: #274fb0; }
-.courses .is-ground span { color: #dfe4ee; background: #33405f; }
-/* The approval race: three instances, one order. */
-.race-figure { align-content: space-between; gap: 20px; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--nb-line); background: var(--nb-surface); }
-.race-switch { display: inline-flex; justify-self: start; padding: 4px; border-radius: 8px; background: var(--nb-subtle); }
-.race-switch button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; color: var(--nb-ink-2); background: none; font-size: .9375rem; font-weight: 500; transition: color .15s var(--ease), background-color .15s var(--ease); }
-.race-switch button[aria-pressed='true'] { color: var(--nb-ink); background: var(--nb-surface); box-shadow: 0 1px 2px rgb(19 27 51 / .16); }
-html.dark .race-switch button[aria-pressed='true'] { background: #3a4868; }
-.race { width: 100%; border-collapse: separate; border-spacing: 4px; margin-inline: -4px; font-size: .9375rem; line-height: 1.3; text-align: center; table-layout: fixed; }
-.race th { width: 24%; color: var(--nb-ink-2); font-weight: 500; text-align: start; }
-.race td { height: 52px; padding: 4px 8px; border-radius: 2px; color: var(--nb-ink); background: var(--nb-subtle); }
-.race td.is-good { color: #fff; background: var(--glaze); }
-.race td.is-bad { color: #fff; background: #b3372f; }
-.race td.is-idle { color: var(--nb-ink-3); background: none; box-shadow: inset 0 0 0 1px var(--nb-line); }
-.race-result { display: flex; align-items: baseline; gap: 12px; color: var(--nb-ink-2); }
-.race-result strong { color: var(--nb-ink); font: 600 2.75rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.race-result[data-tone='bad'] strong { color: var(--nb-error); }
 /* The bus ticket. Its code is real and opens wusool.to. */
 .ticket-figure { align-content: center; gap: 36px; padding: clamp(24px, 3vw, 36px); color: #fff; background: #1f47b0; }
 .route { position: relative; display: flex; align-items: center; justify-content: space-between; height: 28px; margin-inline: 6px; }
@@ -389,13 +359,9 @@ html[dir='rtl'] .about-text p:first-child { line-height: 1.75; }
   #blog .notebook-post-row p { display: none; }
   #blog .notebook-post-row { gap: 8px; padding: 20px 0; }
   .hero-actions .button { flex: 1 1 auto; }
-  .race { font-size: .8125rem; }
-  .race td { padding: 4px; }
 }
 @media (max-width: 480px) {
   /* Only the letter shows, which leaves the steps enough room to stay whole. */
-  .race th { width: 24px; }
-  .race-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .career-axis .career-track .is-partial { display: none; }
 }
 
@@ -403,7 +369,6 @@ html[dir='rtl'] .about-text p:first-child { line-height: 1.75; }
   /* The mark in the header is written once per visit to a page, right to left, a column of bricks at a time. */
   .kufic-mark { animation: nb-write .55s steps(13) .15s backwards; }
   @keyframes nb-write { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
-  .race[data-played] td { animation: nb-lay .3s var(--ease) calc(var(--step) * 260ms) backwards; }
   @keyframes nb-lay { from { opacity: 0; transform: translateY(-8px); } }
   @supports (animation-timeline: view()) {
     /* The footer's name is laid as the wall comes up: course by course from the ground, each from the right. */
@@ -433,14 +398,13 @@ html[dir='rtl'] .about-text p:first-child { line-height: 1.75; }
   html, html.dark, .night { --nb-bg: #fff; --nb-subtle: #f1f3f7; --nb-line: #d8dee8; --nb-ink: #131b33; --nb-ink-2: #434d66; --nb-ink-3: #5a647d; --nb-accent: #1f47b0; --nb-surface: #fff; color-scheme: light; background: #fff; }
   html.dark .notebook-post-thumb { filter: none; }
   .hero { background: none; }
-  .notebook-header, .hero-photo, .hero-actions, .race-switch, .brick-wall, .contact-form { display: none; }
+  .notebook-header, .hero-photo, .hero-actions, .brick-wall, .contact-form { display: none; }
   .hero-lead { color: inherit; }
 }
 /* Windows High Contrast drops backgrounds; states drawn with one use system colours instead. */
 @media (forced-colors: active) {
   .notebook-desktop-nav a::after, .career-course, .route::before { forced-color-adjust: none; background: Highlight; }
-  .courses span, .race td, .button, .race-switch button[aria-pressed='true'] { border: 1px solid; }
-  .race-switch button[aria-pressed='true'] { color: Highlight; }
+  .button { border: 1px solid; }
   .ticket-code { forced-color-adjust: none; color: #000; background: #fff; }
   /* Form fields draw focus with a shadow, which forced colors drops, so restore the outline. */
   .contact-field :is(input, textarea):focus { outline: 2px solid Highlight; outline-offset: 2px; }

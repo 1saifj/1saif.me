@@ -21,7 +21,6 @@ const copy = {
     skills: 'Skills',
     selected: 'Selected work',
     work: [
-      ['/project/backend-platform-and-cloud-infrastructure', 'Backend Platform and Cloud Infrastructure'],
       ['/project/wusool', 'Wusool'],
       ['/project/kufa-grad-tracking-platform', 'Kufa Grad Tracking Platform'],
       ['/project/relayrook', 'RelayRook'],
@@ -39,7 +38,6 @@ const copy = {
     skills: 'المهارات',
     selected: 'أعمال مختارة',
     work: [
-      ['/project/backend-platform-and-cloud-infrastructure', 'منصة الأنظمة الخلفية والبنية السحابية'],
       ['/project/wusool', 'وصول'],
       ['/project/kufa-grad-tracking-platform', 'منصة متابعة خريجي جامعة الكوفة'],
       ['/project/relayrook', 'RelayRook'],
@@ -82,7 +80,7 @@ export const ResumePage: React.FC = () => {
                     <h3>{text.role}{comma(language)}{language === 'ar' && item.companyAr ? item.companyAr : item.company}</h3>
                     <p className="plain-meta">{text.mode} · {text.location}</p>
                     <p>{text.summary}</p>
-                    <ul className="plain-list">{text.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}</ul>
+                    {text.highlights.length > 0 && <ul className="plain-list">{text.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}</ul>}
                     <ul className="plain-stack" aria-label={t.skills}>{item.skills.map(skill => <li key={skill} dir="ltr">{skill}</li>)}</ul>
                   </div>
                 </article>

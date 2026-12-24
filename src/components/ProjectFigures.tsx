@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Language } from '../i18n/language'
 // Imported so the build hashes their names and they can be cached for a year.
 import gradsDesktopEn from '../assets/grads-desktop-en.avif'
@@ -9,102 +9,6 @@ import gradsDesktopArWebp from '../assets/grads-desktop-ar.webp'
 import gradsPhoneAr from '../assets/grads-phone-ar.avif'
 
 export type Figure = React.FC<{ language: Language }>
-
-// '' is a half brick with no text: it breaks the joints between courses, as in a real wall.
-const wall = {
-  en: {
-    caption: 'The top row is what people use. Each row below holds it up.',
-    courses: [
-      { kind: 'is-lit', bricks: ['Quiz apps in Arabic, English and Kurdish', 'Partner dashboards'] },
-      { kind: 'is-edge', bricks: ['', 'Go service that ends TLS', 'Partner API with circuit breakers'] },
-      { kind: '', bricks: ['Integrations', 'Billing callbacks', 'Content API', 'Reporting'] },
-      { kind: '', bricks: ['', 'PostgreSQL', 'Valkey', 'Cloud Run'] },
-      { kind: '', bricks: ['Load tests', 'Preview environments', 'Production alerts', ''] },
-      { kind: 'is-ground', bricks: ['Google Cloud, written as code in Pulumi'] },
-    ],
-  },
-  ar: {
-    caption: 'الصف الأعلى هو ما يستخدمه الناس، وكل صف تحته يحمله.',
-    courses: [
-      { kind: 'is-lit', bricks: ['تطبيقات مسابقات بالعربية والإنجليزية والكردية', 'لوحات تحكم الشركاء'] },
-      { kind: 'is-edge', bricks: ['', 'خدمة Go تتولّى TLS', 'واجهة للشركاء بقواطع حماية'] },
-      { kind: '', bricks: ['التكاملات', 'استدعاءات الفوترة', 'واجهة المحتوى', 'التقارير'] },
-      { kind: '', bricks: ['', 'PostgreSQL', 'Valkey', 'Cloud Run'] },
-      { kind: '', bricks: ['اختبارات الحمل', 'بيئات معاينة', 'تنبيهات الإنتاج', ''] },
-      { kind: 'is-ground', bricks: ['Google Cloud مكتوبة ككود في Pulumi'] },
-    ],
-  },
-}
-
-export const PlatformWall: Figure = ({ language }) => {
-  const t = wall[language]
-
-  return (
-    <figure className="figure wall-figure night">
-      <ul className="courses">
-        {t.courses.map(course => <li key={course.bricks.join()} className={course.kind || undefined}>
-          {course.bricks.map((brick, i) => <span key={brick || i}>{brick}</span>)}
-        </li>)}
-      </ul>
-      <figcaption>{t.caption}</figcaption>
-    </figure>
-  )
-}
-
-const race = {
-  en: {
-    locked: 'With the lock', open: 'Without it', choose: 'Show the job', instance: 'Instance', instances: ['A', 'B', 'C'],
-    read: 'Reads the order', take: 'Takes the lock', refused: 'Finds it locked', skip: 'Skips it', pending: 'Sees “pending”', approve: 'Approves it', again: 'Approves it again',
-    result: (approvals: number) => approvals === 1 ? 'approval for one order' : 'approvals for one order',
-    caption: 'One card-issuing job, running on several instances at once. A Redis lock for each order and a version check in PostgreSQL keep it to one approval.',
-  },
-  ar: {
-    locked: 'مع القفل', open: 'بدونه', choose: 'اعرض المهمة', instance: 'النسخة', instances: ['أ', 'ب', 'ج'],
-    read: 'تقرأ الطلب', take: 'تأخذ القفل', refused: 'تجده مقفلاً', skip: 'تتجاوزه', pending: 'تراه «معلّقاً»', approve: 'توافق عليه', again: 'توافق عليه ثانيةً',
-    result: (approvals: number) => approvals === 1 ? 'موافقة واحدة لطلب واحد' : 'موافقات لطلب واحد',
-    caption: 'مهمة إصدار بطاقات واحدة تعمل على عدة نسخ في اللحظة نفسها. قفل في Redis لكل طلب، وفحص للإصدار في PostgreSQL، يُبقيانها عند موافقة واحدة.',
-  },
-}
-
-export const ApprovalRace: Figure = ({ language }) => {
-  const t = race[language]
-  const [locked, setLocked] = useState(true)
-  // The steps play only after a visitor picks a side; the first paint shows the finished job.
-  const [played, setPlayed] = useState(false)
-
-  const show = (withLock: boolean) => {
-    setLocked(withLock)
-    setPlayed(true)
-  }
-
-  const steps = (first: boolean) => locked
-    ? first
-      ? [{ text: t.read }, { text: t.take }, { text: t.approve, tone: 'is-good' }]
-      : [{ text: t.read }, { text: t.refused }, { text: t.skip, tone: 'is-idle' }]
-    : [{ text: t.read }, { text: t.pending }, first ? { text: t.approve, tone: 'is-good' } : { text: t.again, tone: 'is-bad' }]
-
-  const approvals = locked ? 1 : t.instances.length
-
-  return (
-    <figure className="figure race-figure">
-      <div className="race-switch" role="group" aria-label={t.choose}>
-        <button type="button" aria-pressed={locked} onClick={() => show(true)}>{t.locked}</button>
-        <button type="button" aria-pressed={!locked} onClick={() => show(false)}>{t.open}</button>
-      </div>
-      {/* Keyed by side, so the steps play again on every switch. */}
-      <table key={String(locked)} className="race" data-played={played || undefined}>
-        <tbody>
-          {t.instances.map((instance, row) => <tr key={instance}>
-            <th scope="row"><span className="race-word">{t.instance} </span>{instance}</th>
-            {steps(row === 0).map((step, column) => <td key={step.text} className={step.tone} style={{ '--step': column + row * 0.2 }}>{step.text}</td>)}
-          </tr>)}
-        </tbody>
-      </table>
-      <p className="race-result" data-tone={approvals > 1 ? 'bad' : undefined} aria-live="polite"><strong>{approvals}</strong> {t.result(approvals)}</p>
-      <figcaption>{t.caption}</figcaption>
-    </figure>
-  )
-}
 
 const ticket = {
   en: { name: 'Wusool', line: 'Live buses and QR tickets for the University of Kufa', open: 'Scan or tap to open', code: 'QR code that opens wusool.to' },

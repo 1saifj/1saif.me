@@ -62,18 +62,6 @@
     </url>
 
     <url>
-        <loc>https://1saif.me/project/backend-platform-and-cloud-infrastructure</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.7</priority>
-    </url>
-
-    <url>
-        <loc>https://1saif.me/ar/project/backend-platform-and-cloud-infrastructure</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.7</priority>
-    </url>
-
-    <url>
         <loc>https://1saif.me/project/al-qaseh-financial-services</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
