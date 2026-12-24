@@ -4,6 +4,7 @@ import { enhanceCodeBlocks } from '../utils/codeBlocks'
 import { continueList, Edit, Format, formatSelection, pasteLink, quoteReply } from '../utils/commentEditor'
 import { commentToHtml } from '../utils/commentMarkdown'
 import { commentTime } from '../utils/commentTime'
+import { Avatar, type Author } from './Avatar'
 import type { CommentAction } from './CommentTools'
 
 const CommentTools = lazy(() => import('./CommentTools'))
@@ -26,12 +27,6 @@ const LIKE_INTENT_KEY = 'like-intent'
 
 // A sign-in started from the comment box returns to it, with the cursor in the box.
 const COMMENT_INTENT_KEY = 'comment-intent'
-
-interface Author {
-  id: number
-  login: string
-  name: string | null
-}
 
 interface PostComment {
   id: number
@@ -69,6 +64,7 @@ const copy = {
     shown: 'Everyone sees it with your GitHub name and picture.',
     byEmail: 'Send it by email instead',
     signOut: 'Sign out',
+    activity: 'Activity',
     delete: 'Delete',
     confirmDelete: 'Delete this comment for good?',
     author: 'Author',
@@ -119,6 +115,7 @@ const copy = {
     shown: 'يراه الجميع مع اسمك وصورتك على GitHub.',
     byEmail: 'أرسله بالبريد بدلاً من ذلك',
     signOut: 'تسجيل الخروج',
+    activity: 'النشاط',
     delete: 'حذف',
     confirmDelete: 'أتحذف هذا التعليق نهائياً؟',
     author: 'الكاتب',
@@ -210,9 +207,6 @@ const TOOLS: { format: Format; key?: string; path: string }[] = [
 // Read only in an open editor, which never renders on the server.
 const modKey = () => /Mac|iP(hone|ad|od)/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
-// The ID is enough for GitHub's avatar CDN, so the site stores no picture URL.
-const avatarUrl = (id: number, size: number) => `https://avatars.githubusercontent.com/u/${id}?s=${size * 2}&v=4`
-
 function readViewer(): Author | null {
   try {
     const value = document.cookie.split('; ').find(item => item.startsWith(`${VIEWER_COOKIE}=`))?.slice(VIEWER_COOKIE.length + 1)
@@ -240,14 +234,6 @@ const likeInit = (liked: boolean, language: Language): RequestInit => ({
 })
 
 const HeartIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8.2 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.5 3.7 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" /></svg>
-
-// A picture that does not load leaves the first letter of the name.
-const Avatar: React.FC<{ author: Author; size: number }> = ({ author, size }) => (
-  <span className="avatar" data-letter={Array.from(author.name || author.login)[0]} aria-hidden="true">
-    {/* GitHub serves the picture; no-referrer keeps the post address from it. */}
-    <img src={avatarUrl(author.id, size)} alt="" width={size} height={size} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} />
-  </span>
-)
 
 // The Markdown editor of a new comment and of an edit. A new comment is one line until the reader uses it.
 // busy: while a post or a save is out, the text is locked, so nothing typed then is lost when the editor clears or closes.
@@ -945,7 +931,7 @@ export const PostReactions: React.FC<{ slug: string; title: string; language: La
         </CommentEditor>
         {opened && <div className="post-comment-as">
           {viewer
-            ? <><Avatar author={viewer} size={24} /><strong dir="auto">{viewer.name || viewer.login}</strong><button type="button" className="notebook-quiet-button" onClick={() => void signOut()}>{t.signOut}</button></>
+            ? <><Avatar author={viewer} size={24} /><strong dir="auto">{viewer.name || viewer.login}</strong>{viewer.id === OWNER_ID && <a href={language === 'ar' ? '/ar/insights' : '/insights'}>{t.activity}</a>}<button type="button" className="notebook-quiet-button" onClick={() => void signOut()}>{t.signOut}</button></>
             : <><span>{t.shown}</span><a href={`mailto:hello@1saif.me?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(draft)}`}>{t.byEmail}</a></>}
         </div>}
         <p className="post-comment-status" role="status">{refused}</p>

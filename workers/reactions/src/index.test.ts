@@ -41,7 +41,7 @@ function makeDb() {
 
     queries += 1
 
-    return { results, meta: { changes: Number(all('SELECT total_changes() AS n')[0].n) - before, rows_read: results.length } }
+    return { results, meta: { changes: Number(all('SELECT total_changes() AS n')[0].n) - before } }
   }
 
   const prepare = (sql: string) => {
@@ -49,6 +49,7 @@ function makeDb() {
       bind: (...next: (string | number | null)[]) => statement(next),
       all: async () => execute(sql, values),
       first: async () => execute(sql, values).results[0] ?? null,
+      raw: async () => execute(sql, values).results.map(row => Object.values(row)),
     })
 
     return statement([])
@@ -998,7 +999,7 @@ describe("reactions worker: the owner's tools", () => {
     expect(JSON.stringify([db.comments, db.users, db.likes])).toBe(before)
   })
 
-  it('reports the newest comments, hidden and blocked ones marked and deleted ones left out', async () => {
+  it('reports the newest comments of other people, hidden and blocked ones marked and deleted ones left out', async () => {
     const { env, owner, reader } = await setUp()
 
     await worker.fetch(send('DELETE', `/api/posts/${slug}/comments/2`, '', { Cookie: reader }), env, ctx)
@@ -1010,7 +1011,6 @@ describe("reactions worker: the owner's tools", () => {
 
     expect(latest).toEqual([
       { id: 4, slug, body: 'x'.repeat(280), createdAt: expect.any(Number), hidden: 0, replyTo: 3, userId: 42, login: 'octocat', name: 'The Octocat', blocked: 1 },
-      { id: 3, slug, body: 'Nice post.\nThanks', createdAt: expect.any(Number), hidden: 0, replyTo: null, userId: 999, login: '1saifj', name: 'Saif', blocked: 0 },
       { id: 1, slug, body: 'Nice post.\nThanks', createdAt: expect.any(Number), hidden: 1, replyTo: null, userId: 42, login: 'octocat', name: 'The Octocat', blocked: 1 },
     ])
   })
@@ -1249,119 +1249,120 @@ describe('reactions worker: page views', () => {
 })
 
 describe('reactions worker: insights', () => {
-  const none = { message: 0, email: 0, cv: 0, linkedin: 0, github: 0, project: 0, code: 0, share: 0, feed: 0, search: 0 }
-
-  const read = (env: Env, query = '', cookie = '') => worker.fetch(new Request(`https://1saif.me/api/insights${query}`, { headers: cookie ? { Cookie: cookie } : {} }), env, ctx)
+  const read = (env: Env, cookie = '') => worker.fetch(new Request('https://1saif.me/api/insights', { headers: cookie ? { Cookie: cookie } : {} }), env, ctx)
 
   const view = (path: string, ip: string, beacon: Record<string, string | number | boolean>) =>
     send('POST', '/api/read', JSON.stringify({ path, lang: path.startsWith('/ar') ? 'ar' : 'en', entry: true, seconds: 5, ...beacon }), { 'User-Agent': MAC, 'CF-Connecting-IP': ip })
 
-  it('answers 404 to anyone but the owner', async () => {
+  // The report as its owner reads it, with a name for each value of a row.
+  const report = async (env: Env) => {
+    const response = await read(env, (await signIn(env, { id: 999, login: 'saif', name: 'Saif' })).header)
+    const text = await response.text()
+    const { columns, rows, ...body } = JSON.parse(text)
+
+    return { response, text, ...body, rows: rows.map((row: (string | number)[]) => Object.fromEntries(columns.map((name: string, index: number) => [name, row[index]]))) }
+  }
+
+  it('answers 404 to anyone but the owner, without a row', async () => {
     const { env } = makeEnv()
+    await store(view('/', '192.0.2.1', { marks: 'scroll' }), env)
     const reader = await signIn(env)
 
-    expect((await read(env)).status).toBe(404)
-    expect((await read(env, '', reader.header)).status).toBe(404)
+    for (const response of [await read(env), await read(env, reader.header)]) {
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual({ error: 'route' })
+    }
   })
 
-  it('reports visits, pages, origins, audience, hours, speed, likes and comments for the range', async () => {
-    const { env } = makeEnv()
+  it('sends each page of a visit under a number, and no visitor ID', async () => {
+    const { env, db } = makeEnv()
     vi.useFakeTimers({ toFake: ['Date'] })
-    // 12:30 on Wednesday 4 March in Baghdad.
+    // 23:30 on Tuesday 3 March in Baghdad, and 12:30 on Wednesday.
+    vi.setSystemTime(new Date('2026-03-03T20:30:00Z'))
+    await store(view(`/blog/${slug}`, '192.0.2.1', { ref: 'https://news.ycombinator.com/item', seconds: 40, scroll: 80, lcp: 1800, ttfb: 300, marks: 'scroll' }), env)
     vi.setSystemTime(new Date('2026-03-04T09:30:00Z'))
-    const reader = await signIn(env)
+    await store(view(`/blog/${slug}`, '192.0.2.1', { marks: 'scroll,code' }), env)
+    await store(view('/ar', '192.0.2.1', { entry: false, marks: 'scroll,message' }), env)
+    await store(view('/', '192.0.2.2', { marks: '' }), env)
 
-    const views: [string, string, Record<string, string | number | boolean>][] = [
-      [`/blog/${slug}`, '1', { ref: 'https://news.ycombinator.com/item', seconds: 40, scroll: 80, lcp: 1800, ttfb: 300 }],
-      [`/ar/blog/${slug}`, '1', { entry: false, seconds: 20, scroll: 100 }],
-      [`/blog/${slug}`, '2', { lcp: 5000, ttfb: 900 }],
-      ['/', '2', { ref: 'https://www.google.com/' }],
-      ['/', '3', { seconds: 3 }],
-    ]
-
-    for (const [path, ip, beacon] of views) await store(view(path, `192.0.2.${ip}`, beacon), env)
-
-    await worker.fetch(likeRequest(reader.header), env, ctx)
-    await worker.fetch(commentRequest(reader.header), env, ctx)
-    await Promise.all(pending)
-    const owner = await signIn(env, { id: 999, login: 'saif', name: 'Saif' })
-    const response = await read(env, '?days=7', owner.header)
-    const body = await response.json()
+    const { response, text, today, marks, rows } = await report(env)
+    const bits = (...names: string[]) => names.reduce((sum, name) => sum + 2 ** marks.indexOf(name), 0)
+    const first = rows.find((row: { day: string }) => row.day === '2026-03-03')
+    const [home, post] = rows.filter((row: { person: number; day: string }) => row.person && row.day === '2026-03-04').sort((a: { page: string }, b: { page: string }) => a.page.localeCompare(b.page))
+    const quiet = rows.find((row: { person: number }) => !row.person)
 
     vi.useRealTimers()
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(body.from).toBe('2026-02-26')
-    expect(body.before).toBe('2026-02-19')
-    expect(body.first).toBe('2026-03-04')
-    expect(body.read).toBeGreaterThan(0)
-    // Visitor 1 stayed 60 seconds and visitor 2 read two pages; visitor 3 left after 3 seconds.
-    expect(body.daily).toEqual([{ day: '2026-03-04', views: 5, visitors: 3, seconds: 73, engaged: 2, ...none }])
-    expect(body.pages).toEqual([
-      { page: '/', day: '2026-03-04', views: 2, visitors: 2, entries: 2, seconds: 8, scroll: null, scrolled: 0, quarter: null, half: null, most: null, whole: null, arabic: 0 },
-      { page: `/blog/${slug}`, day: '2026-03-04', views: 3, visitors: 2, entries: 2, seconds: 65, scroll: 100, scrolled: 1, quarter: 1, half: 1, most: 1, whole: 1, arabic: 0 },
+    expect(today).toBe('2026-03-04')
+    expect(rows).toHaveLength(4)
+    // Newest day first.
+    expect(rows[3]).toBe(first)
+    expect(first).toEqual({
+      visit: 3, person: 1, day: '2026-03-03', hour: 23, page: `/blog/${slug}`, entry: 1, channel: 'social', source: 'news.ycombinator.com', campaign: '', content: '',
+      country: '', language: 'en', device: 'desktop', browser: 'Chrome', os: 'macOS', views: 1, seconds: 40, scroll: 80, lcp: 1800, inp: null, cls: null, ttfb: 300, marks: bits('scroll'), error: '',
+    })
+    expect([home, post]).toMatchObject([
+      { page: '/', entry: 0, language: 'ar', hour: 12, marks: bits('scroll', 'message') },
+      { page: `/blog/${slug}`, entry: 1, marks: bits('scroll', 'code') },
     ])
-    // Visitor 2 started on a post with no referrer and came back from Google, so both starts are engaged visits.
-    expect(body.acquisition).toEqual([
-      { channel: 'direct', source: '', medium: '', campaign: '', content: '', visitors: 2, engaged: 1, ...none },
-      { channel: 'search', source: 'google.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1, ...none },
-      { channel: 'social', source: 'news.ycombinator.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1, ...none },
-    ])
-    expect(body.audience).toEqual([{ device: 'desktop', browser: 'Chrome', os: 'macOS', country: '', visitors: 3, engaged: 2 }])
-    expect(body.hours).toEqual([{ weekday: 3, hour: 12, visitors: 3 }])
-    expect(body.speed).toEqual([{ device: 'desktop', lcp: 2, lcpGood: 1, lcpPoor: 1, inp: 0, inpGood: null, inpPoor: null, cls: 0, clsGood: null, clsPoor: null, ttfb: 2, ttfbGood: 1, ttfbPoor: 0 }])
-    expect(body.problems).toEqual([])
-    expect(body.quiet).toEqual({ visitors: 0 })
-    expect(body.likesDaily).toEqual([{ day: '2026-03-04', count: 1 }])
-    expect(body.commentsDaily).toEqual([{ day: '2026-03-04', count: 1 }])
-    expect(body.likes).toEqual([{ slug, count: 1 }])
-    expect(body.comments).toEqual([{ slug, count: 1 }])
+    // One reader on two pages is one visit; another reader, or the same one on another day, is not.
+    expect(home.visit).toBe(post.visit)
+    expect(new Set([home.visit, quiet.visit, first.visit]).size).toBe(3)
+
+    for (const { visitor } of db.views) expect(text).not.toContain(visitor)
   })
 
-  it('counts what visitors did, lists the problems, and keeps visits that show no person apart', async () => {
+  it('marks who shows a person: a sign, or a known source', async () => {
     const { env } = makeEnv()
+    const beacons: Record<string, string>[] = [{ marks: 'move' }, { marks: 'touch' }, {}, { marks: '', ref: 'https://www.google.com/' }, { marks: '' }, { marks: 'code' }]
 
-    const views: [string, string, Record<string, string | boolean>][] = [
-      // One visit on two pages: it copied code twice and wrote a message.
-      [`/blog/${slug}`, '1', { source: 'linkedin', marks: 'scroll,code' }],
-      [`/blog/${slug}`, '1', { again: true, marks: 'scroll,code' }],
-      ['/', '1', { entry: false, marks: 'scroll,message' }],
-      // A missing page that another site links to, then one that this site links to, and an error.
-      ['/old-post', '2', { ref: 'https://dev.example/post', marks: 'move,missing' }],
-      ['/old-link', '2', { entry: false, marks: 'move,missing' }],
-      ['/', '3', { marks: 'touch', error: 'TypeError: x is undefined' }],
-      // A tab from before the marks, and a bot that also broke something.
-      ['/', '4', {}],
-      ['/', '5', { marks: '', error: 'bot error' }],
-    ]
+    for (const [index, beacon] of beacons.entries()) await store(view(`/${index}`, `192.0.2.${index}`, beacon), env)
 
-    for (const [path, ip, beacon] of views) await store(view(path, `192.0.2.${ip}`, beacon), env)
+    const { rows } = await report(env)
 
-    const owner = await signIn(env, { id: 999, login: 'saif', name: 'Saif' })
-    const people = await (await read(env, '?days=7', owner.header)).json()
-    const all = await (await read(env, '?days=7&all=1', owner.header)).json()
-
-    expect(people.daily).toMatchObject([{ views: 6, visitors: 4, ...none, code: 1, message: 1 }])
-    expect(people.acquisition).toMatchObject([
-      { channel: 'direct', visitors: 2, ...none },
-      { channel: 'referral', source: 'dev.example', visitors: 1, ...none },
-      { channel: 'social', source: 'linkedin', visitors: 1, ...none, code: 1, message: 1 },
-    ])
-    expect(people.problems).toMatchObject([
-      { page: '/', error: 'TypeError: x is undefined', origin: '', browser: 'Chrome', visitors: 1 },
-      { page: '/old-link', error: '', origin: '1saif.me', browser: 'Chrome', visitors: 1 },
-      { page: '/old-post', error: '', origin: 'dev.example', browser: 'Chrome', visitors: 1 },
-    ])
-    expect(all.daily).toMatchObject([{ views: 7, visitors: 5 }])
-    expect(all.problems).toHaveLength(4)
-    expect([people.quiet, all.quiet]).toEqual([{ visitors: 1 }, { visitors: 1 }])
+    // A page from before the marks sends none, so it counts as a person's.
+    expect(rows.map((row: { page: string; person: number }) => [row.page, row.person]).sort()).toEqual([['/0', 1], ['/1', 1], ['/2', 1], ['/3', 1], ['/4', 0], ['/5', 0]])
+    // The data point follows the same rule.
+    expect(points.map(({ blobs }) => [blobs[0], blobs[6]])).toEqual(['person', 'person', 'person', 'person', 'quiet', 'quiet'].map(kind => ['pageview', kind]))
   })
 
-  it.each(['?days=0', '?days=366', '?days=7.5', '?days=x'])('refuses %s', async query => {
-    const { env } = makeEnv()
-    const owner = await signIn(env, { id: 999, login: 'saif', name: 'Saif' })
+  it('sends the time of each like and of each comment that readers see', async () => {
+    const { env, db } = makeEnv()
+    const reader = await signIn(env)
 
-    expect((await read(env, query, owner.header)).status).toBe(400)
+    await worker.fetch(likeRequest(reader.header), env, ctx)
+
+    for (const message of ['Seen', 'Hidden', 'Deleted']) await worker.fetch(commentRequest(reader.header, { message, language: 'en' }), env, ctx)
+
+    db.run("UPDATE comments SET hidden = 1 WHERE id = 2; UPDATE comments SET hidden = 1, body = '' WHERE id = 3")
+
+    const { likes, comments, latest } = await report(env)
+
+    expect(likes).toEqual([[slug, expect.any(Number)]])
+    expect(comments).toEqual([[slug, latest[1].createdAt]])
+    expect(latest.map((comment: { body: string }) => comment.body)).toEqual(['Hidden', 'Seen'])
+
+    db.run('UPDATE users SET blocked = 1 WHERE github_id = 42')
+    expect((await report(env)).comments).toEqual([])
+  })
+
+  it.each([
+    ['leaves out the day that the limit cuts', [2000, 2000], 2000],
+    ['keeps the only day', [3500], 3000],
+  ])('%s', async (_, days, sent) => {
+    const { env, db } = makeEnv()
+
+    for (const [index, count] of days.entries()) {
+      db.run(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+        INSERT INTO views (day, page, visitor, hour, entry, channel, source, medium, campaign, language, country, device, browser, os, seconds)
+        SELECT '2026-03-0${4 - index}', '/', 'v' || i, 9, 1, 'direct', '', '', '', 'en', '', 'mobile', 'Safari', 'iOS', 5 FROM n`)
+    }
+
+    const { rows } = await report(env)
+
+    expect(rows).toHaveLength(sent)
+    expect(new Set(rows.map((row: { day: string }) => row.day))).toEqual(new Set(['2026-03-04']))
   })
 
   it('returns the owner to the insights page after sign-in', async () => {

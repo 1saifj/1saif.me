@@ -1,6 +1,6 @@
 // Anonymous page views, time on page, scroll depth, actions, errors and Core Web Vitals: one beacon per page view to
 // /api/read, and a later one when the reader comes back to the tab and does more.
-// No cookie, no storage and no ID; the Worker keeps a visitor ID that changes every day (README, Insights).
+// No cookie, no storage and no ID; the Worker keeps a visitor ID that changes every day (README, Activity).
 import { isArabicPath } from '../i18n/language'
 
 // Entry fields TypeScript's DOM types do not list yet.
@@ -146,7 +146,7 @@ export function pageView(path: string) {
 
 export function startInsights() {
   // Automated browsers send nothing. Do Not Track and Global Privacy Control count the same anonymous way:
-  // nothing here follows a person across sites or days, or is shared (README, Insights).
+  // nothing here follows a person across sites or days, or is shared (README, Activity).
   if (navigator.webdriver) return
 
   // Local dev has a collector only when wrangler dev runs behind the Vite proxy (README, Local dev).

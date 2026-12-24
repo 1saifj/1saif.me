@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { publishedBlogs } from '../data/blogs'
 import { LanguageProvider, type Language } from '../i18n/language'
@@ -10,55 +10,54 @@ import { InsightsPage } from './InsightsPage'
 // React reads this flag to allow act() outside a test renderer.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-const post = publishedBlogs[0]
+const [post] = publishedBlogs
 
 const slug = createSlugFromTitle(post.title)
 
-const none = { message: 0, email: 0, cv: 0, linkedin: 0, github: 0, project: 0, code: 0, share: 0, feed: 0, search: 0 }
+const TODAY = '2026-10-30'
 
-// A 30-day report: 5 October is in the range, 5 September in the period before it.
-const insights = {
-  from: '2026-10-01',
-  before: '2026-09-01',
-  first: '2026-08-01',
-  read: 1234,
-  daily: [
-    { day: '2026-09-05', views: 2, visitors: 2, seconds: 20, engaged: 1, ...none, cv: 1, feed: 1 },
-    { day: '2026-10-05', views: 5, visitors: 3, seconds: 150, engaged: 2, ...none, message: 1, cv: 2 },
-  ],
-  pages: [
-    { page: `/blog/${slug}`, day: '2026-09-05', views: 1, visitors: 1, entries: 1, seconds: 10, scroll: null, scrolled: 0, quarter: null, half: null, most: null, whole: null, arabic: 0 },
-    { page: `/blog/${slug}`, day: '2026-10-05', views: 4, visitors: 2, entries: 2, seconds: 130, scroll: 150, scrolled: 2, quarter: 2, half: 2, most: 1, whole: 1, arabic: 1 },
-    { page: '/', day: '2026-10-05', views: 1, visitors: 1, entries: 1, seconds: 20, scroll: null, scrolled: 0, quarter: null, half: null, most: null, whole: null, arabic: 0 },
-  ],
-  acquisition: [
-    { channel: 'ai', source: 'chatgpt.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1, ...none },
-    { channel: 'search', source: 'google.com', medium: '', campaign: '', content: '', visitors: 2, engaged: 1, ...none, message: 1, cv: 2 },
-    { channel: 'email', source: 'newsletter', medium: 'email', campaign: 'oct', content: 'footer', visitors: 1, engaged: 0, ...none, cv: 1 },
-  ],
-  audience: [
-    { device: 'mobile', browser: 'Safari', os: 'iOS', country: 'IQ', visitors: 2, engaged: 1 },
-    { device: 'desktop', browser: 'In-app', os: 'macOS', country: 'T1', visitors: 1, engaged: 1 },
-  ],
-  hours: [{ weekday: 2, hour: 21, visitors: 3 }],
-  speed: [{ device: 'mobile', lcp: 4, lcpGood: 2, lcpPoor: 1, inp: 2, inpGood: 2, inpPoor: 0, cls: 4, clsGood: 4, clsPoor: 0, ttfb: 4, ttfbGood: 4, ttfbPoor: 0 }],
-  problems: [
-    { page: '/old-post', error: '', origin: 'dev.example', browser: 'Safari', visitors: 2, day: '2026-10-05' },
-    { page: '/', error: 'TypeError: x is undefined (index-a.js:1:42)', origin: '', browser: 'Chrome', visitors: 1, day: '2026-10-05' },
-  ],
-  quiet: { visitors: 23 },
-  likes: [{ slug, count: 1 }],
-  comments: [{ slug, count: 2 }],
-  likesDaily: [{ day: '2026-10-05', count: 1 }],
-  commentsDaily: [{ day: '2026-10-05', count: 2 }],
+const at = (day: string) => Date.parse(`${day}T09:00:00Z`)
+
+const PLAIN = { visit: 0, person: 1, day: TODAY, channel: 'direct', marks: 0, page: '/', hour: 9, entry: 1, source: '', campaign: '', content: '', country: 'IQ', language: 'en', device: 'mobile', browser: 'Safari', os: 'iOS', views: 1, seconds: 0, scroll: null, lcp: null, inp: null, cls: null, ttfb: null, error: '' }
+
+const comment = (id: number, userId: number, login: string) => ({ id, slug, body: `Comment ${id}`, createdAt: at(TODAY) - id, hidden: 0, replyTo: null, userId, login, name: null, blocked: 0 })
+
+// Three visitors in the last 30 days, one of them automated, and one visitor in the 30 days before.
+const report = {
+  today: TODAY,
+  marks: ['scroll', 'cv', 'missing'],
+  columns: Object.keys(PLAIN),
+  rows: [
+    { seconds: 40, lcp: 2600 },
+    { page: `/blog/${slug}`, entry: 0, seconds: 50, marks: 0b11, scroll: 100 },
+    { visit: 1, day: '2026-10-29', channel: 'search', source: 'google.com', country: 'DE', device: 'desktop', page: `/blog/${slug}`, scroll: 25 },
+    { visit: 2, person: 0, country: 'T1' },
+    { visit: 3, day: '2026-09-01', country: 'DE' },
+  ].map(row => Object.values({ ...PLAIN, ...row })),
+  likes: [[slug, at('2026-10-20')], [slug, at('2026-09-20')], ['another-post', at('2026-10-20')]],
+  comments: [[slug, at(TODAY)]],
+  latest: [comment(1, 7, 'huda-example'), comment(2, 7, 'huda-example'), comment(3, 8, 'tom-example')],
 }
 
 let root: Root
 
 let container: HTMLDivElement
 
-async function show(reply: Response, language: Language = 'en') {
-  const fetch = vi.fn(async () => reply)
+let search: string
+
+let goBack: () => void
+
+const Address = () => {
+  const navigate = useNavigate()
+
+  search = useLocation().search
+  goBack = () => navigate(-1)
+
+  return null
+}
+
+async function show(reply: () => Response, { language = 'en', path = '/insights' }: { language?: Language; path?: string } = {}) {
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => reply())
 
   vi.stubGlobal('fetch', fetch)
   container = document.createElement('div')
@@ -67,8 +66,9 @@ async function show(reply: Response, language: Language = 'en') {
 
   await act(async () => {
     root.render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <LanguageProvider language={language}><InsightsPage /></LanguageProvider>
+        <Address />
       </MemoryRouter>,
     )
   })
@@ -76,11 +76,18 @@ async function show(reply: Response, language: Language = 'en') {
   return fetch
 }
 
-// The text of each cell in each row of the table under this title.
-const rowsIn = (title: string) => [...container.querySelectorAll(`[aria-label="${title}"] tbody tr`)].map(row => [...row.querySelectorAll('th, td')].map(cell => cell.textContent))
+const ready = () => Response.json(report)
+
+const click = (element: Element | null | undefined) => act(async () => element?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
+
+const named = (name: string, scope: ParentNode = container) => [...scope.querySelectorAll('a, button')].find(element => element.textContent === name || element.getAttribute('aria-label') === name)
+
+const row = (name: string) => [...container.querySelectorAll('.activity-row')].find(element => element.querySelector('.activity-name')?.textContent === name)
+
+const figures = () => Object.fromEntries([...container.querySelectorAll('.activity-figures > div')].map(line => [line.querySelector('dt')?.textContent, line.querySelector('dd')?.textContent]))
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn())
+  vi.stubGlobal('scrollBy', vi.fn())
 })
 
 afterEach(() => {
@@ -89,236 +96,147 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const texts = (selector: string) => [...container.querySelectorAll(selector)].map(item => item.textContent)
-
-const click = (element: Element | null | undefined) => act(async () => element?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
-
-const point = (element: Element | null | undefined) => act(() => element?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
-
 describe('InsightsPage', () => {
-  it('shows each total with its change against the period before', async () => {
-    const fetch = await show(Response.json(insights))
-
-    expect(fetch).toHaveBeenCalledWith('/api/insights?days=30', expect.anything())
-    expect(texts('.insights-kpi-value')).toEqual(['3', '5', '0m 50s', '67%', '1', '2'])
-    expect(texts('.insights-kpi .insights-delta')).toEqual(['▲ 50%', '▲ 150%', '▲ 400%', '▲ 33%', 'New', 'New'])
-    expect(container.querySelector('.insights-period')?.textContent).toBe('1 Oct – 30 Oct, compared with 1 Sept – 30 Sept')
-    expect(container.querySelector('.insights-cost')?.textContent).toContain('1,234 database rows, 0.02%')
+  it('shows the last 30 days against the 30 days before', async () => {
+    await show(ready)
+    expect(figures()).toEqual({ Visitors: '2▲ up 100%', Views: '3▲ up 200%', 'Time per visitor': '45s', Engaged: '50%', Likes: '2▲ up 100%', Comments: '1' })
+    expect(row(post.title)?.textContent).toBe(`${post.title}Visitors 2Time 25sTo the end 50%Likes 1Comments 1`)
+    expect(row('Home')?.textContent).toBe('HomeVisitors 1Time 40s')
+    expect(container.textContent).toContain('Show automated visits (1)')
   })
 
-  it('compares views only once the whole period before was recorded', async () => {
-    await show(Response.json({ ...insights, first: '2026-09-20' }))
-    expect(container.querySelector('.insights-period')?.textContent).toBe('1 Oct – 30 Oct. Views are recorded from 20 Sept, so changes show once a full period before is recorded.')
-    expect(texts('.insights-kpi .insights-delta')).toEqual(['New', 'New'])
-    expect(rowsIn('Posts')[0][4]).toBe('–')
-    expect(rowsIn('What visitors did')[0][4]).toBe('–')
-    expect(container.querySelector('.insights-line')).toBeNull()
+  it('counts a range and a filter without another request', async () => {
+    const fetch = await show(ready)
+
+    await click(row('Germany'))
+    expect(search).toBe('?country=DE')
+    expect(figures()).toMatchObject({ Visitors: '1' })
+    expect(row('Germany')?.getAttribute('aria-current')).toBe('true')
+
+    await click(named('90 days'))
+    expect(search).toBe('?days=90&country=DE')
+    expect(figures()).toMatchObject({ Visitors: '2' })
+
+    await click(named('Remove: Germany'))
+    expect(figures()).toMatchObject({ Visitors: '3' })
+
+    await click(named('Show automated visits (1)'))
+    expect(figures()).toMatchObject({ Visitors: '4' })
+
+    await act(async () => goBack())
+    expect(search).toBe('?days=90')
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
-  it('says that no views are recorded yet when there are none', async () => {
-    await show(Response.json({ ...insights, first: null }))
+  it('shows more than 90 days as weeks that end today', async () => {
+    // The first record is 1 September, so the year has 60 days.
+    await show(ready, { path: '/insights?days=365' })
+    expect(container.querySelectorAll('rect[data-on]')).toHaveLength(60)
 
-    expect(container.querySelector('.insights-period')?.textContent).toBe('1 Oct – 30 Oct. No views are recorded yet.')
+    act(() => root.unmount())
+    container.remove()
+    await show(() => Response.json({ ...report, rows: [...report.rows, Object.values({ ...PLAIN, visit: 4, day: '2026-07-31' })] }), { path: '/insights?days=365' })
+    // 92 days: one day, then 13 whole weeks.
+    expect(container.querySelectorAll('rect[data-on]')).toHaveLength(14)
+    expect([...container.querySelectorAll('.activity-axis span')].map(name => name.textContent)).toEqual(['31 Jul', '24 Oct – 30 Oct'])
+    expect(container.querySelector('[role="slider"]')?.getAttribute('aria-valuetext')).toBe('24 Oct – 30 Oct: 2')
   })
 
-  it('ranks posts and pages with their trend, change, time, reading depth and reactions', async () => {
-    await show(Response.json(insights))
+  it('shows likes and comments only where the filters fit them', async () => {
+    await show(ready)
+    await click(row(post.title))
+    expect(figures()).toMatchObject({ Likes: '1', Comments: '1' })
+    expect(container.querySelectorAll('.activity-comments > li')).toHaveLength(3)
 
-    expect(rowsIn('Posts')).toEqual([['1', post.title, '', '2', '▲ 100%', '4', '2', '1m 05s', '75%', '1', '2']])
-    expect(rowsIn('Other pages')).toEqual([['1', '/', '', '1', 'New', '1', '1', '0m 20s', '–', '0', '0']])
+    await click(row('Germany'))
+    expect(figures()).not.toHaveProperty('Likes')
+    expect(container.querySelector('.activity-comments')).toBeNull()
   })
 
-  it('splits visits by channel, source, campaign, device, browser, system and country', async () => {
-    await show(Response.json(insights))
-
-    expect(texts('[aria-label="Where visits start"] .insights-split-label')).toEqual(['Search', 'AI assistants', 'Email'])
-    expect(texts('[aria-label="Where visits start"] .insights-split-value small')).toEqual(['50%', '25%', '25%'])
-    expect(texts('[aria-label="Where visits start"] .insights-split-engaged')).toEqual(['50% Engaged', '100% Engaged', '0% Engaged'])
-    expect(texts('[aria-label="Devices"] .insights-split-engaged')).toEqual(['50% Engaged', '100% Engaged'])
-    expect(rowsIn('Campaigns')).toEqual([['newsletter', 'email', 'oct', 'footer', '1']])
-    expect(texts('[aria-label="Browsers"] .insights-split-label')).toEqual(['Safari', 'In-app browser'])
-    expect(texts('[aria-label="Countries"] .insights-split-label')).toEqual(['🇮🇶 Iraq', 'T1'])
-    expect(container.querySelector('.insights-highlights')?.textContent).toContain(`Most read: ${post.title}, by 2 visitors.`)
-    expect(container.querySelector('.insights-highlights')?.textContent).toContain('Visits from AI assistants: 1.')
+  it.each(['//evil.example/x', '/evil.example/x'])('opens the page %s on this site only', async page => {
+    await show(ready, { path: `/insights?${new URLSearchParams({ page })}` })
+    expect(named('Open')?.getAttribute('href')).toBe('/evil.example/x')
   })
 
-  it('ranks what visitors did, with its share, change and main source', async () => {
-    await show(Response.json(insights))
+  it('chooses a day from the chart with the keyboard', async () => {
+    await show(ready)
 
-    expect(rowsIn('What visitors did')).toEqual([
-      ['Opened the CV', '', '2', '67%', '▲ 100%', 'Search'],
-      ['Sent a message', '', '1', '33%', 'New', 'Search'],
-      ['Opened the RSS feed', '', '0', '0%', '▼ 100%', '–'],
-    ])
-    expect(container.querySelector('.insights-highlights')?.textContent).toContain('Most common action: Opened the CV, in 2 of 3 visits.')
+    const chart = container.querySelector('[role="slider"]')
+    const press = (key: string) => act(async () => chart?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })))
+
+    expect(chart?.getAttribute('aria-valuetext')).toBe('30 Oct: 1 (Period before: 0)')
+    await press('ArrowLeft')
+    expect(chart?.getAttribute('aria-valuetext')).toBe('29 Oct: 1 (Period before: 0)')
+    await press('Enter')
+    expect(search).toBe('?day=2026-10-29')
+    await press('Enter')
+    expect(search).toBe('')
   })
 
-  it('shows how many readers reached each part of a post', async () => {
-    await show(Response.json(insights))
+  it('marks every comment of a blocked account, and counts again', async () => {
+    const fetch = await show(ready)
 
-    expect(rowsIn('How far readers get')).toEqual([[post.title, '2', '100%', '100%', '50%', '50%']])
+    await click(named('Block'))
+    await click(named('Block'))
+    expect(fetch.mock.calls[1]).toEqual([`/api/posts/${slug}/comments/1`, expect.objectContaining({ method: 'PUT', body: '{"action":"block"}' })])
+    expect(fetch).toHaveBeenLastCalledWith('/api/insights', expect.anything())
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 
-  it('lists addresses that do not exist and errors', async () => {
-    await show(Response.json(insights))
-
-    expect(rowsIn('Problems')).toEqual([
-      ['/old-post', 'Address not found', 'dev.example', 'Safari', '5 Oct', '2'],
-      ['/', 'TypeError: x is undefined (index-a.js:1:42)', 'Direct', 'Chrome', '5 Oct', '1'],
-    ])
+  it('opens for its owner only', async () => {
+    await show(() => new Response(null, { status: 404 }), { language: 'ar', path: '/ar/insights?signin=failed' })
+    expect(container.textContent).toContain('لم يكتمل تسجيل الدخول عبر GitHub.')
+    expect(container.querySelector('[role="alert"] a')?.getAttribute('href')).toBe('/api/auth/github?return=%2Far%2Finsights')
+    expect(search).toBe('')
+    expect(container.querySelector('.activity-main')).toBeNull()
   })
 
-  it('leaves out visits that show no person, says how many, and counts them on request', async () => {
-    const fetch = await show(Response.json(insights))
-    const button = (name: string) => [...container.querySelectorAll('.insights-range button')].find(item => item.textContent === name)
+  it('offers to try again when the report does not load', async () => {
+    let reply = () => new Response(null, { status: 500 })
 
-    expect(button('People')?.getAttribute('aria-pressed')).toBe('true')
-    expect(container.querySelector('.insights-note strong')?.textContent).toMatch(/^Visits left out: 23\./)
+    await show(() => reply())
+    expect(container.textContent).toContain('The numbers did not load.')
 
-    fetch.mockImplementation(async () => Response.json(insights))
-    await click(button('All visits'))
+    // The Worker of an older version answers without rows.
+    reply = () => Response.json({ daily: [] })
+    await click(named('Try again'))
+    expect(container.textContent).toContain('The numbers did not load.')
 
-    expect(fetch).toHaveBeenLastCalledWith('/api/insights?days=30&all=1', expect.anything())
-    expect(button('All visits')?.getAttribute('aria-pressed')).toBe('true')
-    expect(container.querySelector('.insights-note strong')?.textContent).toMatch(/^Visits that are most likely automated: 23\./)
-
-    // Both reports are kept, so going back asks for nothing.
-    await click(button('People'))
-    expect(fetch).toHaveBeenCalledTimes(2)
-    expect(container.querySelector('.insights-note strong')?.textContent).toMatch(/^Visits left out/)
+    reply = ready
+    await click(named('Try again'))
+    expect(figures()).toMatchObject({ Visitors: '2▲ up 100%' })
   })
 
-  // Cloudflare can publish the page a minute before the Worker.
-  it('opens with a report from the Worker before this page', async () => {
-    const { problems, quiet, ...older } = insights
+  it('exports the rows of the pages list', async () => {
+    const createObjectURL = vi.fn<typeof URL.createObjectURL>(() => 'blob:csv')
 
-    expect([problems.length, quiet.visitors]).toEqual([2, 23])
-    await show(Response.json({ ...older, daily: [{ day: '2026-10-05', views: 5, visitors: 3, seconds: 150, engaged: 2 }], acquisition: [{ channel: 'search', source: 'google.com', medium: '', campaign: '', content: '', visitors: 2, engaged: 1 }] }))
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
+    // jsdom cannot follow the download link.
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    await show(ready)
+    await click(named('Export CSV'))
 
-    expect(container.querySelectorAll('.insights-kpi')).toHaveLength(6)
-    expect(container.querySelector('.insights-note strong')).toBeNull()
-    expect(container.querySelector('[aria-label="What visitors did"]')?.textContent).toContain('Nothing yet in this range.')
-  })
+    const reader = new FileReader()
+    const [file] = createObjectURL.mock.calls[0]
 
-  it('maps visits by weekday and hour, and names the cell under the pointer', async () => {
-    await show(Response.json(insights))
+    if (!(file instanceof Blob)) throw new Error('no file')
 
-    expect(container.querySelectorAll('.insights-heatmap tbody td')).toHaveLength(168)
-    expect(container.querySelector('[aria-label="When readers come"] .insights-readout')?.textContent).toBe('Busiest: Tuesday, 21:00. Point at a cell for its visits.')
-
-    point(container.querySelector('.insights-heatmap tbody tr:nth-child(3) td:nth-of-type(22)'))
-    expect(container.querySelector('[aria-label="When readers come"] .insights-readout')?.textContent).toBe('Tuesday, 21:00: 3 visits')
-  })
-
-  it("rates each device's speed at Google's p75 test", async () => {
-    await show(Response.json(insights))
-    const phone = container.querySelector('.insights-device')
-
-    expect(phone?.querySelector('.insights-verdict')?.textContent).toBe('! Needs work: LCP')
-    expect([...phone?.querySelectorAll('.insights-rating') ?? []].map(item => item.textContent)).toEqual(['! Needs work', '✓ Good', '✓ Good', '✓ Good'])
-    expect(container.querySelector('.insights-highlights')?.textContent).toContain('Phone needs work on LCP.')
-  })
-
-  it('asks for a new range once, and names the day under the pointer', async () => {
-    const fetch = await show(Response.json(insights))
-    const button = (days: string) => [...container.querySelectorAll('.insights-range button')].find(item => item.textContent === days)
-
-    fetch.mockImplementation(async () => Response.json({ ...insights, from: '2026-10-03', before: '2026-09-26' }))
-    await click(button('7 days'))
-
-    expect(fetch).toHaveBeenLastCalledWith('/api/insights?days=7', expect.anything())
-    expect(button('7 days')?.getAttribute('aria-pressed')).toBe('true')
-    expect(container.querySelectorAll('.insights-bar')).toHaveLength(7)
-
-    point(container.querySelectorAll('.insights-bar')[2])
-    expect(container.querySelector('.insights-readout')?.textContent).toBe('5 Oct: 3 visitors, 5 views, 1 likes, 2 comments. Same place in the period before: 0.')
-
-    await click(button('30 days'))
-    expect(fetch).toHaveBeenCalledTimes(2)
-    expect(container.querySelectorAll('.insights-bar')).toHaveLength(30)
-  })
-
-  it('shows a year as a bar a week, and names the week under the pointer', async () => {
-    const fetch = await show(Response.json(insights))
-    const year = [...container.querySelectorAll('.insights-range button')].find(item => item.textContent === '365 days')
-
-    fetch.mockImplementation(async () => Response.json({ ...insights, from: '2025-10-31', before: '2024-11-01' }))
-    await click(year)
-
-    expect(fetch).toHaveBeenLastCalledWith('/api/insights?days=365', expect.anything())
-    expect(container.querySelectorAll('.insights-bar')).toHaveLength(53)
-    expect(container.querySelector('.insights-period')?.textContent).toMatch(/^31 Oct 2025 – 30 Oct 2026\. Views are recorded from 1 Aug 2026/)
-
-    // 5 October is day 340 of the range, in the week from 2 October.
-    point(container.querySelectorAll('.insights-bar')[48])
-    expect(container.querySelector('.insights-readout')?.textContent).toBe('2 Oct – 8 Oct: 3 visitors, 5 views, 1 likes, 2 comments.')
-  })
-
-  it('exports the page rows as CSV', async () => {
-    let blob = new Blob()
-
-    // jsdom has no object URLs; a subclass adds them without changing the real URL.
-    vi.stubGlobal('URL', class extends URL {
-      static createObjectURL = (file: Blob) => {
-        blob = file
-
-        return 'blob:insights'
-      }
-
-      static revokeObjectURL = () => {}
+    const text = await new Promise(resolve => {
+      reader.onload = () => resolve(reader.result)
+      reader.readAsText(file)
     })
 
-    const open = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-
-    await show(Response.json(insights))
-    await click(container.querySelector('.insights-export'))
-
-    expect(open).toHaveBeenCalled()
-
-    // jsdom's Blob has no text(), but FileReader reads it.
-    const text = await new Promise<string>(resolve => {
-      const reader = new FileReader()
-
-      reader.onload = () => resolve(String(reader.result))
-      reader.readAsText(blob)
-    })
-
-    expect(text.split('\n')).toEqual([
-      'page,title,visitors,visitors_before,views,entries,seconds_per_visitor,read_percent,read_to_end_percent,likes,comments',
-      `/blog/${slug},${post.title.includes(',') ? `"${post.title}"` : post.title},2,1,4,2,65,75,50,1,2`,
-      '/,/,1,0,1,1,20,0,0,0,0',
-    ])
+    expect(text).toBe([
+      'page,title,visitors,visitors_before,views,seconds_per_visitor,read_to_end_percent,likes,comments',
+      `/blog/${slug},${/[",]/.test(post.title) ? `"${post.title}"` : post.title},2,0,2,25,50,1,1`,
+      '/,Home,1,1,1,40,0,0,0',
+      '/blog/another-post,/blog/another-post,0,0,0,0,0,1,0',
+    ].join('\n'))
   })
 
-  it('shows the Arabic page with its own words', async () => {
-    await show(Response.json(insights), 'ar')
-
-    expect(container.querySelector('h1')?.textContent).toBe('الإحصاءات')
-    expect(texts('[aria-label="من أين تبدأ الزيارات"] .insights-split-label')).toEqual(['البحث', 'مساعدات الذكاء الاصطناعي', 'البريد'])
-  })
-
-  it('tells anyone but the owner that the page is private, with a sign-in that comes back here', async () => {
-    await show(new Response(null, { status: 404 }), 'ar')
-
-    expect(container.querySelector('.insights-kpis')).toBeNull()
-    expect(container.querySelector('.insights-message a')?.getAttribute('href')).toBe(`/api/auth/github?return=${encodeURIComponent('/ar/insights')}`)
-  })
-
-  it('says when a sign-in did not finish, and keeps only the page in the address', async () => {
-    window.history.replaceState(null, '', '/insights?signin=failed#comments-title')
-    await show(new Response(null, { status: 404 }))
-
-    expect(container.querySelector('.insights-message[role="alert"]')?.textContent).toBe('The GitHub sign-in did not finish. Try again')
-    expect(container.querySelector('.insights-message a')?.getAttribute('href')).toBe(`/api/auth/github?return=${encodeURIComponent('/insights')}`)
-    expect(window.location.href).toBe(new URL('/insights', window.location.origin).href)
-  })
-
-  it('offers a retry when the numbers fail to load', async () => {
-    const fetch = await show(new Response(null, { status: 500 }))
-
-    fetch.mockImplementation(async () => Response.json(insights))
-    await click(container.querySelector('.insights-retry'))
-
-    expect(container.querySelectorAll('.insights-kpi')).toHaveLength(6)
+  it('speaks Arabic', async () => {
+    await show(ready, { language: 'ar', path: '/ar/insights' })
+    expect(figures()).toMatchObject({ الزوار: expect.stringContaining('زيادة 100'), 'الوقت لكل زائر': '45 ث' })
+    expect(row('ألمانيا')?.getAttribute('href')).toBe('/ar/insights?country=DE')
   })
 })

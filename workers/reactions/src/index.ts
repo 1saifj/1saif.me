@@ -29,13 +29,14 @@ interface RateLimit {
 
 interface D1Result<Row> {
   results: Row[]
-  meta: { changes: number; rows_read?: number }
+  meta: { changes: number }
 }
 
 interface D1Statement {
   bind(...values: (string | number | null)[]): D1Statement
   first<Row>(): Promise<Row | null>
   all<Row>(): Promise<D1Result<Row>>
+  raw<Row>(): Promise<Row[]>
 }
 
 interface D1Session {
@@ -721,13 +722,11 @@ const MARKS = [...SIGNS, 'missing', ...ACTIONS]
 
 const bitsOf = (names: string[]) => MARKS.reduce((bits, name, index) => names.includes(name) ? bits | (1 << index) : bits, 0)
 
-// The one rule for people, in SQL: a sign, or a known source, because a reader from a shared link can leave without a
-// touch. The report uses it for every number, and shows how many visits it leaves out.
-// shortcut: a bot that scrolls, moves the pointer or fakes a referrer counts as a person; add a signal if they do.
-const PERSON = `(marks & ${bitsOf(SIGNS)} OR channel != 'direct')`
+const SIGN_BITS = bitsOf(SIGNS)
 
-// Core Web Vitals limits (web.dev): good at or under the first, poor over the second. LCP, INP and TTFB in ms.
-const SPEED: [string, number, number][] = [['lcp', 2500, 4000], ['inp', 200, 500], ['cls', 0.1, 0.25], ['ttfb', 800, 1800]]
+// The one rule for people: a sign, or a known source, because a reader from a shared link can leave without a touch.
+// shortcut: a bot that scrolls, moves the pointer or fakes a referrer counts as a person; add a signal if they do.
+const isPerson = (marks: number, channel: string) => (marks & SIGN_BITS) > 0 || channel !== 'direct'
 
 // A measured value, or NULL: in-site page changes have no LCP or TTFB, and a page without input has no INP.
 const measured = (value: number | undefined, digits = 0) => {
@@ -881,7 +880,7 @@ const isOwner = async (request: Request, env: Env) => String((await sessionOf(re
 // One beacon per page view, and a later one when the reader comes back and reads on. Every refusal after the size check
 // answers 204, so a script learns nothing.
 async function collect(request: Request, env: Env, ctx: Context, ip: string): Promise<Response> {
-  // A bot with a normal browser string passes this test. It is stored, and the report counts it apart (PERSON).
+  // A bot with a normal browser string passes this test. It is stored, and the report counts it apart (isPerson).
   if (BOT.test(request.headers.get('User-Agent') ?? '') || request.headers.has('Signature-Agent')) return ignored()
 
   if (!(await env.PER_CLIENT_COLLECT.limit({ key: ip })).success) return ignored()
@@ -924,102 +923,64 @@ async function collect(request: Request, env: Env, ctx: Context, ip: string): Pr
   const browser = familyOf(BROWSERS, `${request.headers.get('Sec-CH-UA') ?? ''} ${agent}`)
   const os = isPad(agent, touch) ? 'iOS' : familyOf(SYSTEMS, agent)
   const speed = [measured(parsed.lcp), measured(parsed.inp), measured(parsed.cls, 4), measured(parsed.ttfb)]
-  const marks = String(parsed.marks ?? 'unknown').split(',')
+  const marks = bitsOf(String(parsed.marks ?? 'unknown').split(','))
   const again = parsed.again === true
   const origin = originOf(parsed, host)
-  // As PERSON, for the data point.
-  const person = SIGNS.some(sign => marks.includes(sign)) || origin[0] !== 'direct'
   const error = String(parsed.error ?? '').replace(ANY_CONTROL_CHARACTER, ' ').replace(INVISIBLE_FORMAT, '').trim().slice(0, MAX_ERROR)
 
-  if (!again) track(env, page, ['pageview', path, host, language, countryOf(request), device, person ? 'person' : 'quiet'], [1, vital(parsed.lcp), vital(parsed.cls), vital(parsed.inp), vital(parsed.ttfb)])
+  if (!again) track(env, page, ['pageview', path, host, language, countryOf(request), device, isPerson(marks, origin[0]) ? 'person' : 'quiet'], [1, vital(parsed.lcp), vital(parsed.cls), vital(parsed.inp), vital(parsed.ttfb)])
 
-  ctx.waitUntil(countView(request, ip, page, [parsed.entry === true ? 1 : 0, ...origin, language, countryOf(request), device, browser, os, seconds, scroll === null ? null : Math.min(100, scroll), bitsOf(marks), error, ...speed], again ? 0 : 1, env))
+  ctx.waitUntil(countView(request, ip, page, [parsed.entry === true ? 1 : 0, ...origin, language, countryOf(request), device, browser, os, seconds, scroll === null ? null : Math.min(100, scroll), marks, error, ...speed], again ? 0 : 1, env))
 
   return ignored()
 }
 
-// Visitors count once per day: a visitor ID changes every day, so a reader on two days counts twice. The daily and
-// per-page rows also cover the period before the range, so the page can compare the two. Only views that show a person
-// count, unless ?all=1 asks for every view.
-async function insights(request: Request, env: Env, url: URL): Promise<Response> {
+// What the report tells about each page of a visit.
+const REPORT_COLUMNS = ['day', 'channel', 'marks', 'page', 'hour', 'entry', 'source', 'campaign', 'content', 'country', 'language', 'device', 'browser', 'os', 'views', 'seconds', 'scroll', 'lcp', 'inp', 'cls', 'ttfb', 'error']
+
+type ReportRow = [visit: string | number, person: number, day: string, channel: string, marks: number, ...rest: (string | number | null)[]]
+
+// shortcut: the newest rows only, a third of the free plan's 10 ms of CPU time; store totals per day when a quarter gets
+// near that many.
+const REPORT_ROWS = 3_000
+
+// The rows as they are, and the page counts them, so another range or filter needs no request and no row read. A visit
+// is one visitor on one day, because a visitor ID changes every day.
+async function insights(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'GET') return fail(405, 'method')
 
   // Anyone else, signed in or not, learns only that nothing is here.
   if (!(await isOwner(request, env))) return fail(404, 'route')
 
-  const days = Number(url.searchParams.get('days') ?? 30)
-
-  if (!Number.isInteger(days) || days < 1 || days > 365) return fail(400, 'days')
-
-  const day = 24 * 60 * 60 * 1000
-  const from = dayOf(Date.now() - (days - 1) * day)
-  const before = dayOf(Date.now() - (2 * days - 1) * day)
-  const since = Date.parse(`${from}T00:00:00+03:00`)
-  const query = (sql: string, value: string | number) => env.DB.prepare(sql).bind(value)
-  const counted = url.searchParams.get('all') === '1' ? '1' : PERSON
-  // created_at is in milliseconds; adding 3 hours gives the Baghdad day, as dayOf does.
-  const perDay = (table: string, filter = '') => query(`SELECT strftime('%Y-%m-%d', created_at / 1000 + 10800, 'unixepoch') AS day, COUNT(*) AS count FROM ${table} WHERE created_at >= ?${filter} GROUP BY day`, since - days * day)
-  // Good and poor counts per metric, at Google's Core Web Vitals limits. A device passes a metric when at least 75%
-  // of its views are good, which is the p75 test without a percentile in SQL.
-  const speed = SPEED.map(([name, good, poor]) => `COUNT(${name}) AS ${name}, SUM(${name} <= ${good}) AS ${name}Good, SUM(${name} > ${poor}) AS ${name}Poor`).join(', ')
-
-  // A column per action: 1 when a visit did it on any of its pages, and then the visits that did it.
-  const did = ACTIONS.map(action => `MAX(marks & ${bitsOf([action])} > 0) AS ${action}`).join(', ')
-  const total = ACTIONS.map(action => `SUM(${action}) AS ${action}`).join(', ')
-  // A visit is one visitor on one day. It is engaged when it read two pages or stayed ten seconds. ?1 is the first day.
-  const visits = `SELECT day, visitor, COUNT(*) > 1 OR SUM(seconds) >= 10 AS engaged, ${did} FROM views WHERE day >= ?1 AND ${counted} GROUP BY day, visitor`
-
-  // D1 counts a row again each time a sort or a subquery reads it. Measured on a local D1, the whole report reads each
-  // views row of the range about 24 times.
-  const batch = env.DB.batch([
-    query(`SELECT day, SUM(views) AS views, COUNT(*) AS visitors, SUM(seconds) AS seconds, SUM(pages > 1 OR seconds >= 10) AS engaged, ${total} FROM (SELECT day, SUM(views) AS views, COUNT(*) AS pages, SUM(seconds) AS seconds, ${did} FROM views WHERE day >= ? AND ${counted} GROUP BY day, visitor) GROUP BY day ORDER BY day`, before),
-    query(`SELECT page, day, SUM(views) AS views, COUNT(*) AS visitors, SUM(entry) AS entries, SUM(seconds) AS seconds, SUM(scroll) AS scroll, COUNT(scroll) AS scrolled, SUM(scroll >= 25) AS quarter, SUM(scroll >= 50) AS half, SUM(scroll >= 75) AS most, SUM(scroll >= 100) AS whole, SUM(language = 'ar') AS arabic FROM views WHERE day >= ? AND ${counted} GROUP BY page, day`, before),
-    // A visit counts where it started, so a page read after it does not count as direct. Its engagement covers every
-    // page of the visit, which shows which sources bring readers and which bring a glance. So do its actions.
-    query(`SELECT channel, source, medium, campaign, content, COUNT(*) AS visitors, SUM(engaged) AS engaged, ${total} FROM (SELECT DISTINCT day, visitor, channel, source, medium, campaign, content FROM views WHERE day >= ?1 AND entry = 1 AND ${counted}) JOIN (${visits}) USING (day, visitor) GROUP BY channel, source, medium, campaign, content`, from),
-    // Device, browser, system and country stay the same through a visit, so one pass groups each visit with them; a
-    // join with visits, as above, would read the range twice.
-    query(`SELECT device, browser, os, country, COUNT(*) AS visitors, SUM(engaged) AS engaged FROM (SELECT device, browser, os, country, COUNT(*) > 1 OR SUM(seconds) >= 10 AS engaged FROM views WHERE day >= ? AND ${counted} GROUP BY day, visitor, device, browser, os, country) GROUP BY device, browser, os, country`, from),
-    query(`SELECT CAST(strftime('%w', day) AS INTEGER) AS weekday, hour, COUNT(DISTINCT day || visitor) AS visitors FROM views WHERE day >= ? AND ${counted} GROUP BY weekday, hour`, from),
-    query(`SELECT device, ${speed} FROM views WHERE day >= ? AND device != '' AND ${counted} GROUP BY device`, from),
-    // Broken addresses, with the site that links to them (this one, when the visit started on another page), and errors
-    // in the site's own code.
-    query(`SELECT page, error, CASE entry WHEN 1 THEN source ELSE '1saif.me' END AS origin, browser, COUNT(*) AS visitors, MAX(day) AS day FROM views WHERE day >= ? AND ${counted} AND (error != '' OR marks & ${bitsOf(['missing'])}) GROUP BY page, error, origin, browser ORDER BY visitors DESC, day DESC LIMIT 40`, from),
-    // The visits that show no person, whether or not the report counts them.
-    query(`SELECT COUNT(*) AS visitors FROM (SELECT MAX(${PERSON}) AS person FROM views WHERE day >= ? GROUP BY day, visitor) WHERE person = 0`, from),
-    query('SELECT slug, COUNT(*) AS count FROM likes WHERE created_at >= ? GROUP BY slug', since),
-    query('SELECT slug, COUNT(*) AS count FROM comments WHERE created_at >= ? AND hidden = 0 GROUP BY slug', since),
-    perDay('likes'),
-    perDay('comments', ' AND hidden = 0'),
-    // In the order of the primary key, so it stops after the rows it needs. A comment its author deleted has no text.
-    query(`SELECT c.id, c.slug, substr(c.body, 1, ${LATEST_LENGTH}) AS body, c.created_at AS createdAt, c.hidden, c.reply_to AS replyTo, u.github_id AS userId, u.login, u.name, u.blocked
-      FROM comments c JOIN users u ON u.github_id = c.user_id WHERE c.body != '' ORDER BY c.id DESC LIMIT ?`, LATEST_COMMENTS),
+  const [views, likes, comments, latest] = await Promise.all([
+    env.DB.prepare(`SELECT visitor, 0 AS person, ${REPORT_COLUMNS.join(', ')} FROM views ORDER BY day DESC, visitor LIMIT ${REPORT_ROWS}`).raw<ReportRow>(),
+    env.DB.prepare('SELECT slug, created_at FROM likes').raw(),
+    // As on the post: without hidden comments and those of blocked accounts.
+    env.DB.prepare('SELECT c.slug, c.created_at FROM comments c JOIN users u ON u.github_id = c.user_id WHERE c.hidden = 0 AND u.blocked = 0').raw(),
+    // Of other people. In the order of the primary key, so it stops after the rows it needs. A comment its author
+    // deleted has no text.
+    env.DB.prepare(`SELECT c.id, c.slug, substr(c.body, 1, ${LATEST_LENGTH}) AS body, c.created_at AS createdAt, c.hidden, c.reply_to AS replyTo, u.github_id AS userId, u.login, u.name, u.blocked
+      FROM comments c JOIN users u ON u.github_id = c.user_id WHERE c.body != '' AND c.user_id != ? ORDER BY c.id DESC LIMIT ?`).bind(Number(env.OWNER_GITHUB_ID), LATEST_COMMENTS).all(),
   ])
 
-  // The first recorded day, from the primary key: one row. A period before it has nothing to compare with.
-  const [results, first] = await Promise.all([batch, env.DB.prepare('SELECT MIN(day) AS day FROM views').first<{ day: string | null }>()])
-  const [daily, pages, acquisition, audience, hours, speeds, problems, quiet, likes, comments, likesDaily, commentsDaily, latest] = results
+  // The limit can cut the oldest day, so that day goes, unless it is the only one.
+  const oldest = views.length === REPORT_ROWS && views[0][2] !== views[REPORT_ROWS - 1][2] ? views[REPORT_ROWS - 1][2] : ''
+  const rows = views.filter(row => row[2] !== oldest)
+  let visit = 0
+  let last = ''
 
-  return reply(200, {
-    from,
-    before,
-    first: first?.day ?? null,
-    // D1 bills rows read; the page shows what this report cost.
-    read: results.reduce((total, result) => total + (result.meta.rows_read ?? 0), 0),
-    daily: daily.results,
-    pages: pages.results,
-    acquisition: acquisition.results,
-    audience: audience.results,
-    hours: hours.results,
-    speed: speeds.results,
-    problems: problems.results,
-    quiet: quiet.results[0],
-    likes: likes.results,
-    comments: comments.results,
-    likesDaily: likesDaily.results,
-    commentsDaily: commentsDaily.results,
-    latest: latest.results,
-  })
+  // No visitor ID leaves the Worker: a number shows which rows are one visit. New arrays would take three times the CPU.
+  for (const row of rows) {
+    const [visitor, , day, channel, marks] = row
+
+    if (day + visitor !== last) visit += 1
+
+    last = day + visitor
+    row[0] = visit
+    row[1] = isPerson(marks, channel) ? 1 : 0
+  }
+
+  return reply(200, { today: dayOf(Date.now()), marks: MARKS, columns: ['visit', 'person', ...REPORT_COLUMNS], rows, likes, comments, latest: latest.results })
 }
 
 export default {
@@ -1030,7 +991,7 @@ export default {
 
     if (pathname.startsWith('/api/auth/')) return auth(request, env, url, ip)
 
-    if (pathname === '/api/insights') return insights(request, env, url)
+    if (pathname === '/api/insights') return insights(request, env)
 
     // EasyPrivacy blocks /api/collect, so the beacon goes to /api/read; the old path serves tabs opened before the change.
     const isCollect = pathname === '/api/read' || pathname === '/api/collect'
