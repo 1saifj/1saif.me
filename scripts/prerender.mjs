@@ -85,13 +85,28 @@ const page = (url) => {
     .replace('<div id="root"></div>', () => `<div id="root" data-route="${url}" data-files="${(home ? files : [...files, `assets/${css}`]).map(encodeURI).join(' ')}">${html}</div>`)
 }
 
+const SITE = 'https://1saif.me'
+
+const canonical = new Set()
+
 for (const url of routes) {
   // /blog/x is written as blog/x.html: Cloudflare Pages serves it at /blog/x with no trailing-slash redirect.
   const file = url === '/' ? path.join(dist, 'index.html') : path.join(dist, `${url}.html`)
   await fs.mkdir(path.dirname(file), { recursive: true })
   await prepare(url)
-  await fs.writeFile(file, page(url))
+
+  const html = page(url)
+
+  if (!/name="robots" content="noindex"/.test(html)) canonical.add(html.match(/rel="canonical" href="([^"]+)"/)?.[1])
+  await fs.writeFile(file, html)
 }
+
+// The sitemap and the pages must name the same addresses, or search engines get two answers.
+const listed = new Set([...(await fs.readFile(path.join(dist, 'sitemap.xml'), 'utf8')).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url))
+
+const unlike = [...listed].filter(url => !canonical.has(url)).concat([...canonical].filter(url => !listed.has(url)))
+
+if (unlike.length > 0) throw new Error(`the sitemap and the canonical addresses differ: ${unlike.join(' ')}`)
 
 // Unknown paths get a real 404 page. Pages serves the nearest 404.html, so /ar/... gets the Arabic one.
 await fs.writeFile(path.join(dist, '404.html'), page('/__missing__'))
@@ -100,8 +115,6 @@ await fs.writeFile(path.join(dist, 'ar', '404.html'), page('/ar/__missing__'))
 
 // AI assistants cite what they can read cleanly: each post as plain markdown at /blog/<slug>.md, and an
 // llms.txt index (llmstxt.org) that points at them.
-const SITE = 'https://1saif.me'
-
 const index = []
 
 for (const post of posts) {

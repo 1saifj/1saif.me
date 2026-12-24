@@ -837,7 +837,7 @@ export const PostReactions: React.FC<{ slug: string; title: string; language: La
     threads.set(id, thread)
   }
 
-  const signInButton = (intent: 'comment' | 'reply') => <a className="button github-signin" href={signInHref} onClick={() => keepItem(commentIntentKey, intent)}><GitHubIcon />{t.signIn}</a>
+  const signInButton = (intent: 'comment' | 'reply') => <a className="button github-signin" href={signInHref} rel="nofollow" onClick={() => keepItem(commentIntentKey, intent)}><GitHubIcon />{t.signIn}</a>
 
   const actions = (item: PostComment) => {
     if (confirming?.id === item.id) return (
@@ -914,7 +914,7 @@ export const PostReactions: React.FC<{ slug: string; title: string; language: La
     <section ref={sectionRef} className="post-reactions" aria-labelledby="comments-title">
       <div className="post-like">
         {viewer === null
-          ? <a className="post-like-button" href={signInHref} aria-label={t.signInToLike} title={t.signInToLike} onClick={() => keepItem(likeIntentKey, '1')}><HeartIcon />{t.like}</a>
+          ? <a className="post-like-button" href={signInHref} rel="nofollow" aria-label={t.signInToLike} title={t.signInToLike} onClick={() => keepItem(likeIntentKey, '1')}><HeartIcon />{t.like}</a>
           : <button type="button" className="post-like-button" aria-pressed={liked} disabled={!reactions || !viewer} onClick={() => void toggleLike()}><HeartIcon />{t.like}</button>}
         <span className="post-like-count">{likeNote ? t[likeNote] : reactions?.likes ? t.likes(reactions.likes) : viewer === null ? t.withGitHub : ''}</span>
         <span className="sr-only" aria-live="polite">{announcement}</span>

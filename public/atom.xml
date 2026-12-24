@@ -572,10 +572,10 @@
     <link href="https://1saif.me/blog/cherry-pick-a-useful-github-tool-for-managing-commits" rel="alternate"/>
     <id>https://1saif.me/blog/cherry-pick-a-useful-github-tool-for-managing-commits</id>
     <published>2024-07-13T00:00:00.000Z</published>
-    <updated>2024-07-13T00:00:00.000Z</updated>
-    <summary>How to copy a single commit to another branch with cherry-pick in GitHub Desktop, and when a merge or a rebase is the better choice.</summary>
+    <updated>2026-12-24T00:00:00.000Z</updated>
+    <summary>How to cherry-pick a single commit to another branch in GitHub Desktop or on the command line, and when a merge or a rebase is the better choice.</summary>
     <content type="html"><![CDATA[
-      <p>How to copy a single commit to another branch with cherry-pick in GitHub Desktop, and when a merge or a rebase is the better choice.</p>
+      <p>How to cherry-pick a single commit to another branch in GitHub Desktop or on the command line, and when a merge or a rebase is the better choice.</p>
       <img src="https://1saif.me/articles/git_cherry_pick_feat.jpg" alt="Cherry-Pick: A Useful GitHub Tool for Managing Commits" />
       <p><a href="https://1saif.me/blog/cherry-pick-a-useful-github-tool-for-managing-commits">Read more...</a></p>
     ]]></content>

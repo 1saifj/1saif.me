@@ -1,8 +1,8 @@
 ---
 title: "Cherry-Pick: A Useful GitHub Tool for Managing Commits"
-description: "How to copy a single commit to another branch with cherry-pick in GitHub Desktop, and when a merge or a rebase is the better choice."
+description: "How to cherry-pick a single commit to another branch in GitHub Desktop or on the command line, and when a merge or a rebase is the better choice."
 createdAt: "2024-07-13"
-updatedAt: 2024-07-13
+updatedAt: 2026-12-24
 featuredImage: "/articles/git_cherry_pick_feat.jpg"
 tags:
   - github
@@ -50,6 +50,24 @@ After you select "Cherry-pick commit," GitHub Desktop asks you to choose the tar
 ### Step 6: Complete Cherry-Pick
 
 Click "Continue". GitHub Desktop applies the commit to the target branch. If there are conflicts, you must resolve them.
+
+## How to Cherry-Pick on the Command Line
+
+Switch to the branch that needs the commit, then name the commit:
+
+```bash
+git log --oneline develop  # find the hash
+git switch main            # target branch
+git cherry-pick 9ab4a0b    # copy the commit
+```
+
+For several commits in a row, use a range. `git cherry-pick 68539e1..695490c` copies everything after `68539e1`, up to and including `695490c`. With `-x`, Git adds the hash of the original to the commit message. Use it when you backport a fix to a release branch.
+
+If a commit conflicts, Git stops and marks the files. Fix them, run `git add` on them, then `git cherry-pick --continue`. To go back to where you started, run `git cherry-pick --abort`.
+
+## Can You Cherry-Pick on github.com?
+
+No. A commit page on the website has no cherry-pick button, although [people have asked for one since 2023](https://github.com/orgs/community/discussions/61621). Cherry-pick in GitHub Desktop or on the command line, push the branch, and open a pull request.
 
 ## Practical Use Cases
 

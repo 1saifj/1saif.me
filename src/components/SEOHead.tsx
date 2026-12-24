@@ -6,6 +6,8 @@ const SITE = 'https://1saif.me'
 
 interface SEOHeadProps {
   title: string
+  // The title in search results, in the words that people search for. The page and shared links keep their own.
+  searchTitle?: string
   description: string
   url: string
   image?: string
@@ -16,11 +18,13 @@ interface SEOHeadProps {
   noIndex?: boolean
 }
 
-const SEOHead: React.FC<SEOHeadProps> = ({ title, description, url, image, type = 'website', publishedTime, modifiedTime, tags: postTags = [], noIndex = false }) => {
+const SEOHead: React.FC<SEOHeadProps> = ({ title, searchTitle = title, description, url, image, type = 'website', publishedTime, modifiedTime, tags: postTags = [], noIndex = false }) => {
   const { language } = useLanguage()
   // Search results cut titles at about 65 characters, so a long title drops the name to keep its own words.
-  const fullTitle = title.length > 48 || title.includes('Saif Aljanahi') || title.includes('سيف الجناحي') ? title : `${title} | ${language === 'ar' ? 'سيف الجناحي' : 'Saif Aljanahi'}`
-  // Pages pass their English URL; the Arabic page is the same path under /ar. Each version names itself canonical.
+  const withName = (text: string) => text.length > 48 || text.includes('Saif Aljanahi') || text.includes('سيف الجناحي') ? text : `${text} | ${language === 'ar' ? 'سيف الجناحي' : 'Saif Aljanahi'}`
+  const fullTitle = withName(title)
+  const resultTitle = withName(searchTitle)
+  // Pages pass their English URL; the Arabic page is the same path under /ar.
   const baseUrl = url.split('?')[0]
   const path = baseUrl.slice(SITE.length) || '/'
   const arabicUrl = `${SITE}/ar${path === '/' ? '' : path}`
@@ -33,10 +37,8 @@ const SEOHead: React.FC<SEOHeadProps> = ({ title, description, url, image, type 
 
   const tags: Tag[] = [
     meta('description', description),
-    link('canonical', currentUrl),
-    link('alternate', baseUrl, ['hreflang', 'en']),
-    link('alternate', arabicUrl, ['hreflang', 'ar']),
-    link('alternate', baseUrl, ['hreflang', 'x-default']),
+    // An article has one text, in English. Search engines count its page under /ar as a copy, so it names the original.
+    link('canonical', article ? baseUrl : currentUrl),
     meta('robots', noIndex ? 'noindex' : 'index, follow, max-image-preview:large'),
     meta('author', 'Saif Aljanahi'),
     meta('og:type', type),
@@ -55,6 +57,8 @@ const SEOHead: React.FC<SEOHeadProps> = ({ title, description, url, image, type 
     meta('twitter:image:alt', fullTitle),
   ]
 
+  if (!article) tags.push(link('alternate', baseUrl, ['hreflang', 'en']), link('alternate', arabicUrl, ['hreflang', 'ar']), link('alternate', baseUrl, ['hreflang', 'x-default']))
+
   // Only the name card has a known size; post images vary.
   if (!image) tags.push(meta('og:image:width', '1200'), meta('og:image:height', '630'))
 
@@ -67,13 +71,13 @@ const SEOHead: React.FC<SEOHeadProps> = ({ title, description, url, image, type 
 
   if (article && modifiedTime) tags.push(meta('article:modified_time', modifiedTime))
 
-  const head = [titleHtml(fullTitle), ...tags.map(tagHtml)].join('\n')
+  const head = [titleHtml(resultTitle), ...tags.map(tagHtml)].join('\n')
 
   if (typeof document === 'undefined') rendered.head = head
 
   // The next page in the app gets its own head.
   useEffect(() => {
-    document.title = fullTitle
+    document.title = resultTitle
     document.head.querySelectorAll('[data-head]').forEach(old => old.remove())
 
     document.head.append(...tags.map(([name, attributes]) => {

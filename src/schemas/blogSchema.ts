@@ -1,5 +1,7 @@
 export interface BlogPost {
   title: string
+  // For search results, where the title lacks the words that people search for.
+  searchTitle?: string
   description: string
   // Arabic title and summary for the Arabic pages; the article itself stays in English.
   titleAr?: string

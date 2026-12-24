@@ -56,7 +56,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/otel_traces_feat.jpg",
     "file": "opentelemetry_in_go",
-    "words": 916
+    "words": 911
   },
   {
     "title": "Transaction Isolation Levels in PostgreSQL, With Examples",
@@ -74,7 +74,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/isolation_levels_feat.jpg",
     "file": "postgres_transaction_isolation_levels",
-    "words": 1131
+    "words": 1120
   },
   {
     "title": "Retry Strategies That Don't Make Outages Worse",
@@ -92,7 +92,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/retry_jitter_feat.jpg",
     "file": "retry_strategies_and_jitter",
-    "words": 909
+    "words": 904
   },
   {
     "title": "Rate Limiting with a Token Bucket",
@@ -110,7 +110,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/token_bucket_feat.jpg",
     "file": "token_bucket_rate_limiting",
-    "words": 770
+    "words": 782
   },
   {
     "title": "Keeping Flutter Smooth with Isolates",
@@ -128,7 +128,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/flutter_isolates_feat.jpg",
     "file": "flutter_isolates_for_heavy_work",
-    "words": 831
+    "words": 865
   },
   {
     "title": "What Happens When Your Database Crashes Mid-Transaction",
@@ -145,7 +145,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/wal_recovery_feat.jpg",
     "file": "what_happens_when_postgres_crashes",
-    "words": 991
+    "words": 1010
   },
   {
     "title": "Metaprogramming in Go: Generate, Reflect, or Generics",
@@ -162,7 +162,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/go_metaprogramming_feat.jpg",
     "file": "metaprogramming_in_go",
-    "words": 790
+    "words": 793
   },
   {
     "title": "Stress Testing a REST API with k6",
@@ -180,10 +180,11 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/k6_load_feat.jpg",
     "file": "load_testing_apis_with_k6",
-    "words": 934
+    "words": 937
   },
   {
     "title": "git checkout, switch, or restore?",
+    "searchTitle": "git switch vs git checkout vs git restore",
     "description": "git checkout does two unrelated jobs, and that's why it surprises people. What git switch and git restore split out, the commands you'll actually use, and the one checkout habit worth dropping.",
     "titleAr": "git checkout أم switch أم restore؟",
     "descriptionAr": "يقوم git checkout بمهمتين لا علاقة بينهما، ولهذا يفاجئ الناس. ما الذي فصله git switch وgit restore، والأوامر التي ستستخدمها فعلاً، والعادة الوحيدة المرتبطة بـ checkout التي تستحق أن تتركها.",
@@ -197,7 +198,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/git_switch_restore_feat.jpg",
     "file": "git_switch_and_restore",
-    "words": 504
+    "words": 486
   },
   {
     "title": "My Coding Agent Was Slow, and It Was grep",
@@ -233,7 +234,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/audit_log_feat.jpg",
     "file": "audit_logging_in_postgres",
-    "words": 929
+    "words": 937
   },
   {
     "title": "Being Good at Code Isn't Enough",
@@ -250,7 +251,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/teamwork_review_feat.jpg",
     "file": "being_good_at_code_is_not_enough",
-    "words": 457
+    "words": 449
   },
   {
     "title": "Locking Down a Small VM Without Spending Money",
@@ -288,7 +289,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/rfc9457_errors_feat.jpg",
     "file": "bilingual_api_errors_with_rfc_9457",
-    "words": 1199
+    "words": 1200
   },
   {
     "title": "Running a Cron Job Once When You Have Many Instances",
@@ -306,7 +307,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/cron_lock_feat.jpg",
     "file": "one_cron_run_across_many_instances",
-    "words": 1045
+    "words": 1043
   },
   {
     "title": "A Simple CI/CD Pipeline for a Small VPS",
@@ -324,7 +325,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/vps_pipeline_feat.jpg",
     "file": "ci_cd_on_a_small_vps",
-    "words": 1108
+    "words": 1116
   },
   {
     "title": "Idempotency Keys, or How Not to Charge Someone Twice",
@@ -360,7 +361,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/git_reflog_feat.jpg",
     "file": "recover_from_git_reset_hard",
-    "words": 796
+    "words": 787
   },
   {
     "title": "Give Every Request an ID You Can Follow",
@@ -378,7 +379,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/request_id_feat.jpg",
     "file": "request_context_and_request_ids_in_go",
-    "words": 1031
+    "words": 1026
   },
   {
     "title": "Interfaces in Go: Keep Them Small",
@@ -395,10 +396,11 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/go_interfaces_feat.jpg",
     "file": "small_interfaces_in_go",
-    "words": 794
+    "words": 795
   },
   {
     "title": "Preventing Duplicate Transactions with Database Locking Strategies in Financial Systems",
+    "searchTitle": "Database Locking to Prevent Duplicate Transactions",
     "description": "A card-issuing service that sometimes processed the same request twice. How optimistic and pessimistic locking stopped the duplicates, and when to use each.",
     "titleAr": "منع المعاملات المكررة في الأنظمة المالية بأقفال قاعدة البيانات",
     "descriptionAr": "خدمة إصدار بطاقات كانت تعالج الطلب نفسه مرتين أحياناً. كيف أوقف هذا التكرار بالقفل المتفائل والقفل المتشائم، ومتى تستخدم كلاً منهما.",
@@ -414,10 +416,11 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/database-locking/db_locks_feat.jpg",
     "file": "prevent_duplicates_trx_with_database_locking_strategies",
-    "words": 1090
+    "words": 1187
   },
   {
     "title": "Database Migrations Done Right: Git-Style Version Control for Your Schema",
+    "searchTitle": "Database Schema Migrations: Version Control, Tools and CI",
     "description": "Keep every schema change in Git next to the code, apply it with a migration tool, and test it in CI before it touches production. The tools, the rules that keep migrations safe, and the PostgreSQL details that bite.",
     "titleAr": "ترحيلات قاعدة البيانات بالطريقة الصحيحة: إدارة إصدارات المخطط مثل Git",
     "descriptionAr": "احفظ كل تغيير في المخطط داخل Git بجانب الكود، وطبّقه بأداة ترحيل، واختبره في CI قبل أن يصل إلى الإنتاج. الأدوات، والقواعد التي تُبقي الترحيلات آمنة، وتفاصيل PostgreSQL التي تفاجئك.",
@@ -433,10 +436,11 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/db_cicd_feat.jpg",
     "file": "best_cicd_for_databases_migrations",
-    "words": 1480
+    "words": 1481
   },
   {
     "title": "Setting Up a Local Development Environment with a Webhook Service using Docker Compose",
+    "searchTitle": "Webhook Service for Local Development with Docker Compose",
     "description": "One docker-compose file that runs a Node.js app, a webhook service, MongoDB and Nginx as a reverse proxy, so every developer starts the same stack with one command.",
     "titleAr": "بيئة تطوير محلية مع خدمة Webhook باستخدام Docker Compose",
     "descriptionAr": "ملف docker-compose واحد يشغّل تطبيق Node.js وخدمة webhook وMongoDB وNginx كوكيل عكسي، فيبدأ كل مطوّر البيئة نفسها بأمر واحد.",
@@ -452,15 +456,16 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/docker_feat.jpg",
     "file": "setting_up_a_local_development_environment_with_a_webhook_service_using_docker_compose",
-    "words": 770
+    "words": 753
   },
   {
     "title": "Cherry-Pick: A Useful GitHub Tool for Managing Commits",
-    "description": "How to copy a single commit to another branch with cherry-pick in GitHub Desktop, and when a merge or a rebase is the better choice.",
+    "searchTitle": "How to Cherry-Pick in GitHub: Desktop and Command Line",
+    "description": "How to cherry-pick a single commit to another branch in GitHub Desktop or on the command line, and when a merge or a rebase is the better choice.",
     "titleAr": "Cherry-Pick: نقل commit واحد بين الفروع في GitHub Desktop",
-    "descriptionAr": "كيف تنسخ commit واحداً إلى فرع آخر باستخدام cherry-pick في GitHub Desktop، ومتى يكون merge أو rebase خياراً أفضل.",
+    "descriptionAr": "كيف تنسخ commit واحداً إلى فرع آخر باستخدام cherry-pick في GitHub Desktop أو من سطر الأوامر، ومتى يكون merge أو rebase خياراً أفضل.",
     "createdAt": 1720818000000,
-    "updatedAt": 1720818000000,
+    "updatedAt": 1798059600000,
     "draft": false,
     "tags": [
       "github",
@@ -470,7 +475,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/git_cherry_pick_feat.jpg",
     "file": "cherry-pick-github-tool-for-managing-commits",
-    "words": 521
+    "words": 622
   },
   {
     "title": "Microservices Architecture with Go and Docker",
@@ -488,10 +493,11 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/go_micro_feat.jpg",
     "file": "microservices-architecture-with-go",
-    "words": 591
+    "words": 585
   },
   {
     "title": "Flutter State Management: Comparing Provider, Riverpod, and Bloc",
+    "searchTitle": "Flutter State Management: Provider vs Riverpod vs Bloc",
     "description": "Provider, Riverpod and Bloc compared from real projects: how each one works, where it fits, and which one I would pick for a new app.",
     "titleAr": "إدارة الحالة في Flutter: مقارنة بين Provider وRiverpod وBloc",
     "descriptionAr": "مقارنة بين Provider وRiverpod وBloc من مشاريع حقيقية: كيف يعمل كلٌّ منها، وأين يناسب، وأيّها أختار لتطبيق جديد.",
@@ -506,10 +512,11 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/flutter_state_mgt_feat.jpg",
     "file": "flutter-state-management-comparison",
-    "words": 762
+    "words": 816
   },
   {
     "title": "Managing Multiple Database Schemas with Gorm",
+    "searchTitle": "GORM with Multiple PostgreSQL Schemas",
     "description": "How to keep tables in two PostgreSQL schemas, app and auth, behind one GORM connection, using table names.",
     "titleAr": "إدارة عدة مخططات لقاعدة البيانات باستخدام GORM",
     "descriptionAr": "كيف تُبقي جداول في مخططين من PostgreSQL، هما app وauth، خلف اتصال GORM واحد، باستخدام أسماء الجداول.",
@@ -523,7 +530,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/gorm_schema_feat.jpg",
     "file": "managing_multiple_database_schemas_with_gorm",
-    "words": 607
+    "words": 511
   },
   {
     "title": "Most Effective Design Patterns In Golang",
@@ -539,10 +546,11 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/go_design_patterns_feat.jpg",
     "file": "most_effective_design_patterns_in_golang",
-    "words": 688
+    "words": 537
   },
   {
     "title": "An Introduction to API Management with Apiman",
+    "searchTitle": "What Is Apiman? An Introduction to API Management",
     "description": "What an API manager does, how Apiman models it with organizations, plans, client apps and contracts, and what you get from putting a gateway in front of your APIs.",
     "titleAr": "مقدمة في إدارة الواجهات البرمجية باستخدام Apiman",
     "descriptionAr": "ما الذي يفعله مدير الواجهات البرمجية، وكيف يمثّله Apiman بالمؤسسات والخطط والتطبيقات العميلة والعقود، وما الذي تكسبه من وضع بوابة أمام واجهاتك.",
@@ -556,7 +564,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/api_mgt_feat.jpg",
     "file": "getting_started with_apimaan_Introduction_to_api_management",
-    "words": 743
+    "words": 734
   },
   {
     "title": "How to Cancel HTTP Requests in React using Axios",
@@ -573,7 +581,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/http_cancel_feat.jpg",
     "file": "cancel_http_requests_in_react",
-    "words": 722
+    "words": 609
   },
   {
     "title": "How to Mock an API in ONE minute",
@@ -589,7 +597,7 @@ const blogs: BlogPost[] = [
     ],
     "featuredImage": "/articles/api_mock_feat.jpg",
     "file": "mocking_an_api_in_dart",
-    "words": 877
+    "words": 835
   }
 ]
 

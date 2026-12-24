@@ -16,7 +16,7 @@ beforeEach(() => {
 
 afterEach(() => act(() => root.unmount()))
 
-const show = (page: React.ReactNode) => act(() => root.render(<MemoryRouter><LanguageProvider language="en">{page}</LanguageProvider></MemoryRouter>))
+const show = (page: React.ReactNode, language: 'en' | 'ar' = 'en') => act(() => root.render(<MemoryRouter><LanguageProvider language={language}>{page}</LanguageProvider></MemoryRouter>))
 
 const contents = (selector: string) => [...document.head.querySelectorAll(selector)].map(tag => tag.getAttribute('content') ?? tag.getAttribute('href'))
 
@@ -31,4 +31,23 @@ it('replaces the head of the last page and keeps the tags that are not its own',
   expect(contents('[hreflang="ar"]')).toEqual(['https://1saif.me/ar/blog'])
   expect(contents('[property="article:tag"]')).toEqual([])
   expect(document.head.querySelectorAll('meta[charset]')).toHaveLength(1)
+})
+
+it('names the English address of an article under /ar too, because its text is English there', () => {
+  const article = <SEOHead title="A first post" searchTitle="How to write a first post" description="One" url="https://1saif.me/blog/first" type="article" />
+
+  show(article, 'ar')
+  expect(contents('[rel="canonical"]')).toEqual(['https://1saif.me/blog/first'])
+  expect(contents('[property="og:url"]')).toEqual(['https://1saif.me/ar/blog/first'])
+  expect(contents('[hreflang]')).toEqual([])
+
+  show(article)
+  expect(contents('[rel="canonical"]')).toEqual(['https://1saif.me/blog/first'])
+  expect(contents('[hreflang]')).toEqual([])
+  expect(document.title).toBe('How to write a first post | Saif Aljanahi')
+  expect(contents('[property="og:title"]')).toEqual(['A first post | Saif Aljanahi'])
+
+  show(<SEOHead title="Writing" description="All posts" url="https://1saif.me/blog" />, 'ar')
+  expect(contents('[rel="canonical"]')).toEqual(['https://1saif.me/ar/blog'])
+  expect(contents('[hreflang]')).toEqual(['https://1saif.me/blog', 'https://1saif.me/ar/blog', 'https://1saif.me/blog'])
 })

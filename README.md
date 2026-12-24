@@ -23,7 +23,9 @@ The personal site of Saif Aljanahi: work, writing and résumé, in English and A
 - Articles are Markdown files in `content/articles/`, listed in `src/data/blogs.ts`
 - Case studies are Markdown files in `content/projects/`, with Arabic versions in `content/projects/ar/`
 - Topics are in `src/data/topics.ts`: tags, a name and an intro in both languages. Each has a page at `/blog/topic/<slug>` and needs at least three posts
+- `searchTitle` in `src/data/blogs.ts` is a post's title in search results, for a title that lacks the words people search for
 - The sitemap and the RSS, Atom and JSON feeds are generated on every build
+- The text of a post is English under `/ar` too. That page names the English one as canonical and is not in the sitemap, and the build stops when the two disagree
 
 ## Commands
 
