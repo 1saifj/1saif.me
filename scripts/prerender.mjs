@@ -55,12 +55,12 @@ if (cssText.includes('</style')) throw new Error(`${css} cannot be inlined: it c
 const stylesheet = `<style>${cssText}</style>`
 
 // Every page is prerendered, so the app only adds interactivity and can start once the page has
-// loaded. Fetching it earlier competes with the HTML and fonts for bandwidth before first paint.
+// loaded and its first frame is on screen. Earlier, it competes with the HTML, the fonts and that frame.
 const entry = template.match(/<script type="module" crossorigin src="([^"]+)"><\/script>/)?.[1]
 
 if (!entry) throw new Error('app entry script not found in index.html')
 
-const startAfterLoad = `<script>(function(){function start(){var s=document.createElement('script');s.type='module';s.src='${entry}';document.head.appendChild(s)}document.readyState==='complete'?start():addEventListener('load',start)})()</script>`
+const startAfterLoad = `<script>(function(){function start(){var s=document.createElement('script');s.type='module';s.src='${entry}';document.head.appendChild(s)}function soon(){requestAnimationFrame(function(){setTimeout(start)})}document.readyState==='complete'?soon():addEventListener('load',soon)})()</script>`
 
 const page = (url) => {
   const { html: markup, head, arabic } = render(url)

@@ -88,7 +88,6 @@ body { background: var(--nb-bg); }
 .notebook-shell :where(button) { font: inherit; cursor: pointer; }
 .notebook-shell :where(svg) { width: 20px; height: 20px; flex: 0 0 auto; }
 .notebook-shell :focus-visible { outline: 2px solid var(--nb-accent); outline-offset: 3px; border-radius: 4px; }
-.notebook-muted { color: var(--nb-ink-3); }
 .notebook-shell > main { flex: 1 0 auto; }
 .wrap { width: min(100% - 2 * var(--gutter), 1200px); margin-inline: auto; }
 /* Labels and facts on the narrow side, reading text on the wide side: the same two columns on every page. */
@@ -294,7 +293,6 @@ html[dir='rtl'] .notebook-post-row :is(h2, h3) { letter-spacing: 0; line-height:
 .contact-email a { font-size: clamp(1.75rem, 3.2vw, 2.75rem); font-weight: 600; line-height: 1.2; letter-spacing: -.025em; }
 .contact-email button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; color: var(--nb-ink-2); background: var(--nb-subtle); font-size: .9375rem; transition: color .15s var(--ease); }
 .contact-email button:hover { color: var(--nb-ink); }
-.contact-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 28px; }
 .contact-form { display: grid; gap: 20px; }
 .contact-form-row { display: grid; gap: 20px; }
 .contact-field { display: grid; gap: 8px; color: var(--nb-ink-2); font-size: .9375rem; font-weight: 500; }
