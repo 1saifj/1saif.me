@@ -8,6 +8,7 @@ import { ArticleStructuredData, BreadcrumbStructuredData } from '../components/S
 import SEOHead from '../components/SEOHead'
 import { convertMarkdownToHtml } from '../utils/markdownProcessor'
 import { enhanceCodeBlocks } from '../utils/codeBlocks'
+import { inTopic, topics } from '../data/topics'
 import { formatDay, formatMonth } from '../i18n/dates'
 import { useLanguage } from '../i18n/language'
 import { ContentSkeleton } from '../components/ContentSkeleton'
@@ -79,7 +80,10 @@ export const BlogPost: React.FC = () => {
   const index = publishedBlogs.indexOf(blog)
   const older = publishedBlogs[index + 1]
   const newer = index > 0 ? publishedBlogs[index - 1] : undefined
-  const relatedPosts = publishedBlogs.filter(post => post !== blog && post !== older && post !== newer && post.tags.some(tag => blog.tags.includes(tag))).slice(0, 3)
+  // The posts that share the most tags come first; between equals, the newest.
+  const shared = (post: typeof blog) => post.tags.filter(tag => blog.tags.includes(tag)).length
+  const relatedPosts = publishedBlogs.filter(post => post !== blog && post !== older && post !== newer && shared(post) > 0).sort((a, b) => shared(b) - shared(a)).slice(0, 3)
+  const postTopics = topics.filter(topic => inTopic(blog, topic))
 
   const pagerLink = (post: typeof blog, kind: 'older' | 'newer') => {
     const linked = postText(post, language)
@@ -146,6 +150,7 @@ export const BlogPost: React.FC = () => {
 
           return <li key={post.title}><Link to={`/blog/${createSlugFromTitle(post.title)}`}><span lang={related.lang} dir={related.lang === 'ar' ? 'rtl' : 'ltr'}>{related.title}</span><time dateTime={new Date(post.createdAt).toISOString()}>{formatMonth(new Date(post.createdAt), language)}</time></Link></li>
         })}</ul></>}
+          {postTopics.length > 0 && <p className="post-topics"><span>{ar ? 'المزيد عن' : 'More about'}</span>{postTopics.map(topic => <Link key={topic.slug} to={`/blog/topic/${topic.slug}`}>{topic[language].name}</Link>)}</p>}
         </div></section>
       </main>
 

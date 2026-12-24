@@ -156,7 +156,7 @@ export const HomePage: React.FC = () => {
   return (
     <div className="notebook-shell">
       <SEOHead title={t.seoTitle} description={t.seoDescription} url="https://1saif.me/" />
-      <PersonStructuredData />
+      <PersonStructuredData arabic={language === 'ar'} />
       <HeaderBar home nav={nav} navLabel={t.menuLabel} />
 
       <main id="main-content">

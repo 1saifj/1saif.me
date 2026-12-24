@@ -20,6 +20,7 @@ The personal site of Saif Aljanahi: work, writing and résumé, in English and A
 
 - Articles are Markdown files in `content/articles/`, listed in `src/data/blogs.ts`; a new post also needs its thumbnails, made with `npm run thumbs -- <image>` (needs the `cwebp` CLI: `brew install webp`)
 - Case studies are Markdown files in `content/projects/`, with Arabic versions in `content/projects/ar/`
+- Topics are in `src/data/topics.ts`: tags, a name and an intro in both languages. Each has a page at `/blog/topic/<slug>` and needs at least three posts
 - The sitemap and the RSS, Atom and JSON feeds are generated on every build
 
 ## Commands
@@ -44,6 +45,8 @@ Node 18 or newer.
 | The site | Every push to `main` | Cloudflare Pages project `1saif-me` builds with `npm run build` and serves `dist` |
 | The contact Worker | A push to `main` that changes `workers/contact/*` | Cloudflare Workers Builds on the `1saif-contact` Worker: build command `npx vitest run workers`, deploy command `npx wrangler deploy -c workers/contact/wrangler.jsonc` |
 | The reactions Worker | A push to `main` that changes `workers/reactions/*` or `src/utils/slugUtils.ts` | Cloudflare Workers Builds on the `1saif-reactions` Worker: build command `npx vitest run workers`, deploy command `npx wrangler deploy -c workers/reactions/wrangler.jsonc` |
+
+The end of a production build sends the addresses of new and edited pages to [IndexNow](https://www.indexnow.org), which Bing, Yandex and Naver read (`scripts/indexnow.mjs`). After a change to every page, send them all once with `node scripts/indexnow.mjs --all`.
 
 The site and both Workers use Cloudflare's GitHub app and Cloudflare-managed build tokens, so the repo holds no deploy secrets. Wrangler keeps the secrets that are already on each Worker. Build logs: Workers & Pages → the Worker → Deployments.
 

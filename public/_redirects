@@ -27,3 +27,7 @@
 # Paths that browsers and feed readers try on their own.
 /favicon.ico /favicon.png 301
 /feed.xml /rss.xml 301
+
+# A topic address with its last part cut off. Topics are listed on /blog.
+/blog/topic /blog 301
+/ar/blog/topic /ar/blog 301

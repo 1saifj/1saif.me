@@ -16,6 +16,7 @@ import { InsightsPage } from './pages/InsightsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { publishedBlogs } from './data/blogs'
 import { projects } from './data/projects'
+import { topics } from './data/topics'
 import { createSlugFromTitle } from './utils/slugUtils'
 import { loadArticle } from './utils/contentLoader'
 import { convertMarkdownToHtml } from './utils/markdownProcessor'
@@ -24,6 +25,7 @@ import { convertMarkdownToHtml } from './utils/markdownProcessor'
 const routePages: Record<RoutePath, ComponentType> = {
   '/': HomePage,
   '/blog': BlogListingPage,
+  '/blog/topic/:topic': BlogListingPage,
   '/blog/:slug': BlogPost,
   '/project/:slug': ProjectPage,
   '/resume': ResumePage,
@@ -37,6 +39,7 @@ const staticPaths = routePaths.filter(path => !path.includes(':'))
 // Build-time only (scripts/prerender.mjs): renders each route to static HTML so content paints before JavaScript runs.
 const englishRoutes = [
   ...staticPaths,
+  ...topics.map(topic => `/blog/topic/${topic.slug}`),
   ...projects.map(project => `/project/${createSlugFromTitle(project.name)}`),
   ...publishedBlogs.map(post => `/blog/${createSlugFromTitle(post.title)}`),
 ]
