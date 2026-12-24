@@ -20,7 +20,7 @@ const style = `.notebook-header, .opening ~ *, main > * ~ *, .statement, .openin
 .opening { position: relative; display: block; height: 630px; padding: 34px; }
 .poster { width: 1132px; height: 562px; }
 .opening h1 { position: absolute; left: ${34 + 3 * p}px; bottom: ${34 + 3 * s + a + f}px; margin: 0 0 -.02em -.06em; font-size: 107px; white-space: nowrap; }
-html[dir='rtl'] .opening h1 { left: auto; right: 34px; margin-bottom: .15em; font-size: 96px; }
+html[dir='rtl'] .opening h1 { left: auto; right: 34px; margin-bottom: .24em; font-size: 96px; }
 .opening-role { position: absolute; left: 34px; bottom: 34px; width: 20ch; font-size: 32px; line-height: 1.3; }
 html[dir='rtl'] .opening-role { left: auto; right: 34px; }
 .opening::after { position: absolute; right: 34px; bottom: 34px; content: '1saif.me'; font: 500 32px/1.3 var(--font-text); }

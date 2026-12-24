@@ -24,6 +24,9 @@
 /contact /#contact 301
 /projects /#work 301
 
+# The portrait's old name, which search engines and feed readers know.
+/sj_image.jpeg /saif-aljanahi.jpg 301
+
 # Paths that browsers and feed readers try on their own.
 /favicon.ico /favicon.png 301
 /feed.xml /rss.xml 301

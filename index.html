@@ -112,7 +112,7 @@ html { font-size: clamp(100%, 75% + .25vw, 112.5%); background: var(--nb-bg); sc
 html[dir='rtl'] .notebook-desktop-nav a::after { transform-origin: right; }
 .notebook-desktop-nav a:is(:hover, .is-active)::after { transform: scaleX(1); }
 .notebook-header-actions { display: flex; align-items: center; gap: 4px; margin-inline-end: -12px; }
-.notebook-icon-button, .notebook-quiet-button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; color: var(--nb-ink); background: transparent; font-size: 1rem; font-weight: 500; transition: color .15s var(--ease), background-color .15s var(--ease); }
+.notebook-icon-button, .notebook-quiet-button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; color: var(--nb-ink); background: transparent; font-size: 1rem; font-weight: 500; text-decoration: none; transition: color .15s var(--ease), background-color .15s var(--ease); }
 .notebook-quiet-button[lang='ar'] { font-family: 'Vazirmatn Label', 'Vazirmatn Fallback', Tahoma, sans-serif; font-weight: 400; }
 .notebook-icon-button:hover, .notebook-quiet-button:hover { color: var(--nb-bg); background: var(--nb-ink); }
 .theme-when-light, .theme-when-dark { display: inline-flex; align-items: center; gap: 12px; }

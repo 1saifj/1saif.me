@@ -245,7 +245,7 @@ function generateJSONFeed(posts) {
       {
         name: SITE_NAME,
         url: SITE_URL,
-        avatar: `${SITE_URL}/sj_image.jpeg`
+        avatar: `${SITE_URL}/saif-aljanahi.jpg`
       }
     ],
     items: posts.map(post => ({

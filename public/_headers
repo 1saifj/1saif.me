@@ -39,7 +39,7 @@ https://1saif-me.pages.dev/*
 /sj.png
   Cache-Control: public, max-age=604800
 
-/sj_image.jpeg
+/saif-aljanahi.jpg
   Cache-Control: public, max-age=604800
 
 # Service worker kill switch: always revalidate so old installs pick it up.

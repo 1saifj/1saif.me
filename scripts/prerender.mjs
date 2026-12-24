@@ -130,9 +130,9 @@ const unlike = [...listed].filter(url => !canonical.has(url)).concat([...canonic
 if (unlike.length > 0) throw new Error(`the sitemap and the canonical addresses differ: ${unlike.join(' ')}`)
 
 // Unknown paths get a real 404 page. Pages serves the nearest 404.html, so /ar/... gets the Arabic one.
-await fs.writeFile(path.join(dist, '404.html'), page('/__missing__'))
+await fs.writeFile(path.join(dist, '404.html'), page('/404'))
 
-await fs.writeFile(path.join(dist, 'ar', '404.html'), page('/ar/__missing__'))
+await fs.writeFile(path.join(dist, 'ar', '404.html'), page('/ar/404'))
 
 // AI assistants cite what they can read cleanly: each post as plain markdown at /blog/<slug>.md, and an
 // llms.txt index (llmstxt.org) that points at them.
