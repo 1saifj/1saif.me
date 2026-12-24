@@ -89,6 +89,7 @@ interface PostComment {
   body: string
   createdAt: number
   editedAt: number | null
+  replyTo: number | null
   author: Author
 }
 
@@ -97,6 +98,7 @@ interface CommentRow {
   body: string
   createdAt: number
   editedAt: number | null
+  replyTo: number | null
   userId: number
   login: string
   name: string | null
@@ -128,6 +130,10 @@ interface Session extends Author {
 // The JSON bodies as the browser sends them. Every field is coerced and checked before use.
 interface LikeBody {
   language?: string
+}
+
+interface ModerationBody {
+  action?: string
 }
 
 interface Beacon {
@@ -205,6 +211,23 @@ const DAY_MS = 86_400_000
 // Each edit mails Saif, so one comment takes at most this many edits.
 const MAX_EDITS = 10
 
+// The newest comments of the whole site in the owner's report, each cut to this many characters.
+const LATEST_COMMENTS = 20
+
+const LATEST_LENGTH = 280
+
+// The author of comment ?1 on post ?2. ?3 is the owner, whose own comments and account stay out of reach.
+const ITS_AUTHOR = '(SELECT user_id FROM comments WHERE id = ?1 AND slug = ?2 AND user_id != ?3)'
+
+// What the owner does with a comment of someone else. Hiding keeps the text; a comment that its author deleted has
+// none, so it cannot come back.
+const MODERATION = new Map([
+  ['hide', ['UPDATE comments SET hidden = 1 WHERE id = ?1 AND slug = ?2 AND user_id != ?3']],
+  ['show', ["UPDATE comments SET hidden = 0 WHERE id = ?1 AND slug = ?2 AND user_id != ?3 AND body != ''"]],
+  ['block', [`UPDATE users SET blocked = 1 WHERE github_id = ${ITS_AUTHOR}`, `DELETE FROM likes WHERE user_id = ${ITS_AUTHOR}`]],
+  ['unblock', [`UPDATE users SET blocked = 0 WHERE github_id = ${ITS_AUTHOR}`]],
+])
+
 // Control characters, except tab and line breaks, which a message may hold.
 // eslint-disable-next-line no-control-regex -- matching control characters is the point.
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
@@ -281,7 +304,7 @@ async function readPost(slug: string, env: Env, ctx: Context): Promise<Response>
   // A blocked user's comments drop out here, so one flag hides all of them.
   const [stats, comments] = await db.batch<PostRow>([
     db.prepare('SELECT likes FROM post_stats WHERE slug = ?').bind(slug),
-    db.prepare(`SELECT c.id, c.body, c.created_at AS createdAt, c.edited_at AS editedAt, u.github_id AS userId, u.login, u.name
+    db.prepare(`SELECT c.id, c.body, c.created_at AS createdAt, c.edited_at AS editedAt, c.reply_to AS replyTo, u.github_id AS userId, u.login, u.name
       FROM comments c JOIN users u ON u.github_id = c.user_id
       WHERE c.slug = ? AND c.hidden = 0 AND u.blocked = 0 ORDER BY c.created_at DESC LIMIT ?`).bind(slug, MAX_COMMENTS),
   ])
@@ -291,6 +314,7 @@ async function readPost(slug: string, env: Env, ctx: Context): Promise<Response>
     body: row.body,
     createdAt: row.createdAt,
     editedAt: row.editedAt,
+    replyTo: row.replyTo,
     author: { id: row.userId, login: row.login, name: row.name },
   }))
 
@@ -393,18 +417,22 @@ async function comment(request: Request, slug: string, env: Env, ctx: Context, i
   if (message.length === 0 || message.length > MAX_MESSAGE || CONTROL_CHARACTERS.test(message)) return reject(400, 'invalid', 'invalid')
 
   const now = Date.now()
+  const parent = Number(form.get('replyTo'))
 
   // Both statements read the user row, so a blocked user gets no row back and nothing is saved. An edit matches only
   // the author's own visible comment, and keeps its place and date. 'hidden IN (0, 1)' lets comments_by_post
   // (slug, hidden, created_at) find the day's rows, so D1 reads only those. An edit adds no row, so it skips that cap.
+  // A reply joins the thread of a comment that shows on this post; without one it starts its own, so its text is kept.
   const row = await (id
     ? env.DB.prepare(`UPDATE comments SET body = ?, edited_at = ?, edits = edits + 1 WHERE id = ? AND slug = ? AND user_id = ? AND hidden = 0 AND edits < ?
-        AND EXISTS (SELECT 1 FROM users WHERE github_id = ? AND blocked = 0) RETURNING id, created_at AS createdAt`)
+        AND EXISTS (SELECT 1 FROM users WHERE github_id = ? AND blocked = 0) RETURNING id, created_at AS createdAt, reply_to AS replyTo`)
       .bind(message, now, id, slug, session.id, MAX_EDITS, session.id)
-    : env.DB.prepare(`INSERT INTO comments (slug, user_id, body, created_at) SELECT ?, github_id, ?, ? FROM users WHERE github_id = ? AND blocked = 0
-        AND (SELECT COUNT(*) FROM comments WHERE slug = ? AND hidden IN (0, 1) AND created_at > ? AND user_id = ?) < ? RETURNING id, created_at AS createdAt`)
-      .bind(slug, message, now, session.id, slug, now - DAY_MS, session.id, DAILY_COMMENTS)
-  ).first<{ id: number; createdAt: number }>()
+    : env.DB.prepare(`INSERT INTO comments (slug, user_id, body, created_at, reply_to) SELECT ?, github_id, ?, ?,
+        (SELECT COALESCE(p.reply_to, p.id) FROM comments p JOIN users a ON a.github_id = p.user_id WHERE p.id = ? AND p.slug = ? AND p.hidden = 0 AND a.blocked = 0)
+        FROM users WHERE github_id = ? AND blocked = 0
+        AND (SELECT COUNT(*) FROM comments WHERE slug = ? AND hidden IN (0, 1) AND created_at > ? AND user_id = ?) < ? RETURNING id, created_at AS createdAt, reply_to AS replyTo`)
+      .bind(slug, message, now, Number.isSafeInteger(parent) ? parent : null, slug, session.id, slug, now - DAY_MS, session.id, DAILY_COMMENTS)
+  ).first<{ id: number; createdAt: number; replyTo: number | null }>()
 
   if (!row) {
     // Why nothing was saved: a blocked account, the daily cap, the edit cap, or no visible comment of this author.
@@ -424,21 +452,47 @@ async function comment(request: Request, slug: string, env: Env, ctx: Context, i
 
   const author: Author = { id: session.id, login: session.login, name: session.name }
 
-  // The comment is saved and shown at once; a failed email must not fail the request.
-  ctx.waitUntil(env.EMAIL.send({
+  // The comment is saved and shown at once; a failed email must not fail the request. Saif gets none for his own.
+  if (String(author.id) !== env.OWNER_GITHUB_ID) ctx.waitUntil(env.EMAIL.send({
     // The runtime requires a recipient; the binding allows only this one.
     to: 'saifalialjanahi@gmail.com',
     from: { email: 'hello@1saif.me', name: '1saif.me comments' },
     // An edit is mailed too, so a comment cannot change after Saif has read it.
     subject: `${id ? 'Edited' : 'New'} comment on ${slug}`,
-    // The commands come first, so text in the comment cannot pass for one of them.
-    text: `To hide this comment:\nnpx wrangler d1 execute 1saif-reactions --remote --command "UPDATE comments SET hidden = 1 WHERE id = ${row.id}"\n\nTo hide every comment of @${author.login}, remove their likes, and refuse new ones:\nnpx wrangler d1 execute 1saif-reactions --remote --command "UPDATE users SET blocked = 1 WHERE github_id = ${author.id}; DELETE FROM likes WHERE user_id = ${author.id}"\n\n--\n${author.name ?? author.login} (https://github.com/${author.login}) ${id ? 'edited their comment' : 'wrote'} on ${SITE_ORIGIN}/blog/${slug}:\n\n${message}`,
+    // The address comes first, so a link in the comment cannot pass for it.
+    text: `Answer it, hide it or block its author:\n${SITE_ORIGIN}/blog/${slug}#comment-${row.id}\n\n--\n${author.name ?? author.login} (https://github.com/${author.login}) ${id ? 'edited their comment' : 'wrote'}:\n\n${message}`,
   }).catch(error => {
     // Log the code only: the subject and text hold visitor data.
     console.error('send failed', error instanceof Error && 'code' in error ? error.code : 'no code')
   }))
 
-  return reply(id ? 200 : 201, { id: row.id, body: message, createdAt: row.createdAt, editedAt: id ? now : null, author } satisfies PostComment)
+  return reply(id ? 200 : 201, { id: row.id, body: message, createdAt: row.createdAt, editedAt: id ? now : null, replyTo: row.replyTo, author } satisfies PostComment)
+}
+
+// Only the owner; anyone else learns that nothing is here, as in insights.
+async function moderate(request: Request, slug: string, id: number, env: Env): Promise<Response> {
+  if (!(await isOwner(request, env))) return fail(404, 'route')
+
+  let parsed: ModerationBody
+
+  try {
+    parsed = JSON.parse(await request.text()) ?? {}
+  } catch {
+    return fail(400, 'invalid')
+  }
+
+  const statements = MODERATION.get(String(parsed.action))
+
+  if (!statements) return fail(400, 'invalid')
+
+  const [changed] = await env.DB.batch(statements.map(sql => env.DB.prepare(sql).bind(id, slug, Number(env.OWNER_GITHUB_ID))))
+
+  if (changed.meta.changes === 0) return fail(404, 'comment')
+
+  // The author's comments on other posts follow when the edge drops their copies, within 30 seconds.
+  await forget(slug)
+
+  return reply(200, { id })
 }
 
 // The author deletes the comment's text for good; nobody else can, so the row's user_id must match the session.
@@ -937,11 +991,14 @@ async function insights(request: Request, env: Env, url: URL): Promise<Response>
     query('SELECT slug, COUNT(*) AS count FROM comments WHERE created_at >= ? AND hidden = 0 GROUP BY slug', since),
     perDay('likes'),
     perDay('comments', ' AND hidden = 0'),
+    // In the order of the primary key, so it stops after the rows it needs. A comment its author deleted has no text.
+    query(`SELECT c.id, c.slug, substr(c.body, 1, ${LATEST_LENGTH}) AS body, c.created_at AS createdAt, c.hidden, c.reply_to AS replyTo, u.github_id AS userId, u.login, u.name, u.blocked
+      FROM comments c JOIN users u ON u.github_id = c.user_id WHERE c.body != '' ORDER BY c.id DESC LIMIT ?`, LATEST_COMMENTS),
   ])
 
   // The first recorded day, from the primary key: one row. A period before it has nothing to compare with.
   const [results, first] = await Promise.all([batch, env.DB.prepare('SELECT MIN(day) AS day FROM views').first<{ day: string | null }>()])
-  const [daily, pages, acquisition, audience, hours, speeds, problems, quiet, likes, comments, likesDaily, commentsDaily] = results
+  const [daily, pages, acquisition, audience, hours, speeds, problems, quiet, likes, comments, likesDaily, commentsDaily, latest] = results
 
   return reply(200, {
     from,
@@ -961,6 +1018,7 @@ async function insights(request: Request, env: Env, url: URL): Promise<Response>
     comments: comments.results,
     likesDaily: likesDaily.results,
     commentsDaily: commentsDaily.results,
+    latest: latest.results,
   })
 }
 
@@ -980,7 +1038,7 @@ export default {
 
     if (!isCollect && ((commentId && action !== 'comments') || !(await isPost(slug)))) return fail(404, 'post')
 
-    const methods = isCollect ? ['POST'] : action === 'comments' ? commentId ? ['PATCH', 'DELETE'] : ['POST'] : action === 'like' ? ['GET', 'PUT', 'DELETE'] : ['GET']
+    const methods = isCollect ? ['POST'] : action === 'comments' ? commentId ? ['PATCH', 'PUT', 'DELETE'] : ['POST'] : action === 'like' ? ['GET', 'PUT', 'DELETE'] : ['GET']
 
     if (!methods.includes(request.method)) return fail(405, 'method')
 
@@ -997,6 +1055,8 @@ export default {
     if (!length || length > (action === 'comments' ? MAX_COMMENT_BYTES : MAX_SMALL_BYTES)) return fail(413, 'size')
 
     if (isCollect) return collect(request, env, ctx, ip)
+
+    if (commentId && request.method === 'PUT') return moderate(request, slug, Number(commentId), env)
 
     return action === 'like' ? like(request, slug, env) : comment(request, slug, env, ctx, commentId ? Number(commentId) : undefined)
   },
