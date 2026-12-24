@@ -5,7 +5,7 @@ import { Routes, Route } from 'react-router-dom'
 import { HelmetProvider, type HelmetServerState } from 'react-helmet-async'
 import { isArabicPath, LanguageProvider } from './i18n/language'
 import { SkipLink } from './components/SkipLink'
-import { routePaths, type RoutePath } from './routes'
+import { matchRoute, routePaths, type RoutePath } from './routes'
 import { HomePage } from './pages/HomePage'
 import { BlogListingPage } from './pages/BlogListingPage'
 import { BlogPost, prerenderedArticles } from './pages/BlogPost'
@@ -91,5 +91,8 @@ export function render(url: string) {
   const helmet = helmetContext.helmet
   const head = helmet ? [helmet.title, helmet.meta, helmet.link, helmet.script].map(part => part.toString()).join('\n') : ''
 
-  return { html, head, arabic }
+  const route = matchRoute(url.replace(/^\/ar(?=\/|$)/, '') || '/')
+
+  // The page's name is also its file name in src/pages, which is how the prerender finds the files it needs.
+  return { html, head, arabic, page: (route ? routePages[route] : NotFoundPage).name }
 }

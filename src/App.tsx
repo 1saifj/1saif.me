@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, type ComponentType } from 'react'
 import { BrowserRouter as Router, Routes, Route, useHref, useLocation, useNavigate } from 'react-router-dom'
-import { HomePage } from './pages/HomePage'
 import { SkipLink } from './components/SkipLink'
 import { isArabicPath, LanguageProvider } from './i18n/language'
 import { publishedBlogs } from './data/blogs'
@@ -10,12 +9,11 @@ import { createSlugFromTitle } from './utils/slugUtils'
 
 type PageComponent = ComponentType & { preload: () => Promise<void> }
 
-// Each page chunk also waits for the route stylesheet, so a page never paints unstyled.
 // Once loaded, a page renders directly instead of suspending: main.tsx loads the current route
 // before mounting, so the prerendered HTML is never swapped for the loading fallback.
 const page = <M,>(load: () => Promise<M>, pick: (module: M) => ComponentType): PageComponent => {
   let Loaded: ComponentType | undefined
-  const loadComponent = () => Promise.all([import('./index.css'), load()]).then(([, module]) => (Loaded = pick(module)))
+  const loadComponent = () => load().then(module => (Loaded = pick(module)))
   const Lazy = lazy(() => loadComponent().then(Component => ({ default: Component })))
   const preload = (): Promise<void> => loadComponent().then(() => undefined)
   const Page = () => (Loaded ? <Loaded /> : <Lazy />)
@@ -23,26 +21,29 @@ const page = <M,>(load: () => Promise<M>, pick: (module: M) => ComponentType): P
   return Object.assign(Page, { preload })
 }
 
-const BlogPost = page(() => import('./pages/BlogPost'), m => m.BlogPost)
+// An inner page also waits for the route stylesheet, so it never paints unstyled. The home page needs only the
+// styles in index.html.
+const innerPage = <M,>(load: () => Promise<M>, pick: (module: M) => ComponentType) => page(() => Promise.all([load(), import('./index.css')]).then(([module]) => module), pick)
 
-const BlogListingPage = page(() => import('./pages/BlogListingPage'), m => m.BlogListingPage)
+const HomePage = page(() => import('./pages/HomePage'), m => m.HomePage)
 
-const ProjectPage = page(() => import('./pages/ProjectPage'), m => m.ProjectPage)
+const BlogPost = innerPage(() => import('./pages/BlogPost'), m => m.BlogPost)
 
-const ResumePage = page(() => import('./pages/ResumePage'), m => m.ResumePage)
+const BlogListingPage = innerPage(() => import('./pages/BlogListingPage'), m => m.BlogListingPage)
 
-const PrivacyPolicyPage = page(() => import('./pages/PrivacyPolicyPage'), m => m.PrivacyPolicyPage)
+const ProjectPage = innerPage(() => import('./pages/ProjectPage'), m => m.ProjectPage)
 
-const InsightsPage = page(() => import('./pages/InsightsPage'), m => m.InsightsPage)
+const ResumePage = innerPage(() => import('./pages/ResumePage'), m => m.ResumePage)
 
-const NotFoundPage = page(() => import('./pages/NotFoundPage'), m => m.NotFoundPage)
+const PrivacyPolicyPage = innerPage(() => import('./pages/PrivacyPolicyPage'), m => m.PrivacyPolicyPage)
 
-// Home ships in the main bundle, so its preload is already done; the wrapper keeps the table one shape.
-const Home = Object.assign(() => <HomePage />, { preload: () => Promise.resolve() })
+const InsightsPage = innerPage(() => import('./pages/InsightsPage'), m => m.InsightsPage)
+
+const NotFoundPage = innerPage(() => import('./pages/NotFoundPage'), m => m.NotFoundPage)
 
 // One entry per route path: <Routes> and the preload read the same table, and a missing page is a type error.
 const routePages: Record<RoutePath, PageComponent> = {
-  '/': Home,
+  '/': HomePage,
   '/blog': BlogListingPage,
   '/blog/topic/:topic': BlogListingPage,
   '/blog/:slug': BlogPost,

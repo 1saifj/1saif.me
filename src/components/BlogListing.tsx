@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { SiteHeader } from './SiteHeader'
 import { PageHead } from './PageHead'
@@ -36,12 +36,19 @@ const copy = {
 export const BlogListing: React.FC<{ topic?: Topic }> = ({ topic }) => {
   const [searchParams, setSearchParams] = useSearchParams()
   const [mounted, setMounted] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
   const { language } = useLanguage()
   const t = copy[language]
 
   // The prerendered HTML holds no query string, so the first client render must show every post.
   // The search text from the URL takes over after mount, which keeps React from reporting a hydration mismatch.
-  useEffect(() => setMounted(true), [])
+  // Text typed before the app started is in the field only, and the next render would clear it.
+  useEffect(() => {
+    if (field.current?.value) setSearchParams({ q: field.current.value }, { replace: true })
+    setMounted(true)
+  // Once, on mount: setSearchParams changes with every search.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const query = mounted ? searchParams.get('q') ?? '' : ''
 
@@ -73,7 +80,7 @@ export const BlogListing: React.FC<{ topic?: Topic }> = ({ topic }) => {
           <div className="plain-search">
             <label className="sr-only" htmlFor="post-search">{t.search}</label>
             <InterfaceIcon name="search" />
-            <input id="post-search" value={query} onChange={event => changeQuery(event.target.value)} placeholder={t.placeholder} type="search" autoComplete="off" />
+            <input ref={field} id="post-search" value={query} onChange={event => changeQuery(event.target.value)} placeholder={t.placeholder} type="search" autoComplete="off" />
           </div>
           <nav className="plain-tags" aria-label={t.topics}>
             <Link to="/blog" aria-current={topic ? undefined : 'page'}>{t.all}</Link>

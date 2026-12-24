@@ -335,7 +335,7 @@ export const ContactForm: React.FC<{ language: Language }> = ({ language }) => {
   const tone = status === 'sent' ? 'ok' : waiting ? undefined : 'error'
 
   return (
-    <form ref={formRef} className="contact-form" onSubmit={submit} onFocus={startTurnstile} noValidate>
+    <form ref={formRef} className="contact-form" method="post" onSubmit={submit} onFocus={startTurnstile} noValidate>
       {status === 'sent' ? (
         <div ref={sentRef} className="contact-form-sent" role="status" tabIndex={-1}>
           <h3>{t.sentTitle}</h3>

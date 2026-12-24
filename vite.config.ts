@@ -12,12 +12,18 @@ export default defineConfig(({ isSsrBuild }) => ({
   // Plain CSS, no PostCSS plugins. Explicit, so Vite never picks up a postcss.config from a parent folder.
   css: { postcss: {} },
   build: {
+    // scripts/prerender.mjs reads which files each page needs from the manifest, then deletes it.
+    manifest: !isSsrBuild,
     rollupOptions: {
       output: {
         // Client only: the prerender (SSR) build keeps dependencies external.
         manualChunks: isSsrBuild ? undefined : {
           vendor: ['react', 'react-dom'],
           router: ['react-router-dom'],
+          // The small parts that nearly every page uses: one file instead of nine.
+          shared: ['./src/components/SEOHead.tsx', './src/components/SiteHeader.tsx', './src/components/SiteFooter.tsx', './src/components/PageHead.tsx', './src/components/PostRow.tsx', './src/components/StructuredData.tsx', './src/i18n/dates.ts', './src/utils/searchText.ts'],
+          // The work itself, for the home, résumé and project pages.
+          work: ['./src/data/experience.ts', './src/data/projects.ts', './src/data/projectFigures.ts'],
         },
         // Optimize for Cloudflare Pages CDN
         assetFileNames: (assetInfo) => {

@@ -42,8 +42,8 @@ const base = template
   .replace(/\s*<meta (name|property)="(description|title|keywords|og:[^"]+|twitter:[^"]+)"[^>]*>/g, '')
 
 // Inner pages carry the route stylesheet inline: a linked one blocks the first paint, at times for over
-// a second. The home page keeps its inline styles only. Once the app starts after load, Vite's loader
-// also links the file; it holds the same rules, so nothing on screen changes.
+// a second. The home page keeps its inline styles only. Once the app starts, Vite's loader also links the
+// file; it holds the same rules, so nothing on screen changes.
 const css = (await fs.readdir(path.join(dist, 'assets'))).find(name => /^index-.*\.css$/.test(name))
 
 if (!css) throw new Error('route stylesheet assets/index-*.css not found')
@@ -54,16 +54,35 @@ if (cssText.includes('</style')) throw new Error(`${css} cannot be inlined: it c
 
 const stylesheet = `<style>${cssText}</style>`
 
-// Every page is prerendered, so the app only adds interactivity and can start once the page has
-// loaded and its first frame is on screen. Earlier, it competes with the HTML, the fonts and that frame.
-const entry = template.match(/<script type="module" crossorigin src="([^"]+)"><\/script>/)?.[1]
+const manifestFolder = path.join(dist, '.vite')
 
-if (!entry) throw new Error('app entry script not found in index.html')
+const manifest = JSON.parse(await fs.readFile(path.join(manifestFolder, 'manifest.json'), 'utf8'))
 
-const startAfterLoad = `<script>(function(){function start(){var s=document.createElement('script');s.type='module';s.src='${entry}';document.head.appendChild(s)}function soon(){requestAnimationFrame(function(){setTimeout(start)})}document.readyState==='complete'?soon():addEventListener('load',soon)})()</script>`
+await fs.rm(manifestFolder, { recursive: true })
+
+// A chunk and every chunk it imports.
+const filesOf = (key, found = new Set()) => {
+  if (!manifest[key]) throw new Error(`${key} is not in the Vite manifest`)
+
+  if (!found.has(manifest[key].file)) {
+    found.add(manifest[key].file)
+    manifest[key].imports?.forEach(imported => filesOf(imported, found))
+  }
+
+  return found
+}
+
+const entry = manifest['index.html'].file
+
+const startSource = await fs.readFile(path.join(root, 'scripts/start-app.js'), 'utf8')
+
+const { code: startScript } = await transformWithEsbuild(startSource.replace('APP_ENTRY', `/${entry}`), 'start-app.js', { minify: true, format: 'iife', sourcemap: false })
+
+if (!startScript.includes(entry)) throw new Error('scripts/start-app.js does not load the app')
 
 const page = (url) => {
-  const { html: markup, head, arabic } = render(url)
+  const { html: markup, head, arabic, page: name } = render(url)
+  const files = [...filesOf(`src/pages/${name}.tsx`)].filter(file => file !== entry)
   const home = url === '/' || url === '/ar'
   const html = home ? markup.replace(`/assets/${portraitFile}`, portrait) : markup
 
@@ -71,10 +90,10 @@ const page = (url) => {
 
   return base
     .replace('<html lang="en"', arabic ? '<html lang="ar" dir="rtl"' : '<html lang="en"')
-    .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, startAfterLoad)
+    .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, () => `<script>${startScript.trim()}</script>`)
     .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
     .replace('</head>', () => `${head}\n${home ? '' : stylesheet}\n</head>`)
-    .replace('<div id="root"></div>', `<div id="root" data-route="${url}">${html}</div>`)
+    .replace('<div id="root"></div>', () => `<div id="root" data-route="${url}" data-files="${(home ? files : [...files, `assets/${css}`]).map(encodeURI).join(' ')}">${html}</div>`)
 }
 
 for (const url of routes) {
