@@ -6,6 +6,7 @@ export function toggleTheme() {
   const apply = () => {
     root.classList.remove('light', 'dark')
     root.classList.add(next)
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = next === 'dark' ? '#0b0b0c' : '#ffffff'
   }
 
   // The page fades from one palette to the other.
