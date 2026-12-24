@@ -3,8 +3,8 @@ import type { projects } from '../data/projects'
 import { pick, useLanguage } from '../i18n/language'
 import { RelaySteps } from './RelaySteps'
 
-/** What a project looks like: its public site as it is now, or the commands of RelayRook. The other projects have neither.
-    workers/live takes the pictures again all day; public/live holds a copy of each. */
+/** What a project looks like: its public site, or the commands of RelayRook. The other projects have neither.
+    workers/live takes the pictures again every week; public/live holds a copy of each. */
 export const ProjectPicture: React.FC<{ project: (typeof projects)[number]; first?: boolean }> = ({ project, first }) => {
   const { language } = useLanguage()
 

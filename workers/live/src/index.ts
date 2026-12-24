@@ -1,4 +1,4 @@
-// Pictures of the public sites on the project pages, taken again all day, so a project shows its site as it is now.
+// Pictures of the public sites on the project pages, taken again every week.
 
 interface ScreenshotOptions {
   url: string
@@ -20,7 +20,8 @@ interface Taken {
 }
 
 interface Pictures {
-  put(name: string, picture: ArrayBuffer, options: { metadata: Taken }): Promise<void>
+  put(name: string, picture: ArrayBuffer | string, options: { metadata?: Taken; expirationTtl?: number }): Promise<void>
+  get(name: string): Promise<string | null>
   getWithMetadata(name: string, type: 'arrayBuffer'): Promise<{ value: ArrayBuffer | null; metadata: Taken | null }>
 }
 
@@ -42,12 +43,15 @@ const sites = [
 ]
 
 export const shots = sites.flatMap(({ name, url, ready, tall }) => (['en', 'ar'] as const).flatMap(language => [
-  { file: `${name}-${language}.webp`, url: url[language], language, ready, viewport: { width: 1280, height: 720, deviceScaleFactor: 1.5 }, tall },
-  { file: `${name}-${language}-phone.webp`, url: url[language], language, ready, viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, tall: 1150 },
+  { site: name, file: `${name}-${language}.webp`, url: url[language], language, ready, viewport: { width: 1280, height: 720, deviceScaleFactor: 1.5 }, tall },
+  { site: name, file: `${name}-${language}-phone.webp`, url: url[language], language, ready, viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, tall: 1150 },
 ]))
 
-// The cron in wrangler.jsonc.
+// The step of the cron in wrangler.jsonc: eight runs every Monday, one for each picture.
 const EVERY = 15 * 60 * 1000
+
+// How long a site that is down is left alone, in seconds.
+const REST = 60 * 24 * 60 * 60
 
 // An empty page is about 5 KB.
 const MIN_BYTES = 20_000
@@ -63,14 +67,17 @@ export default {
     if (!value || !metadata) return fetch(request)
 
     const etag = `"${metadata.at}"`
-    const headers = { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=600', 'X-Content-Type-Options': 'nosniff', ETag: etag, 'Last-Modified': new Date(metadata.at).toUTCString() }
+    const headers = { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', ETag: etag, 'Last-Modified': new Date(metadata.at).toUTCString() }
 
     return request.headers.get('If-None-Match')?.includes(etag) ? new Response(null, { status: 304, headers }) : new Response(value, { headers })
   },
 
   // One picture a run: the Free plan allows one every 10 seconds, and 10 browser minutes a day.
   async scheduled({ scheduledTime }: { scheduledTime: number }, env: Env): Promise<void> {
-    const { file, url, language, ready, viewport, tall } = shots[Math.floor(scheduledTime / EVERY) % shots.length]
+    const { site, file, url, language, ready, viewport, tall } = shots[Math.floor(scheduledTime / EVERY) % shots.length]
+    const down = `down:${site}`
+
+    if (await env.PICTURES.get(down)) return
 
     const response = await env.BROWSER.quickAction('screenshot', {
       url,
@@ -87,9 +94,14 @@ export default {
 
     const picture = await response.arrayBuffer()
 
-    // The last good picture stays, and the run shows as failed in the Worker's cron events.
-    if (!response.ok || picture.byteLength < MIN_BYTES) throw new Error(`${file}: ${response.status}, ${picture.byteLength} bytes`)
+    if (response.ok && picture.byteLength >= MIN_BYTES) return env.PICTURES.put(file, picture, { metadata: { at: scheduledTime } })
 
-    await env.PICTURES.put(file, picture, { metadata: { at: scheduledTime } })
+    // The last good picture stays, and the run shows as failed in the Worker's cron events. Only a site that fails a plain
+    // request too is down; after any other fault the next try is a week later.
+    const isDown = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(20_000) }).then(({ status }) => status >= 500, () => true)
+
+    if (isDown) await env.PICTURES.put(down, new Date(scheduledTime).toISOString(), { expirationTtl: REST })
+
+    throw new Error(`${file}: ${response.status}, ${picture.byteLength} bytes${isDown ? `, ${site} is down` : ''}`)
   },
 }
