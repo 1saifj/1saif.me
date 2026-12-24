@@ -83,7 +83,7 @@ export const ProjectPage: React.FC = () => {
               <p className="page-lede">{description}</p>
               {project.url && <p className="opening-links"><a href={project.url} target="_blank" rel="noreferrer">{project.isPrivate ? t.visit : t.source}</a></p>}
             </div>
-            <ProjectPicture project={project} />
+            <ProjectPicture project={project} first />
             <dl className="facts">
               {glance.map(item => (
                 <div key={item.key}>

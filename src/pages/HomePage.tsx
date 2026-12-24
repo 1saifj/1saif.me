@@ -185,7 +185,7 @@ export const HomePage: React.FC = () => {
             <div className="wrap">
               <h2 id="work-title" className="sr-only">{t.work}</h2>
               <div className="shows">
-                {open.map(project => <article key={project.name} className="show"><ProjectPicture project={project} /><Work project={project} t={t} language={language} /></article>)}
+                {open.map((project, index) => <article key={project.name} className="show"><ProjectPicture project={project} first={index === 0} /><Work project={project} t={t} language={language} /></article>)}
               </div>
               <ul className="index">
                 {others.map(project => <li key={project.name}><Work project={project} t={t} language={language} /></li>)}
