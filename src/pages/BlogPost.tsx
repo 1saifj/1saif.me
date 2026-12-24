@@ -13,10 +13,10 @@ import { formatDay, formatMonth } from '../i18n/dates'
 import { useLanguage } from '../i18n/language'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { SiteFooter } from '../components/SiteFooter'
-import { PageHead } from '../components/PageHead'
 import { NotFoundPage } from './NotFoundPage'
 import { PostToc, postHeadings } from '../components/PostToc'
 import { PostReactions } from '../components/PostReactions'
+import { Title } from '../components/Title'
 
 // Filled by entry-server before prerendering. In the browser, the prerendered body is read back
 // from the page on first render, so the article shows at once instead of a skeleton.
@@ -120,39 +120,46 @@ export const BlogPost: React.FC = () => {
       <div className="reading-progress" aria-hidden="true" />
       <SiteHeader current="blog" />
 
-      <main id="main-content">
+      <main id="main-content" className="post">
         <article>
-          <PageHead>
-            <p className="plain-back"><Link to="/blog">{ar ? '→ كل المقالات' : '← All posts'}</Link></p>
-            <h1 lang={text.lang}>{text.title}</h1>
-            <p className="plain-lede" lang={text.lang}>{text.description}</p>
-            <div className="plain-meta">
+          <header className="post-head">
+            <p className="back-link"><Link to="/blog">{ar ? '→ كل المقالات' : '← All posts'}</Link></p>
+            <Title text={text.title} lang={text.lang} />
+            <p className="page-lede" lang={text.lang}>{text.description}</p>
+            <div className="post-meta">
               <time dateTime={createdDate.toISOString()}>{postDate(createdDate)}</time>
               {updated}
               <span>{readTime(blog, language)}</span>
-              <button type="button" className="plain-button plain-share" aria-live="polite" onClick={() => void share()}>{shareLabel}</button>
+              <button type="button" className="text-button post-share" aria-live="polite" onClick={() => void share()}>{shareLabel}</button>
             </div>
             {ar && <p className="site-translation-note">المقال مكتوب بالإنجليزية، وعنوانه الأصلي: <bdi lang="en">{blog.title}</bdi></p>}
-          </PageHead>
-          <div className="wrap split plain-article-body">
-            <PostToc headings={headings} label={ar ? 'في هذه الصفحة' : 'On this page'} language={language} />
-            {htmlContent ? <div ref={body} className="site-article-content article-content" lang="en" dir="ltr" data-article={slug} dangerouslySetInnerHTML={{ __html: htmlContent }} /> : <ContentSkeleton />}
-          </div>
+          </header>
+          <PostToc headings={headings} label={ar ? 'في هذه الصفحة' : 'On this page'} language={language} />
+          {htmlContent ? <div ref={body} className="site-article-content article-content" lang="en" dir="ltr" data-article={slug} dangerouslySetInnerHTML={{ __html: htmlContent }} /> : <ContentSkeleton />}
+          <span className="article-end" aria-hidden="true" />
         </article>
 
         {/* Keyed by slug so moving to another post starts with that post's likes and comments. */}
         <PostReactions key={slug} slug={slug!} language={language} />
 
-        <section className="wrap split related-posts"><div>
-          <nav className="post-pager" aria-label={ar ? 'مقالات أخرى' : 'More posts'}>{older && pagerLink(older, 'older')}{newer && pagerLink(newer, 'newer')}</nav>
-          {relatedPosts.length > 0 && <><h2 id="related-title">{ar ? 'مقالات ذات صلة' : 'Related posts'}</h2><ul>{relatedPosts.map(post => {
-          const related = postText(post, language)
+        <section className="related-posts">
+          {relatedPosts.length > 0 && (
+            <>
+              <h2 id="related-title">{ar ? 'مقالات ذات صلة' : 'Related posts'}</h2>
+              <ul>
+                {relatedPosts.map(post => {
+                  const related = postText(post, language)
 
-          return <li key={post.title}><Link to={`/blog/${createSlugFromTitle(post.title)}`}><span lang={related.lang} dir={related.lang === 'ar' ? 'rtl' : 'ltr'}>{related.title}</span><time dateTime={new Date(post.createdAt).toISOString()}>{formatMonth(new Date(post.createdAt), language)}</time></Link></li>
-        })}</ul></>}
+                  return <li key={post.title}><Link to={`/blog/${createSlugFromTitle(post.title)}`}><span lang={related.lang} dir={related.lang === 'ar' ? 'rtl' : 'ltr'}>{related.title}</span><time dateTime={new Date(post.createdAt).toISOString()}>{formatMonth(new Date(post.createdAt), language)}</time></Link></li>
+                })}
+              </ul>
+            </>
+          )}
           {postTopics.length > 0 && <p className="post-topics"><span>{ar ? 'المزيد عن' : 'More about'}</span>{postTopics.map(topic => <Link key={topic.slug} to={`/blog/topic/${topic.slug}`}>{topic[language].name}</Link>)}</p>}
-        </div></section>
+        </section>
       </main>
+
+      <nav className="post-pager on-red" data-look="on-red" aria-label={ar ? 'مقالات أخرى' : 'More posts'}>{older && pagerLink(older, 'older')}{newer && pagerLink(newer, 'newer')}</nav>
 
       <SiteFooter />
     </div>

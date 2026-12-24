@@ -5,6 +5,8 @@ import { BreadcrumbStructuredData } from '../components/StructuredData'
 import SEOHead from '../components/SEOHead'
 import { SiteFooter } from '../components/SiteFooter'
 import { PageHead } from '../components/PageHead'
+import { Title } from '../components/Title'
+import { CareerChart } from '../components/CareerChart'
 import { comma, useLanguage } from '../i18n/language'
 import { experience, formatMonth } from '../data/experience'
 
@@ -48,6 +50,7 @@ const copy = {
 export const ResumePage: React.FC = () => {
   const { language } = useLanguage()
   const t = copy[language]
+  const monthOf = (month: string) => <time dateTime={month}>{formatMonth(month, language)}</time>
 
   return (
     <>
@@ -56,42 +59,45 @@ export const ResumePage: React.FC = () => {
       <div className="notebook-shell site-shell">
         <SiteHeader current="resume" />
 
-        <main id="main-content">
+        <main id="main-content" className="resume">
           <PageHead>
-            <h1 className="sign">{t.name}</h1>
-            <p className="plain-lede">{t.lede}</p>
-            <p className="plain-links" aria-label={t.contactLinks}>
+            <Title text={t.name} />
+            <p className="page-lede">{t.lede}</p>
+            <p className="page-links" aria-label={t.contactLinks}>
+              <a href="/cv.html" target="_blank" rel="noreferrer" className="button">{t.downloadCv}</a>
               <a href="mailto:hello@1saif.me" dir="ltr">hello@1saif.me</a>
               <a href="https://www.linkedin.com/in/1saifj/" target="_blank" rel="noreferrer">LinkedIn</a>
               <a href="https://github.com/1saifj" target="_blank" rel="noreferrer">GitHub</a>
-              <a href="/cv.html" target="_blank" rel="noreferrer" className="plain-print-hide">{t.downloadCv}</a>
             </p>
           </PageHead>
 
-          <div className="wrap plain-page">
-            <h2 className="plain-heading">{t.experience}</h2>
+          <section className="wrap resume-jobs" aria-labelledby="jobs-title">
+            <h2 id="jobs-title" className="sr-only">{t.experience}</h2>
+            <div aria-hidden="true"><CareerChart language={language} present={t.present} short /></div>
             {experience.map(item => {
               const text = language === 'ar' ? item.ar : item
 
               return (
-                <article className="split plain-role" key={`${item.company}-${item.role}-${item.start}`}>
-                  <p className="plain-role-period"><time dateTime={item.start}>{formatMonth(item.start, language)}</time> – {item.end ? <time dateTime={item.end}>{formatMonth(item.end, language)}</time> : t.present}</p>
+                <article className={item.end ? 'resume-job is-past' : 'resume-job'} key={`${item.company}-${item.role}-${item.start}`}>
+                  <div className="resume-when">
+                    <p>{monthOf(item.start)} – {item.end ? monthOf(item.end) : t.present}</p>
+                    <p>{text.mode}<br />{text.location}</p>
+                  </div>
                   <div>
                     <h3>{text.role}{comma(language)}{language === 'ar' && item.companyAr ? item.companyAr : item.company}</h3>
-                    <p className="plain-meta">{text.mode} · {text.location}</p>
-                    <p>{text.summary}</p>
-                    {text.highlights.length > 0 && <ul className="plain-list">{text.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}</ul>}
-                    <ul className="plain-stack" aria-label={t.skills}>{item.skills.map(skill => <li key={skill} dir="ltr">{skill}</li>)}</ul>
+                    <p className="resume-summary">{text.summary}</p>
+                    {text.highlights.length > 0 && <ul className="bullets">{text.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}</ul>}
+                    <ul className="skills" aria-label={t.skills}>{item.skills.map(skill => <li key={skill} dir="ltr">{skill}</li>)}</ul>
                   </div>
                 </article>
               )
             })}
+          </section>
 
-            <h2 className="plain-heading">{t.selected}</h2>
-            <ul className="plain-list">
-              {t.work.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}
-            </ul>
-          </div>
+          <section className="wrap resume-work" aria-labelledby="work-title">
+            <h2 id="work-title">{t.selected}</h2>
+            <ul>{t.work.map(([to, label]) => <li key={to}><Link to={to}>{label}</Link></li>)}</ul>
+          </section>
         </main>
 
         <SiteFooter />

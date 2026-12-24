@@ -8,11 +8,9 @@ export function toggleTheme() {
     root.classList.add(next)
   }
 
-  // Night comes down the page and day comes up it (data-sky in index.html), where the browser can and the visitor did not ask for less motion.
-  if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    root.dataset.sky = next
-    void document.startViewTransition(apply).finished.finally(() => delete root.dataset.sky)
-  } else apply()
+  // The page fades from one palette to the other.
+  if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply)
+  else apply()
 
   try {
     localStorage.setItem('theme', next)

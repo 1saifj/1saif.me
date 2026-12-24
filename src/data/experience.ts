@@ -160,6 +160,9 @@ export const experience: Experience[] = [
 
 export const formatMonth = (value: string, language: Language) => formatMonthOf(new Date(`${value}-01T00:00:00+03:00`), language)
 
+/** Months since year 0, so two months can be compared and counted. */
+export const monthIndex = (value: string) => Number(value.slice(0, 4)) * 12 + Number(value.slice(5, 7)) - 1
+
 export type Job = { company: string; companyAr?: string; start: string; end?: string; roles: Experience[] }
 
 // One entry per employer, newest first; roles at the same employer (Al Qaseh had two) stay together.

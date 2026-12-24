@@ -28,14 +28,6 @@ const { code: smallStyles } = await transformWithEsbuild(shellStyles, 'shell.css
 
 const template = built.replace(shellStyles, () => smallStyles)
 
-// The portrait is the largest thing on the home page's first screen. Inside the HTML it paints with the text;
-// as a file it comes a round trip later, about half a second on slow 4G.
-const portraitFile = (await fs.readdir(path.join(dist, 'assets'))).find(name => /^portrait-800-[\w-]{8}\.avif$/.test(name))
-
-if (!portraitFile) throw new Error('no hashed build of the portrait')
-
-const portrait = `data:image/avif;base64,${(await fs.readFile(path.join(dist, 'assets', portraitFile))).toString('base64')}`
-
 // Each page brings its own title and meta through Helmet, so the template's defaults are removed.
 const base = template
   .replace(/<title>[\s\S]*?<\/title>/, '')
@@ -81,12 +73,9 @@ const { code: startScript } = await transformWithEsbuild(startSource.replace('AP
 if (!startScript.includes(entry)) throw new Error('scripts/start-app.js does not load the app')
 
 const page = (url) => {
-  const { html: markup, head, arabic, page: name } = render(url)
+  const { html, head, arabic, page: name } = render(url)
   const files = [...filesOf(`src/pages/${name}.tsx`)].filter(file => file !== entry)
   const home = url === '/' || url === '/ar'
-  const html = home ? markup.replace(`/assets/${portraitFile}`, portrait) : markup
-
-  if (home && html === markup) throw new Error(`the portrait is not in the markup of ${url}`)
 
   return base
     .replace('<html lang="en"', arabic ? '<html lang="ar" dir="rtl"' : '<html lang="en"')

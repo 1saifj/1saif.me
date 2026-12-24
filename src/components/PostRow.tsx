@@ -5,9 +5,8 @@ import { postText, readTime } from '../data/blogs'
 import { createSlugFromTitle } from '../utils/slugUtils'
 import { formatDayOfYear, formatMonth } from '../i18n/dates'
 import { useLanguage } from '../i18n/language'
-import { PostThumb } from './PostThumb'
 
-// One post in a list. /blog groups its rows under the year, so there the date is only the day and the month.
+// One post in a list. /blog groups its rows under the year, so there the date is only the day and the month, and the row says what the post is about.
 export const PostRow: React.FC<{ post: BlogPost; underYear?: boolean }> = ({ post, underYear }) => {
   const { language } = useLanguage()
   const text = postText(post, language)
@@ -15,9 +14,9 @@ export const PostRow: React.FC<{ post: BlogPost; underYear?: boolean }> = ({ pos
 
   return (
     <Link to={`/blog/${createSlugFromTitle(post.title)}`} className="notebook-post-row">
-      <div className="notebook-post-meta"><time dateTime={new Date(post.createdAt).toISOString()}>{date}</time><span>{readTime(post, language)}</span></div>
-      <div className="notebook-post-text" lang={text.lang} dir={text.lang === 'ar' ? 'rtl' : 'ltr'}><h3>{text.title}</h3><p>{text.description}</p></div>
-      <PostThumb src={post.featuredImage} />
+      <time className="notebook-post-meta" dateTime={new Date(post.createdAt).toISOString()}>{date}</time>
+      <div className="notebook-post-text" lang={text.lang} dir={text.lang === 'ar' ? 'rtl' : 'ltr'}><h3>{text.title}</h3>{underYear && <p>{text.description}</p>}</div>
+      <span className="notebook-post-meta">{readTime(post, language)}</span>
     </Link>
   )
 }

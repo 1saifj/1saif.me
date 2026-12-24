@@ -4,23 +4,6 @@ import { Project } from '../schemas/projectSchema'
 // Every entry must trace to real commits. Employer work is described by what it does, never by internal names.
 export const projects: Project[] = [
   {
-    "order": 4,
-    "name": "Al Qaseh Financial Services",
-    "description": "Backend engineering on financial software at Al Qaseh, including time as backend team lead.",
-    "language": "go",
-    "wip": false,
-    "isPrivate": true,
-    "sourceType": "company",
-    "role": "Software engineer, backend team lead",
-    "impact": "Go and PostgreSQL services, 2022 to 2025",
-    "ar": {
-      "name": "برمجيات مالية في القاصّة",
-      "description": "هندسة الأنظمة الخلفية لبرمجيات مالية في القاصّة، ومنها فترة في قيادة فريق الأنظمة الخلفية.",
-      "role": "مهندس برمجيات، وقائد فريق الأنظمة الخلفية",
-      "impact": "خدمات بـ Go وPostgreSQL، من 2022 إلى 2025"
-    }
-  },
-  {
     "order": 3,
     "name": "Wusool",
     "description": "Smart campus transport for University of Kufa students and staff: live bus tracking, digital tickets and clear routes, with a Flutter passenger app, a Flutter driver app that scans QR tickets, and a .NET API.",
@@ -31,10 +14,13 @@ export const projects: Project[] = [
     "sourceType": "private",
     "role": "Tech lead and founding engineer",
     "impact": "Took it from the idea and the plan to the product and its launch, inside the University of Kufa technology incubator, and trained its 15-student team",
+    "image": "/projects/wusool.webp",
+    "imageAlt": "The start page of wusool.to, with a phone that shows the way of a bus on a map",
     "ar": {
       "name": "وصول",
-      "description": "نقل جامعي ذكي لطلبة جامعة الكوفة ومنتسبيها: تتبّع مباشر للحافلات، وتذاكر رقمية، ومسارات واضحة، عبر تطبيق Flutter للركّاب، وتطبيق Flutter للسائقين يمسح التذاكر برمز QR، وواجهة برمجية بـ .NET.",
+      "description": "نقل جامعي ذكي لطلبة جامعة الكوفة ومنتسبيها: تتبّع مباشر للحافلات، وتذاكر رقمية، ومسارات واضحة، عبر واجهة برمجية بـ ‎.NET، وتطبيق Flutter للركّاب، وتطبيق Flutter للسائقين يمسح التذاكر برمز QR.",
       "role": "قائد تقني ومهندس مؤسس",
+      "imageAlt": "الصفحة الأولى لموقع wusool.to، وفيها هاتف يعرض مسار حافلة على الخريطة",
       "impact": "أخذته من الفكرة والخطة إلى المنتج والإطلاق، ضمن الحاضنة التكنولوجية في جامعة الكوفة، ودرّبت فريقه المكوّن من 15 طالباً"
     }
   },
@@ -49,10 +35,13 @@ export const projects: Project[] = [
     "sourceType": "company",
     "role": "Main author",
     "impact": "Built and maintained since 2023: Go API, Next.js app, FastAPI QA portal, Sentry, Playwright",
+    "image": "/projects/kufa-grad-tracking.webp",
+    "imageAlt": "The start page of grads.uokufa.edu.iq, with a search for jobs and a graduate in cap and gown",
     "ar": {
       "name": "منصة متابعة خريجي جامعة الكوفة",
       "description": "منصة لمتابعة خريجي جامعة الكوفة وربطهم بفرص العمل: واجهة برمجية بلغة Go تشمل الإشعارات والمحادثة والمهام المجدولة، وتطبيق ويب ثنائي اللغة بـ Next.js، وبوابة لضمان الجودة يستخدمها المختبِرون.",
       "role": "المطوّر الرئيسي",
+      "imageAlt": "الصفحة الأولى لمنصة grads.uokufa.edu.iq، وفيها بحث عن الوظائف وصورة تخرّج بالقبعة والروب",
       "impact": "أبنيها وأصونها منذ 2023: واجهة برمجية بـ Go، وتطبيق Next.js، وبوابة جودة بـ FastAPI، مع Sentry وPlaywright"
     }
   },
@@ -106,6 +95,23 @@ export const projects: Project[] = [
       "description": "دليل لزوّار مدينة النجف: واجهة برمجية بـ NestJS، وتطبيق Flutter، وتطبيق ويب بـ Next.js بالعربية والإنجليزية.",
       "role": "المطوّر الرئيسي",
       "impact": "واجهة برمجية بـ NestJS بتصميم موجَّه بالنطاق (DDD) مع Drizzle وBetter Auth، وتطبيق ويب على Cloudflare"
+    }
+  },
+  {
+    "order": 4,
+    "name": "Al Qaseh Financial Services",
+    "description": "Backend engineering on financial software at Al Qaseh, including time as backend team lead.",
+    "language": "go",
+    "wip": false,
+    "isPrivate": true,
+    "sourceType": "company",
+    "role": "Software engineer, backend team lead",
+    "impact": "Go and PostgreSQL services, 2022 to 2025",
+    "ar": {
+      "name": "برمجيات مالية في القاصّة",
+      "description": "هندسة الأنظمة الخلفية لبرمجيات مالية في القاصّة، ومنها فترة في قيادة فريق الأنظمة الخلفية.",
+      "role": "مهندس برمجيات، وقائد فريق الأنظمة الخلفية",
+      "impact": "خدمات بـ Go وPostgreSQL، من 2022 إلى 2025"
     }
   },
   {

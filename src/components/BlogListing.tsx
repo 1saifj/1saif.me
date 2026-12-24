@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { SiteHeader } from './SiteHeader'
-import { PageHead } from './PageHead'
 import { PostRow } from './PostRow'
+import { Title } from './Title'
 import { InterfaceIcon } from './InterfaceIcon'
 import { SiteFooter } from './SiteFooter'
 import { topicPosts, topics, type Topic } from '../data/topics'
@@ -74,28 +74,29 @@ export const BlogListing: React.FC<{ topic?: Topic }> = ({ topic }) => {
       <SiteHeader current="blog" />
 
       <main id="main-content">
-        <PageHead>
-          <h1 className="sign">{topic ? topic[language].name : t.title}</h1>
-          <p className="plain-lede plain-intro">{topic ? topic[language].intro : t.intro}</p>
-          <div className="plain-search">
-            <label className="sr-only" htmlFor="post-search">{t.search}</label>
-            <InterfaceIcon name="search" />
-            <input ref={field} id="post-search" value={query} onChange={event => changeQuery(event.target.value)} placeholder={t.placeholder} type="search" autoComplete="off" />
+        <div className="wrap list">
+          <header className="page-head">
+            <Title text={topic ? topic[language].name : t.title} />
+            <p className="page-lede">{topic ? topic[language].intro : t.intro}</p>
+          </header>
+          <div className="list-tools">
+            <nav className="topics" aria-label={t.topics}>
+              <Link to="/blog" aria-current={topic ? undefined : 'page'}>{t.all}</Link>
+              {topics.map(item => <Link key={item.slug} to={`/blog/topic/${item.slug}`} aria-current={item === topic ? 'page' : undefined}>{item[language].name}</Link>)}
+            </nav>
+            <div className="list-search">
+              <label className="sr-only" htmlFor="post-search">{t.search}</label>
+              <InterfaceIcon name="search" />
+              <input ref={field} id="post-search" value={query} onChange={event => changeQuery(event.target.value)} placeholder={t.placeholder} type="search" autoComplete="off" />
+            </div>
           </div>
-          <nav className="plain-tags" aria-label={t.topics}>
-            <Link to="/blog" aria-current={topic ? undefined : 'page'}>{t.all}</Link>
-            {topics.map(item => <Link key={item.slug} to={`/blog/topic/${item.slug}`} aria-current={item === topic ? 'page' : undefined}>{item[language].name}</Link>)}
-          </nav>
-        </PageHead>
-
-        <div className="wrap plain-page">
           {years.map(year => <section key={year} className="post-year" aria-labelledby={`posts-${year}`}>
             <h2 id={`posts-${year}`}>{year}</h2>
             <div className="notebook-post-list">
               {posts.filter(post => yearOf(new Date(post.createdAt)) === year).map(post => <PostRow key={post.title} post={post} underYear />)}
             </div>
           </section>)}
-          {!posts.length && <p>{t.empty} <button type="button" className="plain-button" onClick={() => changeQuery('')}>{t.clear}</button></p>}
+          {!posts.length && <p className="list-empty">{t.empty} <button type="button" className="text-button" onClick={() => changeQuery('')}>{t.clear}</button></p>}
         </div>
       </main>
 

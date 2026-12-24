@@ -17,22 +17,15 @@ export const PostToc: React.FC<{ headings: Heading[]; label: string; language: s
   const [active, setActive] = useState('')
 
   useEffect(() => {
-    if (headings.length < tocFrom || !('IntersectionObserver' in window)) return undefined
+    if (headings.length < tocFrom) return undefined
 
-    // A heading counts as current while it is in the top third of the screen, under the sticky header.
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+    // The section being read is the last one whose heading has passed the top third of the screen.
+    const look = () => setActive(headings.filter(({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? innerHeight) < innerHeight / 3).pop()?.id ?? '')
 
-      if (visible) setActive(visible.target.id)
-    }, { rootMargin: '-80px 0px -66% 0px' })
+    look()
+    addEventListener('scroll', look, { passive: true })
 
-    headings.forEach(heading => {
-      const element = document.getElementById(heading.id)
-
-      if (element) observer.observe(element)
-    })
-
-    return () => observer.disconnect()
+    return () => removeEventListener('scroll', look)
   }, [headings])
 
   if (headings.length < tocFrom) return null

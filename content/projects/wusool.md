@@ -8,6 +8,10 @@ wip: true
 isPrivate: true
 sourceType: private
 role: Tech lead and founding engineer
+image: /projects/wusool.webp
+imageAlt: The start page of wusool.to, with a phone that shows the way of a bus on a map
+imageWidth: 1600
+imageHeight: 890
 impact: Took it from the idea and the plan to the product and its launch, inside the University of Kufa technology incubator, and trained its 15-student team
 stack:
   - Flutter

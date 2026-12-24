@@ -12,13 +12,15 @@ The personal site of Saif Aljanahi: work, writing and résumé, in English and A
 ## Look
 
 - Tokens and shared styles are inline in `index.html`, because the first paint must not wait for a stylesheet. Inner pages add `src/index.css`
-- The mark is سيف in square Kufic, drawn from a bitmap in `src/components/KuficMark.tsx`. `public/favicon.svg` is its first letter
+- White, ink and one red. The red is for fills, lines and large type: on white it is too light for small text
+- The mark is سيف in square Kufic: `src/components/KuficMark.tsx` is the small one, and `src/components/KuficSign.tsx` with the `.sign` rules in `index.html` is the poster, made of boxes that take the size of the screen
+- `public/favicon.svg` is the first letter of the mark
 - Noto Kufi Arabic sets Arabic headings, Vazirmatn sets Arabic text and Inter sets English text. Kufam sets the English name and short titles
-- After a change to the name, the portrait or the mark, run `node scripts/og-card.mjs` to redraw the share cards and icons (needs Chrome)
+- The share cards are the first screen of the built home page. After a change to it or to the favicon, run `npm run build && node scripts/og-card.mjs` to redraw the cards and the icons (needs Chrome)
 
 ## Content
 
-- Articles are Markdown files in `content/articles/`, listed in `src/data/blogs.ts`; a new post also needs its thumbnails, made with `npm run thumbs -- <image>` (needs the `cwebp` CLI: `brew install webp`)
+- Articles are Markdown files in `content/articles/`, listed in `src/data/blogs.ts`
 - Case studies are Markdown files in `content/projects/`, with Arabic versions in `content/projects/ar/`
 - Topics are in `src/data/topics.ts`: tags, a name and an intro in both languages. Each has a page at `/blog/topic/<slug>` and needs at least three posts
 - The sitemap and the RSS, Atom and JSON feeds are generated on every build

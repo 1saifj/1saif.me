@@ -62,18 +62,6 @@
     </url>
 
     <url>
-        <loc>https://1saif.me/project/al-qaseh-financial-services</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.7</priority>
-    </url>
-
-    <url>
-        <loc>https://1saif.me/ar/project/al-qaseh-financial-services</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.7</priority>
-    </url>
-
-    <url>
         <loc>https://1saif.me/project/wusool</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
@@ -129,6 +117,18 @@
 
     <url>
         <loc>https://1saif.me/ar/project/najaf-guide</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+
+    <url>
+        <loc>https://1saif.me/project/al-qaseh-financial-services</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+
+    <url>
+        <loc>https://1saif.me/ar/project/al-qaseh-financial-services</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>

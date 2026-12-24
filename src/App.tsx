@@ -107,7 +107,7 @@ const isAppPath = (path: string) => matchRoute(path) !== undefined
 
 // In-site link clicks run in a view transition: the pages cross-fade while the header keeps its own
 // snapshot (view-transition-name in index.html) and stays put. Back/forward and the search dialog
-// are not wrapped, so they keep the data-nav fade below, as does every browser without the API.
+// are not wrapped, so there, and in every browser without the API, the new page is there at once.
 function RouteTransitions() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -118,8 +118,6 @@ function RouteTransitions() {
     // The chunk loads before the transition starts, so a slow network never freezes the old page.
     await preloadRoute(path).catch(() => undefined)
 
-    // The CSS fade and the view transition must never run on the same navigation.
-    delete document.documentElement.dataset.nav
     transitionPath = path
 
     const transition = document.startViewTransition(() => new Promise<void>(resolve => {
@@ -187,8 +185,7 @@ function RouteTransitions() {
   return null
 }
 
-// After an in-site link: start the new page at the top (a #section link scrolls itself),
-// and mark the document so the new page fades in. The first load is never marked.
+// After an in-site link, the new page starts at the top. A #section link scrolls itself.
 function RouteChange() {
   const { pathname, hash } = useLocation()
   const last = useRef(pathname)
@@ -198,15 +195,7 @@ function RouteChange() {
     last.current = pathname
     // The full path, with /ar: the router's pathname drops the basename.
     pageView(window.location.pathname)
-    const transitioned = transitionPath === pathname
-
-    // With a view transition the cross-fade is the effect; the CSS fade must not run on top of it.
-    if (transitioned) {
-      settleRoute(pathname)
-    } else if (!transitionPath) {
-      // No transition in flight either: the CSS fade is the effect for this navigation.
-      document.documentElement.dataset.nav = ''
-    }
+    settleRoute(pathname)
 
     if (!hash) window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, hash])
