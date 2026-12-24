@@ -10,6 +10,13 @@ describe('commentToHtml', () => {
     expect(commentToHtml('Use `a<b && **c**`')).toBe('<p>Use <code>a&lt;b &amp;&amp; **c**</code></p>')
   })
 
+  it('starts a list or a quote without an empty line before it, and ends it at the next text', () => {
+    expect(commentToHtml('Three things:\n- one\n  - two\n* three\nDone')).toBe('<p>Three things:</p><ul><li>one</li><li>two</li><li>three</li></ul><p>Done</p>')
+    expect(commentToHtml('> Is it slow?\nNo.\n> And now?\nStill no.')).toBe('<blockquote><p>Is it slow?</p></blockquote><p>No.</p><blockquote><p>And now?</p></blockquote><p>Still no.</p>')
+    expect(commentToHtml('So:\n3. three\n4. four')).toBe('<p>So:</p><ol start="3"><li>three</li><li>four</li></ol>')
+    expect(commentToHtml('- <b>x</b>\n> <i>y</i>')).toBe('<ul><li>&lt;b&gt;x&lt;/b&gt;</li></ul><blockquote><p>&lt;i&gt;y&lt;/i&gt;</p></blockquote>')
+  })
+
   it('renders a fenced block with the blog code-block markup', () => {
     const html = commentToHtml('Try this:\n\n```go\nfmt.Println("<hi>")\n```\n\nDone')
 
@@ -32,6 +39,7 @@ describe('commentToHtml', () => {
       '<div class="table-container"><table><thead><tr><th>Tool</th><th>Use</th></tr></thead><tbody><tr><td><code>a|b</code></td><td><strong>fast</strong></td></tr></tbody></table></div>',
     )
     expect(commentToHtml('a | b\n---')).toBe('<p>a | b<br>---</p>')
+    expect(commentToHtml('a | b\n- | -\n1 | 2')).toContain('<td>1</td><td>2</td>')
   })
 
   it('keeps a "# " line inside a code block as code', () => {

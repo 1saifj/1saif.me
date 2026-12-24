@@ -91,6 +91,7 @@ const CONTACT_EMAIL = 'hello@1saif.me'
 
 // The projects with a site that is open to everyone show it; the others are an index of names.
 const open = projects.filter(project => project.image)
+
 const others = projects.filter(project => !project.image)
 
 export const HomePage: React.FC = () => {
