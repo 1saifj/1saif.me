@@ -1,0 +1,15 @@
+{
+  // Deployed by hand after a change here (README, Deploys).
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "1saif-live",
+  "main": "src/index.ts",
+  // quickAction needs 2026-03-24 or later.
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "1saif.me/live/*", "zone_name": "1saif.me" }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "browser": { "binding": "BROWSER" },
+  "kv_namespaces": [{ "binding": "PICTURES", "id": "4c5287c5197f4e25bacc6cfd12c7e741" }],
+  // One picture a run (EVERY in src/index.ts).
+  "triggers": { "crons": ["*/15 * * * *"] }
+}
