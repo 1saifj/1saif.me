@@ -1,5 +1,5 @@
 // Prints page views, likes, comments and Core Web Vitals from the Analytics Engine dataset that the
-// reactions Worker writes (README, Insights). Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN
+// reactions Worker writes (README, Activity). Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN
 // (Account Analytics: Read). Each run sends 11 SQL queries; the Free plan allows 10,000 a day.
 //
 //   npm run insights          # last 30 days
