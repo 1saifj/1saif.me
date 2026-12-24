@@ -24,7 +24,7 @@ export const experience: Experience[] = [
     skills: ['TypeScript', 'Go', 'PostgreSQL', 'Google Cloud', 'Pulumi', 'Next.js'],
     ar: {
       location: 'عن بُعد',
-      role: 'قائد هندسة البرمجيات',
+      role: 'مهندس برمجيات رئيسي',
       mode: 'دوام جزئي',
       summary: 'أقود الفريق الهندسي.',
       highlights: [],

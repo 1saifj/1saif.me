@@ -8,7 +8,7 @@ const author = {
   '@id': `${SITE}/#person`,
   name: 'Saif Aljanahi',
   url: SITE,
-  sameAs: ['https://github.com/1saifj', 'https://www.linkedin.com/in/1saifj'],
+  sameAs: ['https://github.com/1saifj', 'https://www.linkedin.com/in/1saifj', 'https://x.com/1saifj', 'https://hashnode.com/@saifaljanahi'],
 }
 
 const site = { '@id': `${SITE}/#website` }
@@ -23,7 +23,7 @@ const JsonLd: React.FC<{ data: object }> = ({ data }) => {
 }
 
 // Home page only: who the site is about, and the site itself.
-export const PersonStructuredData: React.FC<{ arabic: boolean }> = ({ arabic }) => (
+export const PersonStructuredData: React.FC<{ arabic: boolean; description: string; portrait: string }> = ({ arabic, description, portrait }) => (
   <>
   <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebSite', ...site, name: 'Saif Aljanahi', alternateName: ['سيف الجناحي', '1saif.me'], url: `${SITE}/`, inLanguage: ['en', 'ar'], publisher: { '@id': author['@id'] } }} />
   <JsonLd data={{
@@ -32,12 +32,14 @@ export const PersonStructuredData: React.FC<{ arabic: boolean }> = ({ arabic }) 
     url: pageUrl('/', arabic),
     inLanguage: arabic ? 'ar' : 'en',
     isPartOf: site,
+    primaryImageOfPage: `${SITE}${portrait}`,
     mainEntity: {
       ...author,
-      alternateName: ['سيف الجناحي', '1saifj'],
-      jobTitle: 'Lead Software Engineer',
-      description: 'Lead software engineer in Al-Najaf, Iraq. Builds backend platforms, cloud infrastructure and university systems with TypeScript, Go, PostgreSQL and Flutter.',
-      image: `${SITE}/sj_image.jpeg`,
+      name: arabic ? 'سيف الجناحي' : author.name,
+      alternateName: [arabic ? author.name : 'سيف الجناحي', '1saifj'],
+      jobTitle: arabic ? 'مهندس برمجيات رئيسي' : 'Lead Software Engineer',
+      description,
+      image: `${SITE}${portrait}`,
       email: 'hello@1saif.me',
       address: { '@type': 'PostalAddress', addressLocality: 'Al-Najaf', addressCountry: 'IQ' },
       worksFor: [{ '@type': 'Organization', name: 'Salasto' }, { '@type': 'CollegeOrUniversity', name: 'University of Kufa', url: 'https://uokufa.edu.iq' }],
@@ -108,7 +110,7 @@ export const ArticleStructuredData: React.FC<ArticleStructuredDataProps> = ({ ti
     headline: title,
     description,
     // Without a post image, the name card, so every post has the image Google asks for.
-    image: `${SITE}${image ?? (arabic ? '/og-card-ar.jpg?v=4' : '/og-card.jpg?v=4')}`,
+    image: `${SITE}${image ?? (arabic ? '/og-card-ar.jpg?v=5' : '/og-card.jpg?v=4')}`,
     datePublished: publishedDate,
     dateModified: modifiedDate || publishedDate,
     author,

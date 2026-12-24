@@ -88,9 +88,7 @@ function generateSitemap(posts) {
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
         <image:image>
-            <image:loc>${SITE_URL}/sj_image.jpeg</image:loc>
-            <image:title>Saif Aljanahi - Software Engineer</image:title>
-            <image:caption>Professional photo of Saif Aljanahi, Full-Stack Software Engineer</image:caption>
+            <image:loc>${SITE_URL}/saif-aljanahi.jpg</image:loc>
         </image:image>
     </url>
     
@@ -152,8 +150,6 @@ function generateSitemap(posts) {
         <priority>0.8</priority>${imageUrl ? `
         <image:image>
             <image:loc>${escapeXml(imageUrl)}</image:loc>
-            <image:caption>${escapeXml(post.description)}</image:caption>
-            <image:title>${escapeXml(post.title)}</image:title>
         </image:image>` : ''}
     </url>
 `;

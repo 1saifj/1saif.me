@@ -11,8 +11,7 @@ import { SiteFooter } from '../components/SiteFooter'
 import { ContactForm } from '../components/ContactForm'
 import { CareerChart } from '../components/CareerChart'
 // Imported so the build hashes their names and they can be cached for a year.
-import portrait from '../assets/portrait-800.avif'
-import portraitWebp from '../assets/portrait-800.webp'
+import portrait from '../assets/saif-aljanahi.avif'
 import { projects } from '../data/projects'
 import { publishedBlogs } from '../data/blogs'
 import { createSlugFromTitle } from '../utils/slugUtils'
@@ -61,7 +60,7 @@ const copy: Record<Language, Copy> = {
     contact: 'التواصل',
     menuLabel: 'الأقسام',
     name: 'سيف الجناحي',
-    role: 'قائد هندسة برمجيات في النجف، العراق',
+    role: 'مهندس برمجيات رئيسي في النجف، العراق',
     statement: <>بنيتُ <Link to="/project/kufa-grad-tracking-platform">منصة التوظيف</Link> لخريجي جامعة الكوفة. وأقود الفريق الهندسي في Salasto، وهندسة <Link to="/project/wusool">وصول</Link>، تطبيق تتبّع الحافلات المباشر للطلبة والمنتسبين.</>,
     seeWork: 'شاهد الأعمال',
     resume: 'السيرة الذاتية',
@@ -80,14 +79,17 @@ const copy: Record<Language, Copy> = {
     copyEmail: 'نسخ',
     copiedEmail: 'تم النسخ',
     portraitAlt: 'سيف الجناحي مبتسماً في شارع ليلاً، وخلفه صف من المصابيح المضاءة',
-    seoTitle: 'سيف الجناحي | قائد هندسة برمجيات في النجف، العراق',
-    seoDescription: 'سيف الجناحي قائد هندسة برمجيات في النجف، العراق. يبني الأنظمة الخلفية والبنية السحابية والأنظمة الجامعية باستخدام TypeScript وGo وPostgreSQL وFlutter.',
+    seoTitle: 'سيف الجناحي | مهندس برمجيات رئيسي في النجف، العراق',
+    seoDescription: 'سيف الجناحي مهندس برمجيات رئيسي في النجف، العراق. يبني الأنظمة الخلفية والبنية السحابية والأنظمة الجامعية باستخدام TypeScript وGo وPostgreSQL وFlutter.',
   },
 }
 
 const sectionIds = ['work', 'blog', 'about', 'contact'] as const
 
 const CONTACT_EMAIL = 'hello@1saif.me'
+
+// In public/ under a fixed name: search engines keep a picture by its address, so the sitemap and the feed name this one too.
+const PORTRAIT = '/saif-aljanahi.jpg'
 
 // The projects with a site that is open to everyone show it; the others are an index of names.
 const open = projects.filter(project => project.image)
@@ -163,7 +165,7 @@ export const HomePage: React.FC = () => {
   return (
     <div className="notebook-shell">
       <SEOHead title={t.seoTitle} description={t.seoDescription} url="https://1saif.me/" />
-      <PersonStructuredData arabic={language === 'ar'} />
+      <PersonStructuredData arabic={language === 'ar'} description={t.seoDescription} portrait={PORTRAIT} />
       <HeaderBar home look="is-clear" nav={nav} navLabel={t.menuLabel} />
 
       <main id="main-content">
@@ -215,7 +217,7 @@ export const HomePage: React.FC = () => {
         <section id="about" className="wrap section about" aria-labelledby="about-title">
           <picture className="about-photo">
             <source type="image/avif" srcSet={portrait} />
-            <img src={portraitWebp} alt={t.portraitAlt} width="800" height="800" loading="lazy" />
+            <img src={PORTRAIT} alt={t.portraitAlt} width="800" height="800" loading="lazy" />
           </picture>
           <div>
             <h2 id="about-title" className="section-title">{t.about}</h2>

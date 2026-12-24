@@ -11,7 +11,7 @@ import { NotFoundPage } from './NotFoundPage'
 
 const seo = {
   en: { home: 'Home', writing: 'Writing', about: 'Posts about', title: 'Writing | Saif Aljanahi', description: 'Notes by Saif Aljanahi on databases, Go, Flutter, and the tools he uses at work.', by: 'By Saif Aljanahi, lead software engineer.' },
-  ar: { home: 'الصفحة الرئيسية', writing: 'المقالات', about: 'مقالات عن', title: 'المقالات | سيف الجناحي', description: 'ملاحظات سيف الجناحي عن قواعد البيانات وGo وFlutter والأدوات التي يستخدمها في عمله.', by: 'بقلم سيف الجناحي، قائد هندسة برمجيات.' },
+  ar: { home: 'الصفحة الرئيسية', writing: 'المقالات', about: 'مقالات عن', title: 'المقالات | سيف الجناحي', description: 'ملاحظات سيف الجناحي عن قواعد البيانات وGo وFlutter والأدوات التي يستخدمها في عمله.', by: 'بقلم سيف الجناحي، مهندس برمجيات رئيسي.' },
 }
 
 // /blog, and one page for each topic at /blog/topic/<slug>.

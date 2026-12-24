@@ -1,8 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect } from 'react'
+import React, { createContext, useContext, useEffect } from 'react'
 
 export type Language = 'en' | 'ar'
 
-type LanguageState = { language: Language; toggleLanguage: () => void }
+type LanguageState = { language: Language }
 
 const LanguageContext = createContext<LanguageState | null>(null)
 
@@ -22,12 +22,7 @@ export const LanguageProvider: React.FC<{ language: Language; children: React.Re
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'
   }, [language])
 
-  // A full load, so the other language arrives prerendered.
-  const toggleLanguage = useCallback(() => {
-    window.location.assign(`${otherLanguagePath(window.location.pathname)}${window.location.hash}`)
-  }, [])
-
-  return <LanguageContext.Provider value={{ language, toggleLanguage }}>{children}</LanguageContext.Provider>
+  return <LanguageContext.Provider value={{ language }}>{children}</LanguageContext.Provider>
 }
 
 export function useLanguage(): LanguageState {

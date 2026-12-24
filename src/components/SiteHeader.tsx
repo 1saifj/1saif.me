@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { toggleTheme } from '../utils/theme'
-import { useLanguage } from '../i18n/language'
+import { otherLanguagePath, useLanguage } from '../i18n/language'
 import { InterfaceIcon } from './InterfaceIcon'
 import { KuficMark } from './KuficMark'
 import { SearchButton } from './SearchButton'
@@ -25,12 +25,21 @@ const ThemeButton: React.FC = () => {
   )
 }
 
-const LanguageButton: React.FC = () => {
-  const { language, toggleLanguage } = useLanguage()
+// A real link, so search engines reach the other language from every page. It is no app route: the browser loads the
+// other page in full, prerendered.
+const LanguageLink: React.FC = () => {
+  const { language } = useLanguage()
+  const { pathname } = useLocation()
   const l = labels[language]
+  const other = language === 'en' ? 'ar' : 'en'
 
-  // Visible text is the target language's own name; the title says what the button does.
-  return <button type="button" className="notebook-quiet-button" onClick={toggleLanguage} lang={language === 'en' ? 'ar' : 'en'} title={l.switchLabel}>{l.switchTo}</button>
+  // The prerender knows neither the #section nor the address of a missing page, so a click reads both.
+  const takeAddress = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.currentTarget.href = otherLanguagePath(window.location.pathname) + window.location.hash
+  }
+
+  // Visible text is the target language's own name; the title says what the link does.
+  return <a className="notebook-quiet-button" href={otherLanguagePath(language === 'ar' ? `/ar${pathname}` : pathname)} hrefLang={other} lang={other} title={l.switchLabel} onClick={takeAddress}>{l.switchTo}</a>
 }
 
 // The middle of the bar, in pixels from the top.
@@ -92,7 +101,7 @@ export const HeaderBar: React.FC<{ nav: React.ReactNode; navLabel: string; look?
         <nav className="notebook-desktop-nav" aria-label={navLabel}>{nav}</nav>
         <div className="notebook-header-actions">
           <SearchButton />
-          <LanguageButton />
+          <LanguageLink />
           <ThemeButton />
           <button type="button" className="notebook-icon-button notebook-menu-button" aria-label={l.menu} {...{ popovertarget: 'site-menu' }}><InterfaceIcon name="menu" /></button>
         </div>
@@ -100,7 +109,7 @@ export const HeaderBar: React.FC<{ nav: React.ReactNode; navLabel: string; look?
       <div id="site-menu" className="notebook-menu on-ink" onClick={closeAfterLink} {...{ popover: 'auto' }}>
         <button type="button" className="notebook-icon-button notebook-menu-close" aria-label={l.close} {...{ popovertarget: 'site-menu', popovertargetaction: 'hide' }}><InterfaceIcon name="close" /></button>
         <nav aria-label={navLabel}>{nav}</nav>
-        <div className="notebook-menu-settings"><LanguageButton /><ThemeButton /></div>
+        <div className="notebook-menu-settings"><LanguageLink /><ThemeButton /></div>
       </div>
     </header>
   )
