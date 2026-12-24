@@ -1,6 +1,5 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { HelmetProvider } from 'react-helmet-async'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { publishedBlogs } from '../data/blogs'
@@ -68,11 +67,9 @@ async function show(reply: Response, language: Language = 'en') {
 
   await act(async () => {
     root.render(
-      <HelmetProvider>
-        <MemoryRouter>
-          <LanguageProvider language={language}><InsightsPage /></LanguageProvider>
-        </MemoryRouter>
-      </HelmetProvider>,
+      <MemoryRouter>
+        <LanguageProvider language={language}><InsightsPage /></LanguageProvider>
+      </MemoryRouter>,
     )
   })
 

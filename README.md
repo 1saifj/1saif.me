@@ -12,8 +12,8 @@ The personal site of Saif Aljanahi: work, writing and résumé, in English and A
 ## Look
 
 - Tokens and shared styles are inline in `index.html`, because the first paint must not wait for a stylesheet. Inner pages add `src/index.css`
-- White, ink and one red. The red is for fills, lines and large type: on white it is too light for small text
-- The mark is سيف in square Kufic: `src/components/KuficMark.tsx` is the small one, and `src/components/KuficSign.tsx` with the `.sign` rules in `index.html` is the poster, made of boxes that take the size of the screen
+- White, ink and one red. The red is for the three dots, thin lines and small marks, never for an area or for text
+- The mark is سيف in square Kufic: `src/components/KuficMark.tsx` is the small one, and `src/components/KuficSign.tsx` with the `.sign` rules in `index.html` is the large one, made of boxes that take the size of their place
 - `public/favicon.svg` is the first letter of the mark
 - Noto Kufi Arabic sets Arabic headings, Vazirmatn sets Arabic text and Inter sets English text. Kufam sets the English name and short titles
 - The share cards are the first screen of the built home page. After a change to it or to the favicon, run `npm run build && node scripts/og-card.mjs` to redraw the cards and the icons (needs Chrome)

@@ -18,7 +18,7 @@ import { publishedBlogs } from '../data/blogs'
 import { createSlugFromTitle } from '../utils/slugUtils'
 import { comma, Language, pick, useLanguage } from '../i18n/language'
 
-type Copy = Record<'work' | 'blog' | 'about' | 'contact' | 'menuLabel' | 'firstName' | 'lastName' | 'role' | 'place' | 'intro' | 'seeWork' | 'resume' | 'experience' | 'present' | 'fullResume' | 'allPosts' | 'postsNote' | 'inProgress' | 'visit' | 'source' | 'about1' | 'contactBody' | 'copyEmail' | 'copiedEmail' | 'portraitAlt' | 'seoTitle' | 'seoDescription', string> & {
+type Copy = Record<'work' | 'blog' | 'about' | 'contact' | 'menuLabel' | 'name' | 'role' | 'seeWork' | 'resume' | 'experience' | 'present' | 'fullResume' | 'allPosts' | 'postsNote' | 'inProgress' | 'visit' | 'source' | 'about1' | 'contactBody' | 'copyEmail' | 'copiedEmail' | 'portraitAlt' | 'seoTitle' | 'seoDescription', string> & {
   statement: React.ReactNode
   bio: React.ReactNode
   about2: React.ReactNode
@@ -31,12 +31,9 @@ const copy: Record<Language, Copy> = {
     about: 'About',
     contact: 'Contact',
     menuLabel: 'Sections',
-    firstName: 'Saif',
-    lastName: 'Aljanahi',
-    role: 'Lead software engineer',
-    place: 'Al-Najaf, Iraq',
-    statement: <>I built <Link to="/project/kufa-grad-tracking-platform">the jobs platform</Link> of the University of Kufa alone, all of it. I lead the engineering team at Salasto, and the engineering of <Link to="/project/wusool">Wusool</Link>, the live bus app for students and staff.</>,
-    intro: 'I build backend systems, the cloud infrastructure they run on, and the web and mobile apps that use them.',
+    name: 'Saif Aljanahi',
+    role: 'Lead software engineer in Al-Najaf, Iraq',
+    statement: <>I built <Link to="/project/kufa-grad-tracking-platform">the jobs platform</Link> of the University of Kufa. I lead the engineering team at Salasto, and the engineering of <Link to="/project/wusool">Wusool</Link>, the live bus app for students and staff.</>,
     seeWork: 'See the work',
     resume: 'Résumé',
     experience: 'Experience',
@@ -47,7 +44,7 @@ const copy: Record<Language, Copy> = {
     inProgress: 'in progress',
     visit: 'Visit site',
     source: 'Source code',
-    about1: 'Most of my work is on the backend and the infrastructure under it. I care about how a system behaves after it ships, so I spend real time on load tests and on keeping infrastructure in code where the team can review it.',
+    about1: 'Most of my work is on the backend and the infrastructure under it. I care about how a system behaves after it ships, so I test it under load and keep the infrastructure in code where the team can review it.',
     bio: <>Since 2021 I have worked on financial software and on platforms for the <a href="https://grads.uokufa.edu.iq" target="_blank" rel="noreferrer">University of Kufa</a>. I also <Link to="/blog">write about</Link> databases and Go.</>,
     about2: <>In my spare time I maintain <Link to="/project/relayrook">RelayRook</Link>, an open-source tool for coding agents. The tools I reach for most are TypeScript, Go and PostgreSQL, with Flutter for mobile.</>,
     contactBody: 'A project, a question about a post, or a bug you found: write to me in Arabic or English.',
@@ -63,12 +60,9 @@ const copy: Record<Language, Copy> = {
     about: 'عنّي',
     contact: 'التواصل',
     menuLabel: 'الأقسام',
-    firstName: 'سيف',
-    lastName: 'الجناحي',
-    role: 'قائد هندسة برمجيات',
-    place: 'النجف، العراق',
-    statement: <>بنيتُ <Link to="/project/kufa-grad-tracking-platform">منصة التوظيف</Link> لخريجي جامعة الكوفة وحدي، كاملةً. وأقود الفريق الهندسي في Salasto، وهندسة <Link to="/project/wusool">وصول</Link>، تطبيق تتبّع الحافلات المباشر للطلبة والمنتسبين.</>,
-    intro: 'أبني الأنظمة الخلفية والبنية السحابية التي تعمل عليها، وتطبيقات الويب والأجهزة المحمولة التي تستخدمها.',
+    name: 'سيف الجناحي',
+    role: 'قائد هندسة برمجيات في النجف، العراق',
+    statement: <>بنيتُ <Link to="/project/kufa-grad-tracking-platform">منصة التوظيف</Link> لخريجي جامعة الكوفة. وأقود الفريق الهندسي في Salasto، وهندسة <Link to="/project/wusool">وصول</Link>، تطبيق تتبّع الحافلات المباشر للطلبة والمنتسبين.</>,
     seeWork: 'شاهد الأعمال',
     resume: 'السيرة الذاتية',
     experience: 'الخبرة',
@@ -79,7 +73,7 @@ const copy: Record<Language, Copy> = {
     inProgress: 'قيد التطوير',
     visit: 'زيارة الموقع',
     source: 'الكود المصدري',
-    about1: 'يتركّز معظم عملي على الأنظمة الخلفية والبنية التحتية التي تعمل عليها. ويهمّني سلوك النظام بعد إطلاقه، لذلك أخصّص وقتاً حقيقياً لاختبارات الحمل، ولكتابة البنية التحتية ككود يراجعه الفريق.',
+    about1: 'يتركّز معظم عملي على الأنظمة الخلفية والبنية التحتية التي تعمل عليها. ويهمّني سلوك النظام بعد إطلاقه، لذلك أختبره تحت الحمل، وأكتب البنية التحتية ككود يراجعه الفريق.',
     bio: <>أعمل منذ عام 2021 على برمجيات مالية ومنصات لـ<a href="https://grads.uokufa.edu.iq" target="_blank" rel="noreferrer">جامعة الكوفة</a>. <Link to="/blog">وأكتب</Link> عن قواعد البيانات وGo.</>,
     about2: <>أتولّى في وقت فراغي صيانة <Link to="/project/relayrook">RelayRook</Link>، وهي أداة مفتوحة المصدر لوكلاء البرمجة. وأكثر ما أستخدمه TypeScript وGo وPostgreSQL، مع Flutter لتطبيقات الأجهزة المحمولة.</>,
     contactBody: 'مشروع، أو سؤال عن مقال، أو خطأ وجدته: اكتب لي بالعربية أو الإنجليزية.',
@@ -173,11 +167,12 @@ export const HomePage: React.FC = () => {
       <main id="main-content">
         <div>
           <section id="top" className="opening" data-look="is-clear" aria-labelledby="intro-title">
-            <div className="poster">
-              <KuficSign />
-              <h1 id="intro-title" className="poster-name"><span className="poster-first">{t.firstName}</span> {t.lastName}</h1>
-              <p className="poster-role">{t.role}<br />{t.place}</p>
-              <p className="poster-links">
+            <div className="poster"><KuficSign /></div>
+            <div>
+              <h1 id="intro-title">{t.name}</h1>
+              <p className="opening-role">{t.role}</p>
+              <p className="statement">{t.statement}</p>
+              <p className="opening-links">
                 <a href="#work" onClick={event => { event.preventDefault(); goTo('work') }}>{t.seeWork}</a>
                 <Link to="/resume">{t.resume}</Link>
               </p>
@@ -187,8 +182,6 @@ export const HomePage: React.FC = () => {
           <section id="work" className="on-ink" data-look="on-ink" aria-labelledby="work-title">
             <div className="wrap">
               <h2 id="work-title" className="sr-only">{t.work}</h2>
-              <p className="statement">{t.statement}</p>
-              <p className="statement-note">{t.intro}</p>
               {projects.slice(0, LARGE).map(project => (
                 <article key={project.name} className="show">
                   <ProjectPicture project={project} />
@@ -203,21 +196,24 @@ export const HomePage: React.FC = () => {
         </div>
 
         <section id="experience" className="wrap section" aria-labelledby="experience-title">
-          <h2 id="experience-title" className="section-title">{t.experience}</h2>
-          <p className="section-note"><Link className="more-link" to="/resume">{t.fullResume}</Link></p>
+          <div className="section-head">
+            <h2 id="experience-title" className="section-title">{t.experience}</h2>
+            <p className="section-note"><Link className="more-link" to="/resume">{t.fullResume}</Link></p>
+          </div>
           <CareerChart language={language} present={t.present} />
         </section>
 
         <section id="blog" className="wrap section" aria-labelledby="blog-title">
-          <h2 id="blog-title" className="section-title">{t.blog}</h2>
-          {t.postsNote && <p className="section-note">{t.postsNote}</p>}
+          <div className="section-head">
+            <h2 id="blog-title" className="section-title">{t.blog}</h2>
+            <p className="section-note"><Link className="more-link" to="/blog">{t.allPosts}</Link>{t.postsNote && <span>{t.postsNote}</span>}</p>
+          </div>
           <div className="notebook-post-list">
             {publishedBlogs.slice(0, 6).map(post => <PostRow key={post.title} post={post} />)}
           </div>
-          <p className="section-more"><Link className="more-link" to="/blog">{t.allPosts}</Link></p>
         </section>
 
-        <section id="about" className="about" aria-labelledby="about-title">
+        <section id="about" className="wrap section about" aria-labelledby="about-title">
           <picture className="about-photo">
             <source type="image/avif" srcSet={portrait} />
             <img src={portraitWebp} alt={t.portraitAlt} width="800" height="800" loading="lazy" />
@@ -232,12 +228,14 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        <section id="contact" className="on-red" data-look="on-red" aria-labelledby="contact-title">
-          <div className="wrap">
-            <h2 id="contact-title" className="section-title">{t.contact}</h2>
-            <div className="contact-email"><a ref={emailLink} href={`mailto:${CONTACT_EMAIL}`} dir="ltr">{CONTACT_EMAIL}</a><CopyEmailButton address={CONTACT_EMAIL} linkRef={emailLink} label={t.copyEmail} copiedLabel={t.copiedEmail} /></div>
-            <div className="contact-body">
+        <section id="contact" className="on-ink" data-look="on-ink" aria-labelledby="contact-title">
+          <div className="wrap contact">
+            <div>
+              <h2 id="contact-title" className="section-title">{t.contact}</h2>
               <p className="contact-lead">{t.contactBody}</p>
+            </div>
+            <div>
+              <div className="contact-email"><a ref={emailLink} href={`mailto:${CONTACT_EMAIL}`} dir="ltr">{CONTACT_EMAIL}</a><CopyEmailButton address={CONTACT_EMAIL} linkRef={emailLink} label={t.copyEmail} copiedLabel={t.copiedEmail} /></div>
               <ContactForm language={language} />
             </div>
           </div>

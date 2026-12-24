@@ -159,7 +159,7 @@ export const BlogPost: React.FC = () => {
         </section>
       </main>
 
-      <nav className="post-pager on-red" data-look="on-red" aria-label={ar ? 'مقالات أخرى' : 'More posts'}>{older && pagerLink(older, 'older')}{newer && pagerLink(newer, 'newer')}</nav>
+      <nav className="post-pager on-ink" data-look="on-ink" aria-label={ar ? 'مقالات أخرى' : 'More posts'}>{older && pagerLink(older, 'older')}{newer && pagerLink(newer, 'newer')}</nav>
 
       <SiteFooter />
     </div>

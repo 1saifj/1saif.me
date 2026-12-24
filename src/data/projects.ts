@@ -13,15 +13,15 @@ export const projects: Project[] = [
     "isPrivate": true,
     "sourceType": "private",
     "role": "Tech lead and founding engineer",
-    "impact": "Took it from the idea and the plan to the product and its launch, inside the University of Kufa technology incubator, and trained its 15-student team",
-    "image": "/projects/wusool.webp",
+    "impact": "From the idea and the plan to the product, inside the University of Kufa technology incubator, with a team of 15 students",
+    "image": "/live/wusool",
     "imageAlt": "The start page of wusool.to, with a phone that shows the way of a bus on a map",
     "ar": {
       "name": "وصول",
       "description": "نقل جامعي ذكي لطلبة جامعة الكوفة ومنتسبيها: تتبّع مباشر للحافلات، وتذاكر رقمية، ومسارات واضحة، عبر واجهة برمجية بـ ‎.NET، وتطبيق Flutter للركّاب، وتطبيق Flutter للسائقين يمسح التذاكر برمز QR.",
       "role": "قائد تقني ومهندس مؤسس",
       "imageAlt": "الصفحة الأولى لموقع wusool.to، وفيها هاتف يعرض مسار حافلة على الخريطة",
-      "impact": "أخذته من الفكرة والخطة إلى المنتج والإطلاق، ضمن الحاضنة التكنولوجية في جامعة الكوفة، ودرّبت فريقه المكوّن من 15 طالباً"
+      "impact": "من الفكرة والخطة إلى المنتج، ضمن الحاضنة التكنولوجية في جامعة الكوفة، مع فريق من 15 طالباً"
     }
   },
   {
@@ -33,14 +33,14 @@ export const projects: Project[] = [
     "wip": false,
     "isPrivate": true,
     "sourceType": "company",
-    "role": "Sole author",
+    "role": "Author",
     "impact": "Built and maintained since 2023: Go API, Next.js app, FastAPI QA portal, Sentry, Playwright",
-    "image": "/projects/kufa-grad-tracking.webp",
+    "image": "/live/kufa-grad-tracking",
     "imageAlt": "The start page of grads.uokufa.edu.iq, with a search for jobs and a graduate in cap and gown",
     "ar": {
       "name": "منصة متابعة خريجي جامعة الكوفة",
       "description": "منصة لمتابعة خريجي جامعة الكوفة وربطهم بفرص العمل: واجهة برمجية بلغة Go تشمل الإشعارات والمحادثة والمهام المجدولة، وتطبيق ويب ثنائي اللغة بـ Next.js، وبوابة لضمان الجودة يستخدمها المختبِرون.",
-      "role": "المطوّر الوحيد",
+      "role": "المطوّر",
       "imageAlt": "الصفحة الأولى لمنصة grads.uokufa.edu.iq، وفيها بحث عن الوظائف وصورة تخرّج بالقبعة والروب",
       "impact": "أبنيها وأصونها منذ 2023: واجهة برمجية بـ Go، وتطبيق Next.js، وبوابة جودة بـ FastAPI، مع Sentry وPlaywright"
     }
@@ -71,12 +71,12 @@ export const projects: Project[] = [
     "wip": false,
     "isPrivate": true,
     "sourceType": "company",
-    "role": "Sole author",
+    "role": "Author",
     "impact": "Next.js and Supabase, realtime updates and FCM push notifications, unit and end-to-end tests",
     "ar": {
       "name": "منصة هاكاثون جامعة الكوفة",
       "description": "المنصة التي يُدار بها هاكاثون جامعة الكوفة: تسجيل الفرق، وتسليم المشاريع، وتوزيع المحكّمين، والإشعارات.",
-      "role": "المطوّر الوحيد",
+      "role": "المطوّر",
       "impact": "Next.js وSupabase، وتحديثات فورية عبر Realtime وإشعارات FCM، مع اختبارات الوحدة واختبارات طرف إلى طرف"
     }
   },

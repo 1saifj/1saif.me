@@ -1,6 +1,5 @@
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
-import { HelmetProvider } from 'react-helmet-async'
 import App, { preloadRoute } from './App.tsx'
 import { startInsights } from './utils/insights'
 
@@ -8,9 +7,7 @@ const root = document.getElementById('root')!
 
 const app = (
   <StrictMode>
-    <HelmetProvider>
-      <App />
-    </HelmetProvider>
+    <App />
   </StrictMode>
 )
 

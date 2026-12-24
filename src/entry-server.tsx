@@ -2,7 +2,6 @@ import { Suspense, type ComponentType } from 'react'
 import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom/server'
 import { Routes, Route } from 'react-router-dom'
-import { HelmetProvider, type HelmetServerState } from 'react-helmet-async'
 import { isArabicPath, LanguageProvider } from './i18n/language'
 import { SkipLink } from './components/SkipLink'
 import { matchRoute, routePaths, type RoutePath } from './routes'
@@ -19,6 +18,7 @@ import { projects } from './data/projects'
 import { topics } from './data/topics'
 import { createSlugFromTitle } from './utils/slugUtils'
 import { loadArticle } from './utils/contentLoader'
+import { rendered } from './utils/headTags'
 import { convertMarkdownToHtml } from './utils/markdownProcessor'
 
 // The same route table as App.tsx, with every page eager: the server has no chunk to load.
@@ -61,38 +61,31 @@ export async function prepare(url: string) {
   if (content) prerenderedArticles.set(createSlugFromTitle(post.title), convertMarkdownToHtml(content))
 }
 
-type HelmetContext = { helmet?: HelmetServerState }
-
 export function render(url: string) {
-  const helmetContext: HelmetContext = {}
+  rendered.head = ''
   const arabic = isArabicPath(url)
 
   const html = renderToString(
-    <HelmetProvider context={helmetContext}>
-      <StaticRouter location={url} basename={arabic ? '/ar' : undefined}>
-        <LanguageProvider language={arabic ? 'ar' : 'en'}>
-            <SkipLink />
-            {/* Same boundary as App.tsx, so the server markup matches what the client hydrates. */}
-            <Suspense fallback={null}>
-              <Routes>
-                {routePaths.map(path => {
-                  const Page = routePages[path]
+    <StaticRouter location={url} basename={arabic ? '/ar' : undefined}>
+      <LanguageProvider language={arabic ? 'ar' : 'en'}>
+        <SkipLink />
+        {/* Same boundary as App.tsx, so the server markup matches what the client hydrates. */}
+        <Suspense fallback={null}>
+          <Routes>
+            {routePaths.map(path => {
+              const Page = routePages[path]
 
-                  return <Route key={path} path={path} element={<Page />} />
-                })}
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
-        </LanguageProvider>
-      </StaticRouter>
-    </HelmetProvider>,
+              return <Route key={path} path={path} element={<Page />} />
+            })}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </LanguageProvider>
+    </StaticRouter>,
   )
-
-  const helmet = helmetContext.helmet
-  const head = helmet ? [helmet.title, helmet.meta, helmet.link, helmet.script].map(part => part.toString()).join('\n') : ''
 
   const route = matchRoute(url.replace(/^\/ar(?=\/|$)/, '') || '/')
 
   // The page's name is also its file name in src/pages, which is how the prerender finds the files it needs.
-  return { html, head, arabic, page: (route ? routePages[route] : NotFoundPage).name }
+  return { html, head: rendered.head, arabic, page: (route ? routePages[route] : NotFoundPage).name }
 }

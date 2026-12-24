@@ -168,7 +168,7 @@ export const ContactForm: React.FC<{ language: Language }> = ({ language }) => {
           sitekey: TURNSTILE_SITE_KEY,
           action: 'contact',
           language,
-          theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+          theme: 'dark',
           // The flexible widget is at least 300px wide, more than the form has on the narrowest phones.
           size: container.parentElement && container.parentElement.clientWidth < 300 ? 'compact' : 'flexible',
           appearance: 'interaction-only',
@@ -242,7 +242,7 @@ export const ContactForm: React.FC<{ language: Language }> = ({ language }) => {
     observer.observe(form)
 
     return () => observer.disconnect()
-  // startTurnstile reads only refs, the language and the site theme.
+  // startTurnstile reads only refs and the language.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language])
 
