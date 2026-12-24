@@ -72,15 +72,17 @@ const { code: startScript } = await transformWithEsbuild(startSource.replace('AP
 
 if (!startScript.includes(entry)) throw new Error('scripts/start-app.js does not load the app')
 
-// Phones have no font as wide as these two to stand in for them, so text painted before they arrive breaks into other lines and
-// the page jumps. An Arabic page brings them along.
-const arabicFonts = await Promise.all(['noto-kufi-arabic-600'].map(async name => [`/fonts/${name}.woff2`, `data:font/woff2;base64,${await fs.readFile(path.join(dist, 'fonts', `${name}.woff2`), 'base64')}`]))
+// An Arabic page brings its two Arabic fonts along. As files they arrive after the first paint, and few systems have a font as wide
+// to stand in, so the lines break anew and the page jumps. Without the early load Chrome at times still paints before it reads them.
+let arabicBase = base.replace('</style>', () => `</style>\n<script>document.fonts.load('1em Vazirmatn'),document.fonts.load('600 1em "Noto Kufi Arabic"')</script>`)
 
-const arabicBase = arabicFonts.reduce((text, [file, data]) => {
-  if (!text.includes(file)) throw new Error(`${file} is not in the inline styles`)
+for (const name of ['noto-kufi-arabic-600', 'vazirmatn-400-600']) {
+  const file = `/fonts/${name}.woff2`
 
-  return text.replace(file, data)
-}, base)
+  if (!arabicBase.includes(file)) throw new Error(`${file} is not in the inline styles`)
+
+  arabicBase = arabicBase.replace(file, `data:font/woff2;base64,${await fs.readFile(path.join(dist, file), 'base64')}`)
+}
 
 const page = (url) => {
   const { html, head, arabic, page: name } = render(url)
