@@ -19,6 +19,7 @@ const app = (
 const mount = () => root.dataset.route === location.pathname ? hydrateRoot(root, app) : createRoot(root).render(app)
 
 // The prerendered page stays on screen while its chunk loads; a failed load still mounts and retries lazily.
-preloadRoute(location.pathname.replace(/^\/ar(?=\/|$)/, '')).then(mount, mount)
+// The 'app' event tells scripts/start-app.js that the buttons work now.
+void preloadRoute(location.pathname.replace(/^\/ar(?=\/|$)/, '')).then(mount, mount).then(() => dispatchEvent(new Event('app')))
 
 startInsights()

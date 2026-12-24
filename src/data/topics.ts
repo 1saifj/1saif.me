@@ -11,8 +11,9 @@ export const topics: Topic[] = [
   {
     slug: 'go',
     tags: ['golang'],
-    en: { name: 'Go', intro: 'Go in production: retries, rate limits, tracing, small interfaces, and jobs that must run only once.' },
-    ar: { name: 'Go', intro: 'لغة Go في بيئة الإنتاج: إعادة المحاولة، وتحديد معدل الطلبات، والتتبّع، والواجهات الصغيرة، والمهام التي يجب أن تعمل مرة واحدة فقط.' },
+    // Not "Go" alone: search tools read a link with only that word as "click here".
+    en: { name: 'Go (Golang)', intro: 'Go in production: retries, rate limits, tracing, small interfaces, and jobs that must run only once.' },
+    ar: { name: 'لغة Go', intro: 'لغة Go في بيئة الإنتاج: إعادة المحاولة، وتحديد معدل الطلبات، والتتبّع، والواجهات الصغيرة، والمهام التي يجب أن تعمل مرة واحدة فقط.' },
   },
   {
     slug: 'postgresql',
