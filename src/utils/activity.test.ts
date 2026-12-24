@@ -71,7 +71,7 @@ describe('activity', () => {
 
     const pick = <Item,>(items: Item[]) => items[(seed = (seed * 16807) % 2147483647) % items.length]
 
-    const rows = Array.from({ length: 240 }, (_, index): Values => ({
+    const recorded = visits(Array.from({ length: 240 }, (_, index): Values => ({
       // Two or three rows in a visit, and all of them on its day.
       visit: Math.floor(index / 2.5),
       day: dayAfter('2026-10-30', -(Math.floor(index / 2.5) % 60)),
@@ -89,17 +89,17 @@ describe('activity', () => {
       browser: pick(['Safari', 'Chrome']),
       os: pick(['iOS', 'Windows']),
       error: pick(['', '', 'x is undefined']),
-    }))
+    })))
 
     const chosen: Filter[][] = [[], [['device', 'mobile']], [['source', '']], [['page', '/blog'], ['channel', 'search']]]
 
     for (const all of [false, true]) for (const filters of chosen) {
-      const { now, earlier } = period(rows, { all, filters })
+      const { now, earlier } = periodOf(recorded, '2026-10-30', 30, all, filters)
 
       expect(now.length).toBeGreaterThan(0)
 
       for (const name of DIMENSIONS) for (const [value, visitors] of countsOf(now, name)) {
-        const next = period(rows, { all, filters: [...filters, [name, value]] })
+        const next = periodOf(recorded, '2026-10-30', 30, all, [...filters, [name, value]])
 
         expect([name, value, next.now.length, next.earlier.length]).toEqual([name, value, visitors, new Map(countsOf(earlier, name)).get(value) ?? 0])
       }

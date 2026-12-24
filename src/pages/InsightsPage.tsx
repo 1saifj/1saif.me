@@ -14,6 +14,7 @@ import { projects } from '../data/projects'
 import { topics } from '../data/topics'
 import { formatDayOfYear } from '../i18n/dates'
 import { comma, dateLocale, SITE_TIME_ZONE, useLanguage, type Language } from '../i18n/language'
+import { matchRoute } from '../routes'
 import { countsOf, dayOf, DIMENSIONS, hoursOf, METRICS, pagesOf, periodOf, speedOf, totalsOf, valuesOf, visitsOf, type Dimension, type Filter, type Metric, type PageCount, type Rating, type Reply, type Visit } from '../utils/activity'
 import { commentTime } from '../utils/commentTime'
 import { createSlugFromTitle } from '../utils/slugUtils'
@@ -619,8 +620,8 @@ export const InsightsPage: React.FC = () => {
           {filters.map(([name, value]) => (
             <li key={`${name} ${value}`}>
               <Link to={hrefOf({ filters: without(name, value) })} aria-current aria-label={`${t.remove}: ${label(name, value)}`}><Name text={label(name, value)} /><InterfaceIcon name="close" /></Link>
-              {/* Any address can be reported, and '//' would start another host. */}
-              {name === 'page' && <Link to={`/${value.replace(/^\/+/, '')}`}>{t.open}</Link>}
+              {/* Any text can stand in the address, and some of it would lead to another site. */}
+              {name === 'page' && matchRoute(value) && <Link to={value}>{t.open}</Link>}
             </li>
           ))}
         </ul>

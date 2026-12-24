@@ -153,9 +153,23 @@ describe('InsightsPage', () => {
     expect(container.querySelector('.activity-comments')).toBeNull()
   })
 
-  it.each(['//evil.example/x', '/evil.example/x'])('opens the page %s on this site only', async page => {
-    await show(ready, { path: `/insights?${new URLSearchParams({ page })}` })
-    expect(named('Open')?.getAttribute('href')).toBe('/evil.example/x')
+  it('opens a page of this site, and nothing else', async () => {
+    const opens = async (page: string) => {
+      await show(ready, { path: `/insights?${new URLSearchParams({ page })}` })
+
+      const href = named('Open')?.getAttribute('href')
+
+      act(() => root.unmount())
+      container.remove()
+
+      return href
+    }
+
+    expect(await opens(`/blog/${slug}`)).toBe(`/blog/${slug}`)
+
+    for (const page of ['//evil.example', '/\\evil.example', '\\evil.example', '\t//evil.example', '/ /evil.example', 'https://evil.example', 'javascript:alert(1)', '/old-page', '']) expect([page, await opens(page)]).toEqual([page, undefined])
+
+    await show(ready)
   })
 
   it('chooses a day from the chart with the keyboard', async () => {
