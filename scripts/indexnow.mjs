@@ -6,7 +6,7 @@ import fs from 'node:fs/promises'
 const SITE = 'https://1saif.me'
 
 // Not a secret: public/<key>.txt shows the search engines that this site sent the list.
-const KEY = '02d1a7112a54158d222060239b101a42'
+const KEY = 'd9c9ec2f1904a67cb8eef3b4b07b9fd5'
 
 const sendAll = process.argv.includes('--all')
 
@@ -29,7 +29,13 @@ try {
   const live = sendAll ? new Map() : pages(await (await request(`${SITE}/sitemap.xml`)).text())
   const urlList = [...built.keys()].filter(url => !live.has(url) || live.get(url) !== built.get(url)).concat([...live.keys()].filter(url => !built.has(url)))
 
-  if (urlList.length > 0) await request('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(SITE).host, key: KEY, urlList }) })
+  if (urlList.length > 0) {
+    // Bing asks for the key file at the first request with a key. If the file is not live yet, it refuses the key from then on.
+    if (await (await request(`${SITE}/${KEY}.txt`)).text() !== KEY) throw new Error('The live key file holds another key')
+
+    await request('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(SITE).host, key: KEY, urlList }) })
+  }
+
   console.log(`IndexNow: sent ${urlList.length} of ${built.size} pages`)
 } catch (error) {
   // A search engine that does not answer must not stop a deploy.
