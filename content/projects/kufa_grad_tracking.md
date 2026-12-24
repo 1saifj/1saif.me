@@ -8,6 +8,10 @@ wip: false
 isPrivate: true
 sourceType: company
 role: Main author
+image: /projects/kufa-grad-tracking.webp
+imageAlt: The start page of grads.uokufa.edu.iq, with a search for jobs and a graduate in cap and gown
+imageWidth: 1600
+imageHeight: 890
 impact: Built and maintained since 2023: Go API, Next.js app, FastAPI QA portal, Sentry, Playwright
 stack:
   - Go

@@ -5,14 +5,16 @@ import { arabicBodies, projects as projectFiles } from '../utils/projectContent'
 import { projectSchema } from '../schemas/projectSchema'
 import { createSlugFromTitle, findContentBySlug } from '../utils/slugUtils'
 import { projects as projectList } from '../data/projects'
-import { projectFigures } from '../data/projectFigures'
 import { convertMarkdownToHtml } from '../utils/markdownProcessor'
 import { enhanceCodeBlocks } from '../utils/codeBlocks'
 import SEOHead from '../components/SEOHead'
 import { BreadcrumbStructuredData, ProjectStructuredData } from '../components/StructuredData'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { SiteFooter } from '../components/SiteFooter'
+import { ProjectName } from '../components/ProjectName'
+import { ProjectPicture } from '../components/ProjectPicture'
 import { PageHead } from '../components/PageHead'
+import { Title } from '../components/Title'
 import { Language, pick, useLanguage } from '../i18n/language'
 import { buildGlanceItems } from '../utils/projectGlance'
 import { mark } from '../utils/insights'
@@ -85,27 +87,27 @@ export const ProjectPage: React.FC = () => {
   const description = pick(language, project.description, entry?.ar?.description)
   const role = pick(language, project.role, entry?.ar?.role)
   const glance = buildGlanceItems(project, role, t)
-  const feature = projectFigures.get(project.name)
-
-  const image = project.image && project.imageAlt && project.imageWidth && project.imageHeight
-    ? { src: project.image, alt: pick(language, project.imageAlt, entry?.ar?.imageAlt), width: project.imageWidth, height: project.imageHeight }
-    : undefined
 
   return (
     <div className="notebook-shell site-shell">
       <SEOHead title={name} description={description} url={`https://1saif.me/project/${slug}`} />
       <BreadcrumbStructuredData items={[[language === 'ar' ? 'الصفحة الرئيسية' : 'Home', language === 'ar' ? '/ar' : '/'], [name, `${language === 'ar' ? '/ar' : ''}/project/${slug}`]]} />
       <ProjectStructuredData name={name} description={description} path={`/project/${slug}`} arabic={language === 'ar'} stack={project.stack} repository={project.sourceType === 'open-source' ? project.url : undefined} image={project.image} />
-      <SiteHeader current="work" />
+      <SiteHeader current="work" look="on-ink" />
 
       <main id="main-content">
-        <PageHead>
-          <p className="plain-back"><Link to="/#work">{t.back}</Link></p>
-          <h1>{name}</h1>
-          <p className="plain-lede">{description}</p>
-        </PageHead>
-        <div className="wrap split plain-page">
-          <dl className="plain-glance">
+        <div className="on-ink project-top" data-look="on-ink">
+          <div className="wrap">
+            <header className="page-head">
+              <p className="back-link"><Link to="/#work">{t.back}</Link></p>
+              <Title text={name} />
+              <p className="page-lede">{description}</p>
+            </header>
+            {entry && <ProjectPicture project={entry} first />}
+          </div>
+        </div>
+        <div className="wrap project-body">
+          <dl className="facts">
             {glance.map(item => (
               <div key={item.key}>
                 <dt>{item.label}</dt>
@@ -113,22 +115,20 @@ export const ProjectPage: React.FC = () => {
               </div>
             ))}
             {project.stack && project.stack.length > 0 && (
-              <div className="plain-glance-stack">
+              <div>
                 <dt>{t.stack}</dt>
-                <dd><ul className="plain-stack">{project.stack.map(tech => <li key={tech}>{tech}</li>)}</ul></dd>
+                <dd><ul className="skills">{project.stack.map(tech => <li key={tech} dir="ltr">{tech}</li>)}</ul></dd>
               </div>
             )}
           </dl>
-          <div className="plain-main">
-            {feature && <feature.Figure language={language} />}
-            {image && <figure className="plain-figure"><img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" /></figure>}
+          <div>
             {language === 'ar' && !arabicBody && <p className="site-translation-note">{t.bodyNote}</p>}
             {contentHtml
               ? <article ref={body} className="article-content" lang={arabicBody ? 'ar' : 'en'} dir={arabicBody ? 'rtl' : 'ltr'} dangerouslySetInnerHTML={{ __html: contentHtml }} />
               : <ContentSkeleton />}
-            <p className="plain-next"><span>{t.next}</span><Link to={`/project/${createSlugFromTitle(next.name)}`}>{pick(language, next.name, next.ar?.name)} <span aria-hidden="true">{language === 'ar' ? '←' : '→'}</span></Link></p>
           </div>
         </div>
+        <Link className="project-next on-red" to={`/project/${createSlugFromTitle(next.name)}`}><span>{t.next}</span><strong><ProjectName name={pick(language, next.name, next.ar?.name)} /></strong></Link>
       </main>
       <SiteFooter />
     </div>
@@ -141,7 +141,7 @@ const ErrorView: React.FC<{ title: string; desc: string; language: Language }> =
   return (
     <div className="notebook-shell site-shell">
       <SiteHeader current="work" />
-      <main id="main-content" className="night not-found"><div className="wrap"><h1>{title}</h1><p className="plain-lede">{desc}</p><p className="plain-links"><Link to="/#work">{copy[language].viewWork}</Link></p></div></main>
+      <main id="main-content"><PageHead><Title text={title} /><p className="page-lede">{desc}</p><p className="page-links"><Link to="/#work">{copy[language].viewWork}</Link></p></PageHead></main>
       <SiteFooter />
     </div>
   )

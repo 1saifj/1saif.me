@@ -15,9 +15,12 @@ const site = { '@id': `${SITE}/#website` }
 
 const pageUrl = (path: string, arabic: boolean) => `${SITE}${arabic ? '/ar' : ''}${path === '/' && arabic ? '' : path}`
 
-const JsonLd: React.FC<{ data: object }> = ({ data }) => (
-  <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
-)
+const JsonLd: React.FC<{ data: object }> = ({ data }) => {
+  const text = JSON.stringify(data)
+
+  // The key makes a new element for the next page: Trusted Types refuses a script whose text changes.
+  return <script key={text} type="application/ld+json" dangerouslySetInnerHTML={{ __html: text }} />
+}
 
 // Home page only: who the site is about, and the site itself.
 export const PersonStructuredData: React.FC<{ arabic: boolean }> = ({ arabic }) => (

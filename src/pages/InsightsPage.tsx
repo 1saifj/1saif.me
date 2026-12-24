@@ -3,6 +3,7 @@ import { SiteHeader } from '../components/SiteHeader'
 import SEOHead from '../components/SEOHead'
 import { SiteFooter } from '../components/SiteFooter'
 import { PageHead } from '../components/PageHead'
+import { Title } from '../components/Title'
 import { publishedBlogs } from '../data/blogs'
 import { dateLocale, useLanguage, type Language } from '../i18n/language'
 import { createSlugFromTitle } from '../utils/slugUtils'
@@ -552,7 +553,7 @@ export const InsightsPage: React.FC = () => {
 
   const head = (
     <PageHead>
-      <h1 className="sign">{t.title}</h1>
+      <Title text={t.title} />
       {data && <p className="insights-period">{compared ? t.period(periodName(data.from), periodName(dayAfter(data.from, days - 1)), periodName(data.before), periodName(dayAfter(data.before, days - 1))) : data.first ? t.since(periodName(data.from), periodName(dayAfter(data.from, days - 1)), periodName(data.first)) : t.unrecorded(periodName(data.from), periodName(dayAfter(data.from, days - 1)))}</p>}
       {status !== 'private' && (
         <div className="insights-controls">
@@ -594,7 +595,7 @@ export const InsightsPage: React.FC = () => {
           <SiteHeader />
           <main id="main-content">
             {head}
-            <article className="wrap plain-page insights-page">
+            <article className="wrap insights-page">
               {status === 'loading' && <p className="insights-message" role="status">{t.loading}</p>}
               {status === 'private' && (signInFailed
                 ? <p className="insights-message" role="alert">{t.signInFailed} <a href={signInHref}>{t.retry}</a></p>
@@ -744,7 +745,7 @@ export const InsightsPage: React.FC = () => {
 
         <main id="main-content">
           {head}
-          <article className="wrap plain-page insights-page">
+          <article className="wrap insights-page">
             <p className="insights-note">{t.note}{data.quiet.visitors > 0 && <strong>{(loaded?.all ? t.kept : t.leftOut)(number.format(data.quiet.visitors))}</strong>}</p>
 
             <dl className="insights-kpis">

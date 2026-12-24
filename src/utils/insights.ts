@@ -54,9 +54,9 @@ const CLICKS = [
   ['cv', 'a[href^="/cv"]'],
   ['linkedin', 'a[href*="linkedin.com/in/1saifj"]'],
   ['github', 'a[href="https://github.com/1saifj"]'],
-  ['project', '#work a[target="_blank"], .plain-glance a[target="_blank"], a.ticket, a[href^="https://github.com/1saifj/"]'],
+  ['project', '#work a[target="_blank"], .facts a[target="_blank"], a[href^="https://github.com/1saifj/"]'],
   ['code', '.copy-button'],
-  ['share', '.plain-share'],
+  ['share', '.post-share'],
   ['feed', 'a[href="/rss.xml"]'],
 ]
 

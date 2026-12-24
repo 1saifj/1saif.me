@@ -16,6 +16,12 @@ const pending: Promise<unknown>[] = []
 
 const ctx = { waitUntil: (promise: Promise<unknown>) => { pending.push(promise) } }
 
+// The Worker stores a view after it answers, so the next view waits for this one.
+const store = async (request: Request, env: Env) => {
+  await worker.fetch(request, env, ctx)
+  await Promise.all(pending)
+}
+
 interface StoredComment {
   id: number
   slug: string
@@ -1042,8 +1048,7 @@ describe('reactions worker: page views', () => {
   const rowOf = async (body: Record<string, string | number | boolean>, headers: Record<string, string> = {}) => {
     const { env, db } = makeEnv()
 
-    await worker.fetch(collect(body, { 'CF-Connecting-IP': '192.0.2.1', ...headers }), env, ctx)
-    await Promise.all(pending)
+    await store(collect(body, { 'CF-Connecting-IP': '192.0.2.1', ...headers }), env)
 
     return db.views[0]
   }
@@ -1077,7 +1082,7 @@ describe('reactions worker: page views', () => {
   it('keeps an inside referrer empty', async () => {
     const { env } = makeEnv()
 
-    await worker.fetch(collect({ ...beacon, path: '/', ref: 'https://1saif.me/blog' }, { 'User-Agent': MAC }), env, ctx)
+    await store(collect({ ...beacon, path: '/', ref: 'https://1saif.me/blog' }, { 'User-Agent': MAC }), env)
     expect(points[0].indexes).toEqual(['/'])
     expect(points[0].blobs.slice(2)).toEqual(['', 'ar', '', 'desktop', 'person'])
   })
@@ -1125,10 +1130,9 @@ describe('reactions worker: page views', () => {
   it('counts a visitor once per page and day, by a hash that holds no IP address', async () => {
     const { env, db } = makeEnv()
 
-    await worker.fetch(collect(beacon, { 'CF-Connecting-IP': '203.0.113.7' }), env, ctx)
-    await worker.fetch(collect({ ...beacon, path: '/blog/x', ref: '' }, { 'CF-Connecting-IP': '203.0.113.7' }), env, ctx)
-    await worker.fetch(collect(beacon, { 'CF-Connecting-IP': '203.0.113.8' }), env, ctx)
-    await Promise.all(pending)
+    await store(collect(beacon, { 'CF-Connecting-IP': '203.0.113.7' }), env)
+    await store(collect({ ...beacon, path: '/blog/x', ref: '' }, { 'CF-Connecting-IP': '203.0.113.7' }), env)
+    await store(collect(beacon, { 'CF-Connecting-IP': '203.0.113.8' }), env)
 
     const rows = db.views.sort((a, b) => Number(b.views) - Number(a.views))
 
@@ -1198,9 +1202,8 @@ describe('reactions worker: page views', () => {
     const { env, db } = makeEnv()
     const headers = { 'CF-Connecting-IP': '192.0.2.1' }
 
-    await worker.fetch(collect({ path: '/blog/x', entry: true, seconds: 30, scroll: 40, lcp: 1200.4, inp: -1, cls: 0.01234, ttfb: 80 }, headers), env, ctx)
-    await worker.fetch(collect({ path: '/blog/x', entry: false, seconds: 7200, scroll: 140, lcp: -1, inp: 180, cls: 0.5, ttfb: -1 }, headers), env, ctx)
-    await Promise.all(pending)
+    await store(collect({ path: '/blog/x', entry: true, seconds: 30, scroll: 40, lcp: 1200.4, inp: -1, cls: 0.01234, ttfb: 80 }, headers), env)
+    await store(collect({ path: '/blog/x', entry: false, seconds: 7200, scroll: 140, lcp: -1, inp: 180, cls: 0.5, ttfb: -1 }, headers), env)
 
     expect(db.views).toHaveLength(1)
     expect(db.views[0]).toMatchObject({ views: 2, entry: 1, seconds: 1830, scroll: 100, lcp: 1200, inp: 180, cls: 0.0123, ttfb: 80 })
@@ -1210,10 +1213,9 @@ describe('reactions worker: page views', () => {
     const { env, db } = makeEnv()
     const headers = { 'CF-Connecting-IP': '192.0.2.1' }
 
-    await worker.fetch(collect({ path: '/blog/x', entry: true, seconds: 30, scroll: 40, marks: 'scroll,email', error: '' }, headers), env, ctx)
-    await worker.fetch(collect({ path: '/blog/x', again: true, seconds: 20, scroll: 90, marks: 'scroll,code,a name of the future', error: ' TypeError:\nx is undefined\u202e ' }, headers), env, ctx)
-    await worker.fetch(collect({ path: '/blog/x', again: true, seconds: 5, scroll: 20, marks: '', error: 'a later one' }, headers), env, ctx)
-    await Promise.all(pending)
+    await store(collect({ path: '/blog/x', entry: true, seconds: 30, scroll: 40, marks: 'scroll,email', error: '' }, headers), env)
+    await store(collect({ path: '/blog/x', again: true, seconds: 20, scroll: 90, marks: 'scroll,code,a name of the future', error: ' TypeError:\nx is undefined\u202e ' }, headers), env)
+    await store(collect({ path: '/blog/x', again: true, seconds: 5, scroll: 20, marks: '', error: 'a later one' }, headers), env)
 
     expect(points).toHaveLength(1)
     expect(db.views).toHaveLength(1)
@@ -1235,8 +1237,7 @@ describe('reactions worker: page views', () => {
     // 20:59 UTC is 23:59 in Baghdad; a minute later the day changes there.
     for (const time of ['2026-03-01T20:59:00Z', '2026-03-01T21:00:00Z']) {
       vi.setSystemTime(new Date(time))
-      await worker.fetch(collect(beacon), env, ctx)
-      await Promise.all(pending)
+      await store(collect(beacon), env)
     }
 
     vi.useRealTimers()
@@ -1249,8 +1250,7 @@ describe('reactions worker: page views', () => {
     const { env, db } = makeEnv()
     const owner = await signIn(env, { id: 999, login: 'saif', name: 'Saif' })
 
-    await worker.fetch(collect(beacon, { Cookie: owner.header }), env, ctx)
-    await Promise.all(pending)
+    await store(collect(beacon, { Cookie: owner.header }), env)
     expect(points).toHaveLength(0)
     expect(db.views).toHaveLength(0)
   })
@@ -1298,7 +1298,7 @@ describe('reactions worker: insights', () => {
       ['/', '3', { seconds: 3 }],
     ]
 
-    for (const [path, ip, beacon] of views) await worker.fetch(view(path, `192.0.2.${ip}`, beacon), env, ctx)
+    for (const [path, ip, beacon] of views) await store(view(path, `192.0.2.${ip}`, beacon), env)
 
     await worker.fetch(likeRequest(reader.header), env, ctx)
     await worker.fetch(commentRequest(reader.header), env, ctx)
@@ -1354,9 +1354,8 @@ describe('reactions worker: insights', () => {
       ['/', '5', { marks: '', error: 'bot error' }],
     ]
 
-    for (const [path, ip, beacon] of views) await worker.fetch(view(path, `192.0.2.${ip}`, beacon), env, ctx)
+    for (const [path, ip, beacon] of views) await store(view(path, `192.0.2.${ip}`, beacon), env)
 
-    await Promise.all(pending)
     const owner = await signIn(env, { id: 999, login: 'saif', name: 'Saif' })
     const people = await (await read(env, '?days=7', owner.header)).json()
     const all = await (await read(env, '?days=7&all=1', owner.header)).json()

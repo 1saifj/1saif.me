@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toggleTheme } from '../utils/theme'
 import { useLanguage } from '../i18n/language'
@@ -33,9 +33,52 @@ const LanguageButton: React.FC = () => {
   return <button type="button" className="notebook-quiet-button" onClick={toggleLanguage} lang={language === 'en' ? 'ar' : 'en'} title={l.switchLabel}>{l.switchTo}</button>
 }
 
+// The middle of the bar, in pixels from the top.
+const MIDDLE = 36
+
+// A section with colours of its own names them in data-look, and the bar takes them while it is on that section.
+const useLook = (first: string) => {
+  const [look, setLook] = useState(first)
+
+  useEffect(() => {
+    let frame = 0
+
+    const update = () => {
+      frame = 0
+
+      // The last one that is there lies on top: the ink of the home page rises over the poster.
+      const under = [...document.querySelectorAll<HTMLElement>('[data-look]')].reverse().find(section => {
+        const { top, bottom } = section.getBoundingClientRect()
+
+        return top <= MIDDLE && bottom > MIDDLE
+      })
+
+      setLook(under?.dataset.look ?? '')
+    }
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+
+  return look
+}
+
 // The bar every page opens with. The links show in a row, and on phones in a native popover, which works before the app starts.
-export const HeaderBar: React.FC<{ nav: React.ReactNode; navLabel: string; home?: boolean }> = ({ nav, navLabel, home }) => {
+// `look` holds the colours of the section it starts on.
+export const HeaderBar: React.FC<{ nav: React.ReactNode; navLabel: string; look?: string; home?: boolean }> = ({ nav, navLabel, look: firstLook = '', home }) => {
   const { language } = useLanguage()
+  const look = useLook(firstLook)
   const l = labels[language]
 
   const closeAfterLink = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -43,8 +86,8 @@ export const HeaderBar: React.FC<{ nav: React.ReactNode; navLabel: string; home?
   }
 
   return (
-    <header className={home ? 'notebook-header night is-home' : 'notebook-header night'}>
-      <div className="notebook-header-inner wrap">
+    <header className={`notebook-header ${firstLook && 'is-over'} ${home ? 'is-home' : ''} ${look}`}>
+      <div className="notebook-header-inner">
         <Link to="/" className="notebook-brand" aria-label={l.home}><KuficMark /><span className="notebook-brand-name">{l.name}</span></Link>
         <nav className="notebook-desktop-nav" aria-label={navLabel}>{nav}</nav>
         <div className="notebook-header-actions">
@@ -54,7 +97,7 @@ export const HeaderBar: React.FC<{ nav: React.ReactNode; navLabel: string; home?
           <button type="button" className="notebook-icon-button notebook-menu-button" aria-label={l.menu} {...{ popovertarget: 'site-menu' }}><InterfaceIcon name="menu" /></button>
         </div>
       </div>
-      <div id="site-menu" className="notebook-menu night" onClick={closeAfterLink} {...{ popover: 'auto' }}>
+      <div id="site-menu" className="notebook-menu on-red" onClick={closeAfterLink} {...{ popover: 'auto' }}>
         <button type="button" className="notebook-icon-button notebook-menu-close" aria-label={l.close} {...{ popovertarget: 'site-menu', popovertargetaction: 'hide' }}><InterfaceIcon name="close" /></button>
         <nav aria-label={navLabel}>{nav}</nav>
         <div className="notebook-menu-settings"><LanguageButton /><ThemeButton /></div>
@@ -66,13 +109,13 @@ export const HeaderBar: React.FC<{ nav: React.ReactNode; navLabel: string; home?
 type Section = 'work' | 'blog' | 'resume'
 
 // The bar for every route but the home page, which marks its own sections as they scroll by.
-export const SiteHeader: React.FC<{ current?: Section }> = ({ current }) => {
+export const SiteHeader: React.FC<{ current?: Section; look?: string }> = ({ current, look }) => {
   const { language } = useLanguage()
   const l = labels[language]
   const links: { id: Section; to: string }[] = [{ id: 'work', to: '/#work' }, { id: 'blog', to: '/blog' }, { id: 'resume', to: '/resume' }]
 
   return (
-    <HeaderBar navLabel={l.nav} nav={<>
+    <HeaderBar look={look} navLabel={l.nav} nav={<>
       {links.map(link => <Link key={link.id} to={link.to} className={current === link.id ? 'is-active' : ''} aria-current={current === link.id ? 'page' : undefined}>{l[link.id]}</Link>)}
       <Link to="/#contact">{l.contact}</Link>
     </>} />
