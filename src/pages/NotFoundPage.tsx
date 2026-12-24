@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { SiteHeader } from '../components/SiteHeader'
 import { SiteFooter } from '../components/SiteFooter'
@@ -6,6 +6,7 @@ import { BrickRect } from '../components/KuficMark'
 import SEOHead from '../components/SEOHead'
 import { postText, publishedBlogs } from '../data/blogs'
 import { type Brick, bricksOf } from '../utils/bricks'
+import { mark } from '../utils/insights'
 import { createSlugFromTitle } from '../utils/slugUtils'
 import { useLanguage } from '../i18n/language'
 
@@ -45,6 +46,8 @@ export const NotFoundPage: React.FC = () => {
   const { pathname } = useLocation()
   const t = copy[language]
   const suggestion = closestPost(pathname)
+
+  useEffect(() => mark('missing'), [pathname])
 
   return (
     <div className="notebook-shell site-shell">

@@ -15,6 +15,8 @@ const post = publishedBlogs[0]
 
 const slug = createSlugFromTitle(post.title)
 
+const none = { message: 0, email: 0, cv: 0, linkedin: 0, github: 0, project: 0, code: 0, share: 0, feed: 0, search: 0 }
+
 // A 30-day report: 5 October is in the range, 5 September in the period before it.
 const insights = {
   from: '2026-10-01',
@@ -22,18 +24,18 @@ const insights = {
   first: '2026-08-01',
   read: 1234,
   daily: [
-    { day: '2026-09-05', views: 2, visitors: 2, seconds: 20, engaged: 1 },
-    { day: '2026-10-05', views: 5, visitors: 3, seconds: 150, engaged: 2 },
+    { day: '2026-09-05', views: 2, visitors: 2, seconds: 20, engaged: 1, ...none, cv: 1, feed: 1 },
+    { day: '2026-10-05', views: 5, visitors: 3, seconds: 150, engaged: 2, ...none, message: 1, cv: 2 },
   ],
   pages: [
-    { page: `/blog/${slug}`, day: '2026-09-05', views: 1, visitors: 1, entries: 1, seconds: 10, scroll: null, scrolled: 0, arabic: 0 },
-    { page: `/blog/${slug}`, day: '2026-10-05', views: 4, visitors: 2, entries: 2, seconds: 130, scroll: 150, scrolled: 2, arabic: 1 },
-    { page: '/', day: '2026-10-05', views: 1, visitors: 1, entries: 1, seconds: 20, scroll: null, scrolled: 0, arabic: 0 },
+    { page: `/blog/${slug}`, day: '2026-09-05', views: 1, visitors: 1, entries: 1, seconds: 10, scroll: null, scrolled: 0, quarter: null, half: null, most: null, whole: null, arabic: 0 },
+    { page: `/blog/${slug}`, day: '2026-10-05', views: 4, visitors: 2, entries: 2, seconds: 130, scroll: 150, scrolled: 2, quarter: 2, half: 2, most: 1, whole: 1, arabic: 1 },
+    { page: '/', day: '2026-10-05', views: 1, visitors: 1, entries: 1, seconds: 20, scroll: null, scrolled: 0, quarter: null, half: null, most: null, whole: null, arabic: 0 },
   ],
   acquisition: [
-    { channel: 'ai', source: 'chatgpt.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1 },
-    { channel: 'search', source: 'google.com', medium: '', campaign: '', content: '', visitors: 2, engaged: 1 },
-    { channel: 'email', source: 'newsletter', medium: 'email', campaign: 'oct', content: 'footer', visitors: 1, engaged: 0 },
+    { channel: 'ai', source: 'chatgpt.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1, ...none },
+    { channel: 'search', source: 'google.com', medium: '', campaign: '', content: '', visitors: 2, engaged: 1, ...none, message: 1, cv: 2 },
+    { channel: 'email', source: 'newsletter', medium: 'email', campaign: 'oct', content: 'footer', visitors: 1, engaged: 0, ...none, cv: 1 },
   ],
   audience: [
     { device: 'mobile', browser: 'Safari', os: 'iOS', country: 'IQ', visitors: 2, engaged: 1 },
@@ -41,6 +43,11 @@ const insights = {
   ],
   hours: [{ weekday: 2, hour: 21, visitors: 3 }],
   speed: [{ device: 'mobile', lcp: 4, lcpGood: 2, lcpPoor: 1, inp: 2, inpGood: 2, inpPoor: 0, cls: 4, clsGood: 4, clsPoor: 0, ttfb: 4, ttfbGood: 4, ttfbPoor: 0 }],
+  problems: [
+    { page: '/old-post', error: '', origin: 'dev.example', browser: 'Safari', visitors: 2, day: '2026-10-05' },
+    { page: '/', error: 'TypeError: x is undefined (index-a.js:1:42)', origin: '', browser: 'Chrome', visitors: 1, day: '2026-10-05' },
+  ],
+  quiet: { visitors: 23 },
   likes: [{ slug, count: 1 }],
   comments: [{ slug, count: 2 }],
   likesDaily: [{ day: '2026-10-05', count: 1 }],
@@ -72,7 +79,8 @@ async function show(reply: Response, language: Language = 'en') {
   return fetch
 }
 
-const cells = (row: Element | undefined) => [...row?.querySelectorAll('th, td') ?? []].map(cell => cell.textContent)
+// The text of each cell in each row of the table under this title.
+const rowsIn = (title: string) => [...container.querySelectorAll(`[aria-label="${title}"] tbody tr`)].map(row => [...row.querySelectorAll('th, td')].map(cell => cell.textContent))
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn())
@@ -103,11 +111,10 @@ describe('InsightsPage', () => {
 
   it('compares views only once the whole period before was recorded', async () => {
     await show(Response.json({ ...insights, first: '2026-09-20' }))
-    const [posts] = container.querySelectorAll('.insights-table:not(.insights-campaigns)')
-
     expect(container.querySelector('.insights-period')?.textContent).toBe('1 Oct – 30 Oct. Views are recorded from 20 Sept, so changes show once a full period before is recorded.')
     expect(texts('.insights-kpi .insights-delta')).toEqual(['New', 'New'])
-    expect(cells(posts.querySelector('tbody tr') ?? undefined)[4]).toBe('–')
+    expect(rowsIn('Posts')[0][4]).toBe('–')
+    expect(rowsIn('What visitors did')[0][4]).toBe('–')
     expect(container.querySelector('.insights-line')).toBeNull()
   })
 
@@ -119,10 +126,9 @@ describe('InsightsPage', () => {
 
   it('ranks posts and pages with their trend, change, time, reading depth and reactions', async () => {
     await show(Response.json(insights))
-    const [posts, pages] = container.querySelectorAll('.insights-table:not(.insights-campaigns)')
 
-    expect(cells(posts.querySelector('tbody tr') ?? undefined)).toEqual(['1', post.title, '', '2', '▲ 100%', '4', '2', '1m 05s', '75%', '1', '2'])
-    expect(cells(pages.querySelector('tbody tr') ?? undefined)).toEqual(['1', '/', '', '1', 'New', '1', '1', '0m 20s', '–', '0', '0'])
+    expect(rowsIn('Posts')).toEqual([['1', post.title, '', '2', '▲ 100%', '4', '2', '1m 05s', '75%', '1', '2']])
+    expect(rowsIn('Other pages')).toEqual([['1', '/', '', '1', 'New', '1', '1', '0m 20s', '–', '0', '0']])
   })
 
   it('splits visits by channel, source, campaign, device, browser, system and country', async () => {
@@ -132,11 +138,69 @@ describe('InsightsPage', () => {
     expect(texts('[aria-label="Where visits start"] .insights-split-value small')).toEqual(['50%', '25%', '25%'])
     expect(texts('[aria-label="Where visits start"] .insights-split-engaged')).toEqual(['50% Engaged', '100% Engaged', '0% Engaged'])
     expect(texts('[aria-label="Devices"] .insights-split-engaged')).toEqual(['50% Engaged', '100% Engaged'])
-    expect(cells(container.querySelector('.insights-campaigns tbody tr') ?? undefined)).toEqual(['newsletter', 'email', 'oct', 'footer', '1'])
+    expect(rowsIn('Campaigns')).toEqual([['newsletter', 'email', 'oct', 'footer', '1']])
     expect(texts('[aria-label="Browsers"] .insights-split-label')).toEqual(['Safari', 'In-app browser'])
     expect(texts('[aria-label="Countries"] .insights-split-label')).toEqual(['🇮🇶 Iraq', 'T1'])
     expect(container.querySelector('.insights-highlights')?.textContent).toContain(`Most read: ${post.title}, by 2 visitors.`)
     expect(container.querySelector('.insights-highlights')?.textContent).toContain('Visits from AI assistants: 1.')
+  })
+
+  it('ranks what visitors did, with its share, change and main source', async () => {
+    await show(Response.json(insights))
+
+    expect(rowsIn('What visitors did')).toEqual([
+      ['Opened the CV', '', '2', '67%', '▲ 100%', 'Search'],
+      ['Sent a message', '', '1', '33%', 'New', 'Search'],
+      ['Opened the RSS feed', '', '0', '0%', '▼ 100%', '–'],
+    ])
+    expect(container.querySelector('.insights-highlights')?.textContent).toContain('Most common action: Opened the CV, in 2 of 3 visits.')
+  })
+
+  it('shows how many readers reached each part of a post', async () => {
+    await show(Response.json(insights))
+
+    expect(rowsIn('How far readers get')).toEqual([[post.title, '2', '100%', '100%', '50%', '50%']])
+  })
+
+  it('lists addresses that do not exist and errors', async () => {
+    await show(Response.json(insights))
+
+    expect(rowsIn('Problems')).toEqual([
+      ['/old-post', 'Address not found', 'dev.example', 'Safari', '5 Oct', '2'],
+      ['/', 'TypeError: x is undefined (index-a.js:1:42)', 'Direct', 'Chrome', '5 Oct', '1'],
+    ])
+  })
+
+  it('leaves out visits that show no person, says how many, and counts them on request', async () => {
+    const fetch = await show(Response.json(insights))
+    const button = (name: string) => [...container.querySelectorAll('.insights-range button')].find(item => item.textContent === name)
+
+    expect(button('People')?.getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('.insights-note strong')?.textContent).toMatch(/^Visits left out: 23\./)
+
+    fetch.mockImplementation(async () => Response.json(insights))
+    await click(button('All visits'))
+
+    expect(fetch).toHaveBeenLastCalledWith('/api/insights?days=30&all=1', expect.anything())
+    expect(button('All visits')?.getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('.insights-note strong')?.textContent).toMatch(/^Visits that are most likely automated: 23\./)
+
+    // Both reports are kept, so going back asks for nothing.
+    await click(button('People'))
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(container.querySelector('.insights-note strong')?.textContent).toMatch(/^Visits left out/)
+  })
+
+  // Cloudflare can publish the page a minute before the Worker.
+  it('opens with a report from the Worker before this page', async () => {
+    const { problems, quiet, ...older } = insights
+
+    expect([problems.length, quiet.visitors]).toEqual([2, 23])
+    await show(Response.json({ ...older, daily: [{ day: '2026-10-05', views: 5, visitors: 3, seconds: 150, engaged: 2 }], acquisition: [{ channel: 'search', source: 'google.com', medium: '', campaign: '', content: '', visitors: 2, engaged: 1 }] }))
+
+    expect(container.querySelectorAll('.insights-kpi')).toHaveLength(6)
+    expect(container.querySelector('.insights-note strong')).toBeNull()
+    expect(container.querySelector('[aria-label="What visitors did"]')?.textContent).toContain('Nothing yet in this range.')
   })
 
   it('maps visits by weekday and hour, and names the cell under the pointer', async () => {
@@ -223,9 +287,9 @@ describe('InsightsPage', () => {
     })
 
     expect(text.split('\n')).toEqual([
-      'page,title,visitors,visitors_before,views,entries,seconds_per_visitor,read_percent,likes,comments',
-      `/blog/${slug},${post.title.includes(',') ? `"${post.title}"` : post.title},2,1,4,2,65,75,1,2`,
-      '/,/,1,0,1,1,20,0,0,0',
+      'page,title,visitors,visitors_before,views,entries,seconds_per_visitor,read_percent,read_to_end_percent,likes,comments',
+      `/blog/${slug},${post.title.includes(',') ? `"${post.title}"` : post.title},2,1,4,2,65,75,50,1,2`,
+      '/,/,1,0,1,1,20,0,0,0,0',
     ])
   })
 

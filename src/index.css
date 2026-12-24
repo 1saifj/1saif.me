@@ -341,7 +341,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); b
 /* ---- Insights: the owner's numbers. Every data mark is the one accent hue; numbers and labels stay in the ink
    tokens. Status colors mark speed ratings and changes only, always with an icon or arrow. ---- */
 .insights-page { --insights-good: var(--nb-ok); --insights-ni: var(--nb-warn); --insights-poor: var(--nb-error); }
-.page-head-body > .insights-period { grid-column: 1; color: var(--nb-ink-2); font-variant-numeric: tabular-nums; }
+.page-head-body > .insights-period { grid-column: 1; color: var(--nb-ink-2); font-variant-numeric: tabular-nums; text-wrap: balance; }
 .insights-controls { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .insights-range { display: inline-flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--nb-subtle); }
 .insights-range button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 6px; color: var(--nb-ink-2); background: none; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -349,6 +349,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); b
 .insights-export { min-height: 44px; padding: 0 16px; border: 1px solid var(--nb-line); border-radius: 8px; color: var(--nb-ink); background: var(--nb-surface); font-size: 14px; cursor: pointer; transition: background-color .15s var(--ease); }
 .insights-export:hover { background: var(--nb-subtle); }
 .plain-page .insights-note { max-width: 780px; margin: 0 0 32px; color: var(--nb-ink-3); font-size: 14px; }
+.insights-note strong { display: block; margin-top: 8px; color: var(--nb-ink-2); font-weight: 500; }
 .insights-message { margin-top: 32px; }
 .insights-message a, .insights-retry { padding: 0; border: 0; color: var(--nb-accent); background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .insights-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -413,6 +414,12 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); b
 .insights-table tbody th { width: 100%; min-width: 220px; font-weight: 500; font-variant-numeric: normal; text-align: start; white-space: normal; }
 .insights-table thead th:nth-child(2) { text-align: start; }
 .insights-campaigns :is(th, td):not(:last-child) { text-align: start; }
+.insights-named thead th:nth-child(2) { text-align: end; }
+.insights-table tbody th:first-child { padding-inline-start: 0; }
+.insights-problems tbody th { width: 45%; overflow-wrap: anywhere; }
+.insights-problems td:nth-child(2) { width: 55%; min-width: 180px; overflow-wrap: anywhere; white-space: normal; }
+/* The accent stays light enough for the ink on it. */
+.insights-heat { display: block; min-width: 44px; padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--nb-accent) calc(var(--level) * 35%), var(--nb-subtle)); }
 .insights-table tbody th a { text-decoration: none; }
 .insights-table tbody th a:hover { text-decoration: underline; }
 .insights-table :is(.insights-rank, thead th:first-child) { padding-inline-start: 0; color: var(--nb-ink-3); text-align: start; }
@@ -478,6 +485,9 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); b
   .insights-table { font-size: 13px; }
   .insights-table :is(th, td) { padding-inline: 4px; }
   .insights-table tbody th { min-width: 140px; }
+  .insights-named tbody th, .insights-problems tbody th { min-width: 104px; }
+  .insights-problems td:nth-child(2) { min-width: 120px; }
+  .insights-heat { min-width: 0; padding-inline: 4px; }
   .insights-optional { display: none; }
   .article-content { font-size: 1.0625rem; }
   .article-content h2 { font-size: 1.5rem; }

@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readdirSync, readFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { publishedBlogs } from '../../../src/data/blogs'
 import { createSlugFromTitle } from '../../../src/utils/slugUtils'
@@ -31,44 +33,21 @@ interface StoredUser {
   blocked: number
 }
 
-interface StoredView {
-  day: string
-  page: string
-  visitor: string
-  hour: number
-  entry: number
-  channel: string
-  source: string
-  medium: string
-  campaign: string
-  content: string
-  language: string
-  country: string
-  device: string
-  browser: string
-  os: string
-  views: number
-  seconds: number
-  scroll: number | null
-  lcp: number | null
-  inp: number | null
-  cls: number | null
-  ttfb: number | null
-}
+const MIGRATIONS = new URL('../migrations/', import.meta.url)
 
-type Speed = 'lcp' | 'inp' | 'cls' | 'ttfb'
-
-const LIMITS: [Speed, number, number][] = [['lcp', 2500, 4000], ['inp', 200, 500], ['cls', 0.1, 0.25], ['ttfb', 800, 1800]]
-
-// A fake D1 that answers the Worker's own statements from memory, so the tests run on any Node version.
+// A fake D1. It answers the statements for likes, comments, users and salts from memory. The views table is a real
+// SQLite with the real migrations, because the report is SQL.
 function makeDb() {
+  const sqlite = new DatabaseSync(':memory:')
+
+  for (const file of readdirSync(MIGRATIONS).sort()) sqlite.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'))
+
   // Each like's created_at, by slug and account.
   const likes = new Map<string, number>()
   const stats = new Map<string, number>()
   const comments: StoredComment[] = []
   const users = new Map<number, StoredUser>()
   const salts = new Map<string, string>()
-  const views: StoredView[] = []
 
   // The rows of each GROUP BY key, as [key, rows] pairs.
   const counted = <Row,>(rows: Row[], key: (row: Row) => string) => {
@@ -85,6 +64,13 @@ function makeDb() {
     const [first, second, third, fourth] = values
 
     queries += 1
+
+    // Older Node versions do not bind ?1 by position, so it gets a name.
+    if (/ (FROM|INTO) views/.test(sql)) {
+      const statement = sqlite.prepare(sql.replaceAll('?1', ':first'))
+
+      return { results: sql.includes('?1') ? statement.all({ first }) : statement.all(...values), changes: 0 }
+    }
 
     if (sql.startsWith('SELECT likes')) return { results: stats.has(String(first)) ? [{ likes: stats.get(String(first)) }] : [], changes: 0 }
 
@@ -190,116 +176,6 @@ function makeDb() {
 
     if (sql.startsWith('SELECT salt')) return { results: [{ salt: salts.get(String(first)) }], changes: 0 }
 
-    // INSERT INTO views (...) ON CONFLICT DO UPDATE SET views + 1, entry MAX, seconds +, scroll MAX, each speed the first measured
-    if (sql.startsWith('INSERT INTO views')) {
-      // The bind order: day, page, visitor, hour, entry, channel, source, medium, campaign, content, language, country,
-      // device, browser, os, seconds, scroll, lcp, inp, cls, ttfb.
-      const [day, page, visitor] = values.slice(0, 3).map(String)
-      const [hour, entry] = values.slice(3, 5).map(Number)
-      const [channel, source, medium, campaign, content, language, country, device, browser, os] = values.slice(5, 15).map(String)
-      const seconds = Number(values[15])
-      const [scroll, lcp, inp, cls, ttfb] = values.slice(16).map(value => value === null ? null : Number(value))
-      const row = views.find(item => item.day === day && item.page === page && item.visitor === visitor)
-
-      if (!row) views.push({ day, page, visitor, hour, entry, channel, source, medium, campaign, content, language, country, device, browser, os, views: 1, seconds, scroll, lcp, inp, cls, ttfb })
-      else {
-        Object.assign(row, { views: row.views + 1, entry: Math.max(row.entry, entry), seconds: row.seconds + seconds, scroll: row.scroll === null || scroll === null ? row.scroll ?? scroll : Math.max(row.scroll, scroll) })
-        Object.assign(row, { lcp: row.lcp ?? lcp, inp: row.inp ?? inp, cls: row.cls ?? cls, ttfb: row.ttfb ?? ttfb })
-      }
-
-      return { results: [], changes: 1 }
-    }
-
-    const inRange = views.filter(row => row.day >= String(first))
-    const sum = (rows: StoredView[], value: (row: StoredView) => number) => rows.reduce((total, row) => total + value(row), 0)
-    // COUNT(DISTINCT day || visitor): one visitor on one day.
-    const visits = (rows: StoredView[]) => new Set(rows.map(row => row.day + row.visitor)).size
-
-    // The visits among rows that read two pages or stayed ten seconds, counting every page of the visit in range.
-    const engagedOf = (rows: StoredView[]) => new Set(rows.flatMap(row => {
-      const visit = inRange.filter(other => other.day + other.visitor === row.day + row.visitor)
-
-      return visit.length > 1 || sum(visit, other => other.seconds) >= 10 ? [row.day + row.visitor] : []
-    })).size
-
-    if (sql.startsWith('SELECT MIN(day)')) return { results: [{ day: views.map(row => row.day).sort()[0] ?? null }], changes: 0 }
-
-    if (sql.startsWith('SELECT day, SUM(views)')) {
-      return {
-        results: counted(inRange, row => row.day).sort().map(([day, rows]) => {
-          const engaged = counted(rows, row => row.visitor).filter(([, visit]) => visit.length > 1 || sum(visit, row => row.seconds) >= 10)
-
-          return { day, views: sum(rows, row => row.views), visitors: visits(rows), seconds: sum(rows, row => row.seconds), engaged: engaged.length }
-        }),
-        changes: 0,
-      }
-    }
-
-    if (sql.startsWith('SELECT page, day, SUM(views)')) {
-      return {
-        results: counted(inRange, row => `${row.page} ${row.day}`).map(([, rows]) => {
-          const scrolled = rows.filter(row => row.scroll !== null)
-
-          return {
-            page: rows[0].page,
-            day: rows[0].day,
-            views: sum(rows, row => row.views),
-            visitors: rows.length,
-            entries: sum(rows, row => row.entry),
-            seconds: sum(rows, row => row.seconds),
-            scroll: scrolled.length ? sum(scrolled, row => row.scroll ?? 0) : null,
-            scrolled: scrolled.length,
-            arabic: rows.filter(row => row.language === 'ar').length,
-          }
-        }),
-        changes: 0,
-      }
-    }
-
-    if (sql.startsWith('SELECT channel, source, medium, campaign')) {
-      return {
-        results: counted(inRange.filter(row => row.entry === 1), row => [row.channel, row.source, row.medium, row.campaign, row.content].join(' '))
-          .map(([, rows]) => ({ channel: rows[0].channel, source: rows[0].source, medium: rows[0].medium, campaign: rows[0].campaign, content: rows[0].content, visitors: visits(rows), engaged: engagedOf(rows) })),
-        changes: 0,
-      }
-    }
-
-    if (sql.startsWith('SELECT device, browser, os, country')) {
-      return {
-        results: counted(inRange, row => [row.device, row.browser, row.os, row.country].join(' '))
-          .map(([, rows]) => ({ device: rows[0].device, browser: rows[0].browser, os: rows[0].os, country: rows[0].country, visitors: visits(rows), engaged: engagedOf(rows) })),
-        changes: 0,
-      }
-    }
-
-    if (sql.startsWith("SELECT CAST(strftime('%w', day)")) {
-      return {
-        results: counted(inRange, row => `${new Date(`${row.day}T00:00:00Z`).getUTCDay()} ${row.hour}`)
-          .map(([key, rows]) => ({ weekday: Number(key.split(' ')[0]), hour: rows[0].hour, visitors: visits(rows) })),
-        changes: 0,
-      }
-    }
-
-    // SUM over no measured value is NULL, as in SQL.
-    if (sql.startsWith('SELECT device, COUNT(lcp)')) {
-      return {
-        results: counted(inRange.filter(row => row.device !== ''), row => row.device).map(([device, rows]) => {
-          const speed = new Map<string, number | null>()
-
-          for (const [name, good, poor] of LIMITS) {
-            const values = rows.map(row => row[name]).filter(value => value !== null)
-
-            speed.set(name, values.length)
-            speed.set(`${name}Good`, values.length ? values.filter(value => value <= good).length : null)
-            speed.set(`${name}Poor`, values.length ? values.filter(value => value > poor).length : null)
-          }
-
-          return { device, ...Object.fromEntries(speed) }
-        }),
-        changes: 0,
-      }
-    }
-
     // SELECT strftime(...) AS day, COUNT(*) AS count FROM likes | comments WHERE created_at >= ? GROUP BY day
     const baghdadDay = (time: number) => new Date(time + 3 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
@@ -347,7 +223,16 @@ function makeDb() {
     },
   }
 
-  return { ...session, withSession: () => session, comments, likes, users, salts, views, queries: () => queries }
+  return {
+    ...session,
+    withSession: () => session,
+    comments,
+    likes,
+    users,
+    salts,
+    get views() { return sqlite.prepare('SELECT * FROM views').all() },
+    queries: () => queries,
+  }
 }
 
 type Limits = 'PER_CLIENT_LIKES' | 'PER_CLIENT_COMMENTS' | 'ALL_CLIENTS_COMMENTS' | 'ALL_LIKES' | 'PER_CLIENT_COLLECT' | 'ALL_COLLECT' | 'PER_CLIENT_AUTH'
@@ -1168,15 +1053,15 @@ describe('reactions worker: page views', () => {
     const response = await worker.fetch(collect(beacon), env, ctx)
 
     expect(response.status).toBe(204)
-    expect(points).toEqual([{ indexes: ['/blog/x'], blobs: ['pageview', '/ar/blog/x/', 'www.google.com', 'ar', '', 'mobile'], doubles: [1, 1200, 0, -1, 80] }])
+    expect(points).toEqual([{ indexes: ['/blog/x'], blobs: ['pageview', '/ar/blog/x/', 'www.google.com', 'ar', '', 'mobile', 'person'], doubles: [1, 1200, 0, -1, 80] }])
   })
 
-  // A tab opened before a deploy still sends the old beacon, without entry, time, scroll or touch.
+  // A tab opened before a deploy still sends the old beacon, without entry, time, scroll, touch or marks.
   it('writes a full row from the old beacon', async () => {
     const row = await rowOf({ path: '/blog/x/', ref: 'https://www.google.com', lang: 'en', w: 390, lcp: 900, cls: 0, inp: -1, ttfb: 70 })
 
     expect(Object.values(row).filter(value => value === undefined || Number.isNaN(value))).toEqual([])
-    expect(row).toMatchObject({ entry: 0, channel: 'search', seconds: 0, scroll: null, lcp: 900, inp: null })
+    expect(row).toMatchObject({ entry: 0, channel: 'search', seconds: 0, scroll: null, marks: 1, error: '', lcp: 900, inp: null })
   })
 
   // EasyPrivacy blocks /api/collect, so the beacon moved to /api/read; a tab opened before the move still uses the old path.
@@ -1194,7 +1079,7 @@ describe('reactions worker: page views', () => {
 
     await worker.fetch(collect({ ...beacon, path: '/', ref: 'https://1saif.me/blog' }, { 'User-Agent': MAC }), env, ctx)
     expect(points[0].indexes).toEqual(['/'])
-    expect(points[0].blobs.slice(2)).toEqual(['', 'ar', '', 'desktop'])
+    expect(points[0].blobs.slice(2)).toEqual(['', 'ar', '', 'desktop', 'person'])
   })
 
   it.each([
@@ -1245,13 +1130,15 @@ describe('reactions worker: page views', () => {
     await worker.fetch(collect(beacon, { 'CF-Connecting-IP': '203.0.113.8' }), env, ctx)
     await Promise.all(pending)
 
-    expect(db.views).toHaveLength(2)
-    expect(db.views.map(({ page, views, entry, channel, source, language, device, browser, os }) => ({ page, views, entry, channel, source, language, device, browser, os }))).toEqual([
+    const rows = db.views.sort((a, b) => Number(b.views) - Number(a.views))
+
+    expect(rows).toHaveLength(2)
+    expect(rows.map(({ page, views, entry, channel, source, language, device, browser, os }) => ({ page, views, entry, channel, source, language, device, browser, os }))).toEqual([
       { page: '/blog/x', views: 2, entry: 1, channel: 'search', source: 'google.com', language: 'ar', device: 'mobile', browser: 'Safari', os: 'iOS' },
       { page: '/blog/x', views: 1, entry: 1, channel: 'search', source: 'google.com', language: 'ar', device: 'mobile', browser: 'Safari', os: 'iOS' },
     ])
-    expect(db.views[0].visitor).toMatch(/^[\w-]{22}$/)
-    expect(JSON.stringify(db.views)).not.toContain('203.0.113')
+    expect(rows[0].visitor).toMatch(/^[\w-]{22}$/)
+    expect(JSON.stringify(rows)).not.toContain('203.0.113')
   })
 
   it.each([
@@ -1319,6 +1206,28 @@ describe('reactions worker: page views', () => {
     expect(db.views[0]).toMatchObject({ views: 2, entry: 1, seconds: 1830, scroll: 100, lcp: 1200, inp: 180, cls: 0.0123, ttfb: 80 })
   })
 
+  it('adds a later beacon of the same view to its row, without a second view', async () => {
+    const { env, db } = makeEnv()
+    const headers = { 'CF-Connecting-IP': '192.0.2.1' }
+
+    await worker.fetch(collect({ path: '/blog/x', entry: true, seconds: 30, scroll: 40, marks: 'scroll,email', error: '' }, headers), env, ctx)
+    await worker.fetch(collect({ path: '/blog/x', again: true, seconds: 20, scroll: 90, marks: 'scroll,code,a name of the future', error: ' TypeError:\nx is undefined\u202e ' }, headers), env, ctx)
+    await worker.fetch(collect({ path: '/blog/x', again: true, seconds: 5, scroll: 20, marks: '', error: 'a later one' }, headers), env, ctx)
+    await Promise.all(pending)
+
+    expect(points).toHaveLength(1)
+    expect(db.views).toHaveLength(1)
+    // scroll is bit 1, email bit 6, code bit 11.
+    expect(db.views[0]).toMatchObject({ views: 1, entry: 1, seconds: 55, scroll: 90, marks: 2 + 64 + 2048, error: 'TypeError: x is undefined' })
+  })
+
+  it('stores a visit that shows no person, and marks it in both places', async () => {
+    const row = await rowOf({ path: '/', entry: true, seconds: 28, scroll: 22, marks: '' })
+
+    expect(row).toMatchObject({ views: 1, marks: 0 })
+    expect(points[0].blobs.at(-1)).toBe('quiet')
+  })
+
   it('gives a visitor a new ID on a new Baghdad day and deletes the old salt', async () => {
     const { env, db } = makeEnv()
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -1359,6 +1268,8 @@ describe('reactions worker: page views', () => {
 })
 
 describe('reactions worker: insights', () => {
+  const none = { message: 0, email: 0, cv: 0, linkedin: 0, github: 0, project: 0, code: 0, share: 0, feed: 0, search: 0 }
+
   const read = (env: Env, query = '', cookie = '') => worker.fetch(new Request(`https://1saif.me/api/insights${query}`, { headers: cookie ? { Cookie: cookie } : {} }), env, ctx)
 
   const view = (path: string, ip: string, beacon: Record<string, string | number | boolean>) =>
@@ -1404,24 +1315,66 @@ describe('reactions worker: insights', () => {
     expect(body.first).toBe('2026-03-04')
     expect(body.read).toBeGreaterThan(0)
     // Visitor 1 stayed 60 seconds and visitor 2 read two pages; visitor 3 left after 3 seconds.
-    expect(body.daily).toEqual([{ day: '2026-03-04', views: 5, visitors: 3, seconds: 73, engaged: 2 }])
+    expect(body.daily).toEqual([{ day: '2026-03-04', views: 5, visitors: 3, seconds: 73, engaged: 2, ...none }])
     expect(body.pages).toEqual([
-      { page: `/blog/${slug}`, day: '2026-03-04', views: 3, visitors: 2, entries: 2, seconds: 65, scroll: 100, scrolled: 1, arabic: 0 },
-      { page: '/', day: '2026-03-04', views: 2, visitors: 2, entries: 2, seconds: 8, scroll: null, scrolled: 0, arabic: 0 },
+      { page: '/', day: '2026-03-04', views: 2, visitors: 2, entries: 2, seconds: 8, scroll: null, scrolled: 0, quarter: null, half: null, most: null, whole: null, arabic: 0 },
+      { page: `/blog/${slug}`, day: '2026-03-04', views: 3, visitors: 2, entries: 2, seconds: 65, scroll: 100, scrolled: 1, quarter: 1, half: 1, most: 1, whole: 1, arabic: 0 },
     ])
     // Visitor 2 started on a post with no referrer and came back from Google, so both starts are engaged visits.
     expect(body.acquisition).toEqual([
-      { channel: 'social', source: 'news.ycombinator.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1 },
-      { channel: 'direct', source: '', medium: '', campaign: '', content: '', visitors: 2, engaged: 1 },
-      { channel: 'search', source: 'google.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1 },
+      { channel: 'direct', source: '', medium: '', campaign: '', content: '', visitors: 2, engaged: 1, ...none },
+      { channel: 'search', source: 'google.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1, ...none },
+      { channel: 'social', source: 'news.ycombinator.com', medium: '', campaign: '', content: '', visitors: 1, engaged: 1, ...none },
     ])
     expect(body.audience).toEqual([{ device: 'desktop', browser: 'Chrome', os: 'macOS', country: '', visitors: 3, engaged: 2 }])
     expect(body.hours).toEqual([{ weekday: 3, hour: 12, visitors: 3 }])
     expect(body.speed).toEqual([{ device: 'desktop', lcp: 2, lcpGood: 1, lcpPoor: 1, inp: 0, inpGood: null, inpPoor: null, cls: 0, clsGood: null, clsPoor: null, ttfb: 2, ttfbGood: 1, ttfbPoor: 0 }])
+    expect(body.problems).toEqual([])
+    expect(body.quiet).toEqual({ visitors: 0 })
     expect(body.likesDaily).toEqual([{ day: '2026-03-04', count: 1 }])
     expect(body.commentsDaily).toEqual([{ day: '2026-03-04', count: 1 }])
     expect(body.likes).toEqual([{ slug, count: 1 }])
     expect(body.comments).toEqual([{ slug, count: 1 }])
+  })
+
+  it('counts what visitors did, lists the problems, and keeps visits that show no person apart', async () => {
+    const { env } = makeEnv()
+
+    const views: [string, string, Record<string, string | boolean>][] = [
+      // One visit on two pages: it copied code twice and wrote a message.
+      [`/blog/${slug}`, '1', { source: 'linkedin', marks: 'scroll,code' }],
+      [`/blog/${slug}`, '1', { again: true, marks: 'scroll,code' }],
+      ['/', '1', { entry: false, marks: 'scroll,message' }],
+      // A missing page that another site links to, then one that this site links to, and an error.
+      ['/old-post', '2', { ref: 'https://dev.example/post', marks: 'move,missing' }],
+      ['/old-link', '2', { entry: false, marks: 'move,missing' }],
+      ['/', '3', { marks: 'touch', error: 'TypeError: x is undefined' }],
+      // A tab from before the marks, and a bot that also broke something.
+      ['/', '4', {}],
+      ['/', '5', { marks: '', error: 'bot error' }],
+    ]
+
+    for (const [path, ip, beacon] of views) await worker.fetch(view(path, `192.0.2.${ip}`, beacon), env, ctx)
+
+    await Promise.all(pending)
+    const owner = await signIn(env, { id: 999, login: 'saif', name: 'Saif' })
+    const people = await (await read(env, '?days=7', owner.header)).json()
+    const all = await (await read(env, '?days=7&all=1', owner.header)).json()
+
+    expect(people.daily).toMatchObject([{ views: 6, visitors: 4, ...none, code: 1, message: 1 }])
+    expect(people.acquisition).toMatchObject([
+      { channel: 'direct', visitors: 2, ...none },
+      { channel: 'referral', source: 'dev.example', visitors: 1, ...none },
+      { channel: 'social', source: 'linkedin', visitors: 1, ...none, code: 1, message: 1 },
+    ])
+    expect(people.problems).toMatchObject([
+      { page: '/', error: 'TypeError: x is undefined', origin: '', browser: 'Chrome', visitors: 1 },
+      { page: '/old-link', error: '', origin: '1saif.me', browser: 'Chrome', visitors: 1 },
+      { page: '/old-post', error: '', origin: 'dev.example', browser: 'Chrome', visitors: 1 },
+    ])
+    expect(all.daily).toMatchObject([{ views: 7, visitors: 5 }])
+    expect(all.problems).toHaveLength(4)
+    expect([people.quiet, all.quiet]).toEqual([{ visitors: 1 }, { visitors: 1 }])
   })
 
   it.each(['?days=0', '?days=366', '?days=7.5', '?days=x'])('refuses %s', async query => {
