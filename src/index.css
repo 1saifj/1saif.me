@@ -229,7 +229,7 @@ html.dark .github-signin:hover { background: #d1d9e0; }
 /* ---- Article body: Markdown rendered by utils/markdownProcessor.ts ---- */
 /* Text keeps a reading width; figures, code and tables take the whole column. */
 .article-content { color: var(--nb-ink-2); font-size: 1.125rem; line-height: 1.7; overflow-wrap: break-word; }
-.article-content > :is(p, ul, ol, h2, h3, h4, blockquote) { max-width: 43rem; }
+.article-content > :is(p, ul, ol, h2, h3, h4, blockquote) { max-width: 41rem; }
 .article-content p { margin: 0 0 1.25em; text-wrap: pretty; }
 .article-content :is(h2, h3, h4) { position: relative; color: var(--nb-ink); font-weight: 600; text-wrap: balance; scroll-margin-top: 104px; }
 .article-content h2 { margin: 2em 0 .6em; font-size: 1.75rem; line-height: 1.25; letter-spacing: -.02em; }
@@ -293,7 +293,7 @@ html.dark .code-content pre .line.highlighted { background: color-mix(in srgb, v
 .code-content pre::-webkit-scrollbar-thumb { border-radius: 8px; background: color-mix(in srgb, var(--nb-ink-3) 40%, transparent); }
 
 /* ---- Résumé: dates in the first column, the work in the second ---- */
-.plain-page .plain-heading { margin-bottom: 24px; }
+.plain-page .plain-heading { margin-bottom: 24px; font: 600 2.25rem/1.2 var(--font-display); letter-spacing: -.015em; }
 .plain-role { padding-block: 36px; border-top: 1px solid var(--nb-line); }
 .plain-role + .plain-heading { margin-top: clamp(40px, 5vw, 64px); }
 .plain-role-period { padding-top: 4px; }
@@ -443,6 +443,11 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--nb-line); b
 
 @media (max-width: 1100px) {
   .insights-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Code is wider than text, so on a wide screen it uses the empty margin before it scrolls. */
+@media (min-width: 1360px) {
+  .article-content > .code-block-container { margin-inline-end: calc(-1 * min(120px, (100vw - 1200px) / 2 - 32px)); }
 }
 
 /* One column: the head reads back link, title, summary, facts. */

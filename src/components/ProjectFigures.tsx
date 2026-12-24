@@ -13,7 +13,7 @@ export type Figure = React.FC<{ language: Language }>
 // '' is a half brick with no text: it breaks the joints between courses, as in a real wall.
 const wall = {
   en: {
-    caption: 'The lit course is what people see. Every course under it holds it up.',
+    caption: 'The top row is what people use. Each row below holds it up.',
     courses: [
       { kind: 'is-lit', bricks: ['Quiz apps in Arabic, English and Kurdish', 'Partner dashboards'] },
       { kind: 'is-edge', bricks: ['', 'Go service that ends TLS', 'Partner API with circuit breakers'] },
@@ -24,7 +24,7 @@ const wall = {
     ],
   },
   ar: {
-    caption: 'الصف المضيء هو ما يراه الناس. وكل صف تحته يحمله.',
+    caption: 'الصف الأعلى هو ما يستخدمه الناس، وكل صف تحته يحمله.',
     courses: [
       { kind: 'is-lit', bricks: ['تطبيقات مسابقات بالعربية والإنجليزية والكردية', 'لوحات تحكم الشركاء'] },
       { kind: 'is-edge', bricks: ['', 'خدمة Go تتولّى TLS', 'واجهة للشركاء بقواطع حماية'] },
@@ -53,13 +53,13 @@ export const PlatformWall: Figure = ({ language }) => {
 
 const race = {
   en: {
-    locked: 'With the lock', open: 'Without it', choose: 'Show the job', instances: ['Instance A', 'Instance B', 'Instance C'],
+    locked: 'With the lock', open: 'Without it', choose: 'Show the job', instance: 'Instance', instances: ['A', 'B', 'C'],
     read: 'Reads the order', take: 'Takes the lock', refused: 'Finds it locked', skip: 'Skips it', pending: 'Sees “pending”', approve: 'Approves it', again: 'Approves it again',
     result: (approvals: number) => approvals === 1 ? 'approval for one order' : 'approvals for one order',
     caption: 'One card-issuing job, running on several instances at once. A Redis lock for each order and a version check in PostgreSQL keep it to one approval.',
   },
   ar: {
-    locked: 'مع القفل', open: 'بدونه', choose: 'اعرض المهمة', instances: ['النسخة أ', 'النسخة ب', 'النسخة ج'],
+    locked: 'مع القفل', open: 'بدونه', choose: 'اعرض المهمة', instance: 'النسخة', instances: ['أ', 'ب', 'ج'],
     read: 'تقرأ الطلب', take: 'تأخذ القفل', refused: 'تجده مقفلاً', skip: 'تتجاوزه', pending: 'تراه «معلّقاً»', approve: 'توافق عليه', again: 'توافق عليه ثانيةً',
     result: (approvals: number) => approvals === 1 ? 'موافقة واحدة لطلب واحد' : 'موافقات لطلب واحد',
     caption: 'مهمة إصدار بطاقات واحدة تعمل على عدة نسخ في اللحظة نفسها. قفل في Redis لكل طلب، وفحص للإصدار في PostgreSQL، يُبقيانها عند موافقة واحدة.',
@@ -95,7 +95,7 @@ export const ApprovalRace: Figure = ({ language }) => {
       <table key={String(locked)} className="race" data-played={played || undefined}>
         <tbody>
           {t.instances.map((instance, row) => <tr key={instance}>
-            <th scope="row">{instance}</th>
+            <th scope="row"><span className="race-word">{t.instance} </span>{instance}</th>
             {steps(row === 0).map((step, column) => <td key={step.text} className={step.tone} style={{ '--step': column + row * 0.2 }}>{step.text}</td>)}
           </tr>)}
         </tbody>

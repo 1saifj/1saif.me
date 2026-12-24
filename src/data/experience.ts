@@ -19,7 +19,7 @@ export const experience: Experience[] = [
     location: 'Remote',
     role: 'Lead Software Engineer',
     mode: 'Part-time',
-    summary: 'I own engineering end to end: the backend, the cloud platform under it, and the web and mobile apps on top. I also run the planning, work directly with partners and stakeholders, and lead the migrations.',
+    summary: 'I lead the engineering: the backend, the cloud platform under it, and the web and mobile apps on top. I also run the planning, work directly with partners and stakeholders, and lead the migrations.',
     highlights: [
       'Run the engineering plan: the roadmap, the Jira board, migration plans, and the day-to-day contact with partners and other teams.',
       'Main author of the backend: integrations with partner platforms, billing callbacks, a content API, and reporting.',
@@ -32,7 +32,7 @@ export const experience: Experience[] = [
       location: 'عن بُعد',
       role: 'قائد هندسة البرمجيات',
       mode: 'دوام جزئي',
-      summary: 'أتولّى الهندسة من البداية إلى النهاية: الأنظمة الخلفية، والمنصة السحابية التي تعمل عليها، وتطبيقات الويب وتطبيقات الجوال المبنية فوقها. وأتولّى أيضاً التخطيط، وأعمل مباشرةً مع الشركاء والجهات المعنية، وأقود عمليات الترحيل.',
+      summary: 'أقود الهندسة: الأنظمة الخلفية، والمنصة السحابية التي تعمل عليها، وتطبيقات الويب وتطبيقات الجوال المبنية فوقها. وأتولّى أيضاً التخطيط، وأعمل مباشرةً مع الشركاء والجهات المعنية، وأقود عمليات الترحيل.',
       highlights: [
         'أدير خطة العمل الهندسي: خارطة الطريق، ولوحة Jira، وخطط الترحيل، والتواصل اليومي مع الشركاء والفرق الأخرى.',
         'المطوّر الرئيسي للأنظمة الخلفية: التكامل مع منصات الشركاء، واستدعاءات الفوترة، وواجهة برمجية للمحتوى، والتقارير.',

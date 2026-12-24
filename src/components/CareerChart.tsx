@@ -20,6 +20,7 @@ export const CareerChart: React.FC<{ language: Language; present: string }> = ({
   const months = now - start + 1
   const firstJanuary = (12 - (start % 12)) % 12
   const years = Array.from({ length: Math.ceil((months - firstJanuary) / 12) }, (_, i) => ({ at: firstJanuary + i * 12, year: Math.floor((start + firstJanuary) / 12) + i }))
+  const firstYear = Math.floor(start / 12)
 
   const period = (from: string, to?: string) => <span className="career-dates"><time dateTime={from}>{formatMonth(from, language)}</time> – {to ? <time dateTime={to}>{formatMonth(to, language)}</time> : present}</span>
 
@@ -46,7 +47,7 @@ export const CareerChart: React.FC<{ language: Language; present: string }> = ({
 
   return (
     <ol className="career" style={{ '--months': months, '--first-january': firstJanuary }} suppressHydrationWarning>
-      <li className="career-axis" aria-hidden="true"><span className="career-axis-space" /><div className="career-track">{years.map(({ at, year }) => <span key={year} style={{ '--at': at }}>{year}</span>)}</div></li>
+      <li className="career-axis" aria-hidden="true"><span className="career-axis-space" /><div className="career-track">{firstJanuary > 0 && <span className="is-partial">{firstYear}</span>}{years.map(({ at, year }) => <span key={year} style={{ '--at': at }}>{year}</span>)}</div></li>
       {jobs.map(row)}
     </ol>
   )
