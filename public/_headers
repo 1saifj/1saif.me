@@ -10,7 +10,7 @@
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   # prerender.mjs fills script-src with the hash of every inline script it writes.
-  Content-Security-Policy: default-src 'self'; script-src __SCRIPT_HASHES__ 'strict-dynamic' https: 'unsafe-inline'; worker-src 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; require-trusted-types-for 'script'
+  Content-Security-Policy: default-src 'self'; script-src __SCRIPT_HASHES__ 'strict-dynamic' https: 'unsafe-inline'; worker-src 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; require-trusted-types-for 'script'
 
 # Hashed build output never changes under the same name.
 /assets/*

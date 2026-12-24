@@ -72,12 +72,22 @@ const { code: startScript } = await transformWithEsbuild(startSource.replace('AP
 
 if (!startScript.includes(entry)) throw new Error('scripts/start-app.js does not load the app')
 
+// Phones have no font as wide as these two to stand in for them, so text painted before they arrive breaks into other lines and
+// the page jumps. An Arabic page brings them along.
+const arabicFonts = await Promise.all(['noto-kufi-arabic-600', 'vazirmatn-400-600'].map(async name => [`/fonts/${name}.woff2`, `data:font/woff2;base64,${await fs.readFile(path.join(dist, 'fonts', `${name}.woff2`), 'base64')}`]))
+
+const arabicBase = arabicFonts.reduce((text, [file, data]) => {
+  if (!text.includes(file)) throw new Error(`${file} is not in the inline styles`)
+
+  return text.replace(file, data)
+}, base)
+
 const page = (url) => {
   const { html, head, arabic, page: name } = render(url)
   const files = [...filesOf(`src/pages/${name}.tsx`)].filter(file => file !== entry)
   const home = url === '/' || url === '/ar'
 
-  return base
+  return (arabic ? arabicBase : base)
     .replace('<html lang="en"', arabic ? '<html lang="ar" dir="rtl"' : '<html lang="en"')
     .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, () => `<script>${startScript.trim()}</script>`)
     .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
