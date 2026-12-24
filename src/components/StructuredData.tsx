@@ -108,7 +108,7 @@ export const ArticleStructuredData: React.FC<ArticleStructuredDataProps> = ({ ti
     headline: title,
     description,
     // Without a post image, the name card, so every post has the image Google asks for.
-    image: `${SITE}${image ?? (arabic ? '/og-card-ar.jpg' : '/og-card.jpg')}`,
+    image: `${SITE}${image ?? (arabic ? '/og-card-ar.jpg?v=4' : '/og-card.jpg?v=4')}`,
     datePublished: publishedDate,
     dateModified: modifiedDate || publishedDate,
     author,

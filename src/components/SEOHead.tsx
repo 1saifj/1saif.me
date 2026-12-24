@@ -26,7 +26,7 @@ const SEOHead: React.FC<SEOHeadProps> = ({ title, description, url, image, type 
   const arabicUrl = `${SITE}/ar${path === '/' ? '' : path}`
   const currentUrl = language === 'ar' ? arabicUrl : baseUrl
   // Without a page image, the 1200x630 name card (scripts/og-card.mjs) in the page's language.
-  const cardImage = image ?? (language === 'ar' ? '/og-card-ar.jpg' : '/og-card.jpg')
+  const cardImage = image ?? (language === 'ar' ? '/og-card-ar.jpg?v=4' : '/og-card.jpg?v=4')
   const imageUrl = cardImage.startsWith('http') ? cardImage : `${SITE}${cardImage}`
 
   return (
