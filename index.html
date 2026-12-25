@@ -73,10 +73,10 @@
   --gutter: max(clamp(20px, 2.8vw, 64px), (100vw - 110rem) / 2); --gap: clamp(24px, 3vw, 56px); --cols: minmax(0, 1fr) minmax(0, 2fr); --one: 1; --two: 2; --room: calc((100vw - 2 * var(--gutter) - var(--gap)) / 3); --rest: calc(2 * var(--room) + var(--gap)); --second: calc((100% - var(--gap)) / 3 + var(--gap)); --bar: 64px; --space: clamp(56px, 5.4vw, 104px); --band: clamp(40px, 4vw, 76px); --ease: cubic-bezier(.22, 1, .36, 1);
   color-scheme: light; font-synthesis: weight; text-rendering: optimizeLegibility; scroll-behavior: smooth; -webkit-text-size-adjust: 100%;
 }
-html.dark, .on-ink, .code-block-container { --nb-bg: #0b0b0c; --nb-subtle: #1d1d1f; --nb-line: #343437; --nb-ink: #f4f4f2; --nb-ink-2: #c9c9c6; --nb-ink-3: #98989a; --nb-accent: #f4f4f2; --nb-on-accent: #0b0b0c; --nb-surface: #151517; --nb-ok: #7fdca0; --nb-error: #ff4a30; --nb-warn: #f0b95a; --red: #ff4a30; color-scheme: dark; }
-/* On a dark page the ink parts stand one step above the ground, so they stay parts. */
-html.dark .on-ink { --nb-bg: #161618; --nb-subtle: #222225; --nb-line: #3a3a3e; }
-.on-ink { color: var(--nb-ink); background: var(--nb-bg); }
+html.dark, .code-block-container { --nb-bg: #0b0b0c; --nb-subtle: #1d1d1f; --nb-line: #343437; --nb-ink: #f4f4f2; --nb-ink-2: #c9c9c6; --nb-ink-3: #98989a; --nb-accent: #f4f4f2; --nb-on-accent: #0b0b0c; --nb-surface: #151517; --nb-ok: #7fdca0; --nb-error: #ff4a30; --nb-warn: #f0b95a; --red: #ff4a30; color-scheme: dark; }
+/* A band stands one step off the ground of the page, in both themes. */
+.band { --nb-bg: #f2f2f0; --nb-subtle: #e6e6e3; --nb-line: #d4d4d0; color: var(--nb-ink); background: var(--nb-bg); }
+html.dark .band { --nb-bg: #161618; --nb-subtle: #222225; --nb-line: #3a3a3e; }
 html[dir='rtl'] { --k: .84; --font-text: 'Vazirmatn', 'Vazirmatn Fallback', 'Inter', 'Inter Fallback', 'Inter Android', ui-sans-serif, system-ui, Tahoma, sans-serif; --font-display: 'Noto Kufi Arabic', 'Noto Kufi Fallback', 'Kufam', 'Kufam Fallback', var(--font-text); }
 
 html, body, #root { min-height: 100%; margin: 0; }
@@ -160,7 +160,7 @@ html.dark .theme-when-dark { display: inline-flex; }
 .opening-links a + a, .opening-links a:hover { border-color: currentColor; }
 .opening-links a + a:hover { border-color: var(--red); }
 
-/* ---- Work, on ink: the open sites beside each other, then every other project on one line ---- */
+/* ---- Work: the open sites beside each other, then every other project on one line ---- */
 .index li, .about, .contact { display: grid; grid-template-columns: var(--cols); gap: 8px var(--gap); }
 .shows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px var(--gap); padding-block: var(--band) clamp(32px, 3vw, 56px); }
 /* The whole card leads to the project. */
@@ -356,11 +356,11 @@ html[dir='rtl'] :is(.show h3, .index h3, .section-title, .notebook-post-row h3, 
 }
 /* A phone on its side. */
 @media (max-height: 439px) { .statement { margin-top: 16px; font-size: 1.125rem; } .opening-links { margin-top: 16px; } }
-/* Where the opening is sure to fit, it stays and the ink of the next section rises over it, unless it holds the keyboard focus. */
+/* Where the opening is sure to fit, it stays and the next band rises over it, unless it holds the keyboard focus. */
 @media (prefers-reduced-motion: no-preference) and (min-width: 62em) and (min-height: 42em) {
   .notebook-header.is-clear { background: none; }
-  .opening:has(+ .on-ink):not(:has(:focus-visible)) { position: sticky; top: 0; }
-  .opening + .on-ink { position: relative; }
+  .opening:has(+ .band):not(:has(:focus-visible)) { position: sticky; top: 0; }
+  .opening + .band { position: relative; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
@@ -368,7 +368,7 @@ html[dir='rtl'] :is(.show h3, .index h3, .section-title, .notebook-post-row h3, 
 }
 /* Paper is white: print with the day palette, whatever theme the screen uses. */
 @media print {
-  html, html.dark, html .on-ink.on-ink, .code-block-container { --nb-bg: #fff; --nb-subtle: #f1f1ef; --nb-line: #dadad7; --nb-ink: #0b0b0c; --nb-ink-2: #46474b; --nb-ink-3: #66676c; --nb-accent: #0b0b0c; --nb-surface: #fff; color-scheme: light; }
+  html, html.dark, html .band.band, .code-block-container { --nb-bg: #fff; --nb-subtle: #f1f1ef; --nb-line: #dadad7; --nb-ink: #0b0b0c; --nb-ink-2: #46474b; --nb-ink-3: #66676c; --nb-accent: #0b0b0c; --nb-surface: #fff; color-scheme: light; }
   .notebook-header, .poster, .opening .opening-links, .contact-form, .show-picture, .about-photo { display: none; }
   .opening, .about { display: block; }
   .opening { padding: 0 var(--gutter) 24px; }

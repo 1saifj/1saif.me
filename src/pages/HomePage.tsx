@@ -183,7 +183,7 @@ export const HomePage: React.FC = () => {
             </div>
           </section>
 
-          <section id="work" className="on-ink" data-look="on-ink" aria-labelledby="work-title">
+          <section id="work" className="band" data-look="band" aria-labelledby="work-title">
             <div className="wrap">
               <h2 id="work-title" className="sr-only">{t.work}</h2>
               <div className="shows">
@@ -229,7 +229,7 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        <section id="contact" className="on-ink" data-look="on-ink" aria-labelledby="contact-title">
+        <section id="contact" className="band" data-look="band" aria-labelledby="contact-title">
           <div className="wrap contact">
             <div>
               <h2 id="contact-title" className="section-title">{t.contact}</h2>
