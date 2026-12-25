@@ -55,7 +55,7 @@ const useLook = (first: string) => {
     const update = () => {
       frame = 0
 
-      // The last one that is there lies on top: the ink of the home page rises over the opening.
+      // The last one that is there lies on top: the first band of the home page rises over the opening.
       const under = [...document.querySelectorAll<HTMLElement>('[data-look]')].reverse().find(section => {
         const { top, bottom } = section.getBoundingClientRect()
 
@@ -106,7 +106,7 @@ export const HeaderBar: React.FC<{ nav: React.ReactNode; navLabel: string; look?
           <button type="button" className="notebook-icon-button notebook-menu-button" aria-label={l.menu} {...{ popovertarget: 'site-menu' }}><InterfaceIcon name="menu" /></button>
         </div>
       </div>
-      <div id="site-menu" className="notebook-menu on-ink" onClick={closeAfterLink} {...{ popover: 'auto' }}>
+      <div id="site-menu" className="notebook-menu band" onClick={closeAfterLink} {...{ popover: 'auto' }}>
         <button type="button" className="notebook-icon-button notebook-menu-close" aria-label={l.close} {...{ popovertarget: 'site-menu', popovertargetaction: 'hide' }}><InterfaceIcon name="close" /></button>
         <nav aria-label={navLabel}>{nav}</nav>
         <div className="notebook-menu-settings"><LanguageLink /><ThemeButton /></div>

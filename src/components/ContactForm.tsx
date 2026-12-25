@@ -168,7 +168,7 @@ export const ContactForm: React.FC<{ language: Language }> = ({ language }) => {
           sitekey: TURNSTILE_SITE_KEY,
           action: 'contact',
           language,
-          theme: 'dark',
+          theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
           // The flexible widget is at least 300px wide, more than the form has on the narrowest phones.
           size: container.parentElement && container.parentElement.clientWidth < 300 ? 'compact' : 'flexible',
           appearance: 'interaction-only',

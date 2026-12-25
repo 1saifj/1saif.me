@@ -72,10 +72,10 @@ export const ProjectPage: React.FC = () => {
       <SEOHead title={name} description={description} url={`https://1saif.me/project/${slug}`} />
       <BreadcrumbStructuredData items={[[language === 'ar' ? 'الصفحة الرئيسية' : 'Home', language === 'ar' ? '/ar' : '/'], [name, `${language === 'ar' ? '/ar' : ''}/project/${slug}`]]} />
       <ProjectStructuredData name={name} description={description} path={`/project/${slug}`} arabic={language === 'ar'} stack={technologies} repository={project.sourceType === 'open-source' ? project.url : undefined} image={project.image && `${project.image}-${language}.webp`} />
-      <SiteHeader current="work" look="on-ink" />
+      <SiteHeader current="work" look="band" />
 
       <main id="main-content">
-        <div className="on-ink project-top" data-look="on-ink">
+        <div className="band project-top" data-look="band">
           <header className="wrap project-head">
             <div>
               <p className="back-link"><Link to="/#work">{t.back}</Link></p>
@@ -106,7 +106,7 @@ export const ProjectPage: React.FC = () => {
             ? <article ref={body} className="article-content" lang={arabicBody ? 'ar' : 'en'} dir={arabicBody ? 'rtl' : 'ltr'} dangerouslySetInnerHTML={{ __html: contentHtml }} />
             : <ContentSkeleton />}
         </div>
-        <Link className="project-next on-ink" to={`/project/${createSlugFromTitle(next.name)}`}><span>{t.next}</span><strong><ProjectName name={pick(language, next.name, next.ar?.name)} /></strong></Link>
+        <Link className="project-next band" to={`/project/${createSlugFromTitle(next.name)}`}><span>{t.next}</span><strong><ProjectName name={pick(language, next.name, next.ar?.name)} /></strong></Link>
       </main>
       <SiteFooter />
     </div>

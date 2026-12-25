@@ -42,18 +42,20 @@
 .post-year + .post-year { margin-top: clamp(28px, 2.6vw, 48px); }
 .post-year h2 { margin-bottom: clamp(12px, 1vw, 20px); font: 600 var(--name)/1.2 var(--font-display); letter-spacing: -.03em; }
 
-/* ---- A project on ink: its name, what it is and the facts, and how it looks beside them. Then the text, every heading in the first column. ---- */
+/* ---- A project: its name and what it is, how it looks beside them, and the facts. Then the text, every heading in the first column. ---- */
 .project-top { padding-top: var(--bar); }
 .project-head { display: grid; grid-template: auto 1fr / var(--cols); gap: clamp(20px, 1.8vw, 32px) var(--gap); padding-block: clamp(20px, 2vw, 36px) var(--band); }
 .project-head .title { margin-block: 12px 16px; font-size: min(1.2 * var(--head), calc(var(--room) / var(--word) / .64)); line-height: 1.08; letter-spacing: -.035em; }
 .project-head > div { grid-row: 1 / span 2; }
 .project-head > :not(div) { grid-column: var(--two); }
-/* Where the first column is wide enough, the facts stand under the words and the picture beside both. */
+/* Where the first column is wide enough, the facts stand in one row under the words and the picture, on the same column lines. */
 @media (min-width: 75em) {
   .project-head > div:has(+ :not(.facts)) { grid-row: 1; }
-  .project-head > :is(.show-picture, .steps) { grid-row: 1 / span 2; }
-  .project-head > :is(.show-picture, .steps) + .facts { grid-column: 1; }
+  .project-head > :is(.show-picture, .steps) + .facts { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2fr); gap: 0 var(--gap); }
+  .project-head > :is(.show-picture, .steps) + .facts > div { display: block; }
 }
+/* The picture shows the top of the site until the reader scrolls it away. */
+@media (min-width: 700px) { .project-head .show-picture img { animation-range-start: exit 0%; } }
 /* On a short page the text takes the free height, so the next project stays on the footer. */
 main:has(> .project-next) { display: flex; flex-direction: column; }
 .project-body { flex: 1 0 auto; padding-block: var(--band) var(--space); }

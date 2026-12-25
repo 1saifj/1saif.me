@@ -13,7 +13,7 @@ export const SiteFooter: React.FC = () => {
   const t = copy[language]
 
   return (
-    <footer className="notebook-footer on-ink">
+    <footer className="notebook-footer band">
       <div className="wrap footer-text">
         {/* The prerendered year can lag the visitor's clock on New Year's Eve; that one text node may differ. */}
         <p>© <span suppressHydrationWarning>{new Date().getFullYear()}</span> {t.name}</p>

@@ -1,4 +1,4 @@
-/* Search: a sheet of ink over the top of the page, in both themes. What the reader types is the headline. */
+/* Search: a sheet over the top of the page. What the reader types is the headline. */
 .search-dialog { width: 100vw; max-width: none; max-height: 100dvh; margin: 0; padding: 0; border: 0; overflow: hidden; font-size: 1rem; line-height: 1.5; }
 .search-dialog[open] { display: flex; flex-direction: column; }
 .search-dialog::backdrop { background: rgb(11 11 12 / .6); }

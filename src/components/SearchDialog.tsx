@@ -116,7 +116,7 @@ export default function SearchDialog({ onClose }: { onClose: () => void }) {
   const href = (to: string) => language === 'ar' ? `/ar${to === '/' ? '' : to.startsWith('/#') ? to.slice(1) : to}` : to
 
   return (
-    <dialog ref={dialog} className="search-dialog on-ink" aria-label={t.label} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
+    <dialog ref={dialog} className="search-dialog band" aria-label={t.label} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
       <div className="search-field">
         <InterfaceIcon name="search" />
         <input type="search" autoFocus value={query} onChange={event => setQuery(event.target.value)} onKeyDown={onKeyDown} placeholder={t.placeholder} aria-label={t.label}
